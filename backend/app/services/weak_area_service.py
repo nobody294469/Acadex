@@ -83,7 +83,10 @@ class WeakAreaService:
                 EvaluationResult.evaluation_status == "completed"
             )
         )
-        completed_evals = session.exec(eval_query).all()
+        completed_evals = [
+            er for er in session.exec(eval_query).all()
+            if getattr(er, "provenance", None) not in ("mock", "invalid")
+        ]
         eval_result_ids = [er.id for er in completed_evals]
 
         # 3. Fetch all question evaluations for these completed evaluations

@@ -305,3 +305,9 @@ def test_mock_evaluation_does_not_pollute_topic_progress(session: Session):
     assert er.provenance == "mock"
     tps = session.exec(select(TopicProgress).where(TopicProgress.student_id == student.id)).all()
     assert len(tps) == 0
+
+    from app.services.weak_area_service import WeakAreaService
+    weak = WeakAreaService.get_subject_weak_areas(session, student.id, subj.id)
+    assert len(weak.topics) == 1
+    assert weak.topics[0].total_questions_attempted == 0
+    assert weak.topics[0].is_weak_area is False

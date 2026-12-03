@@ -144,12 +144,21 @@ class DashboardService:
             if a.status in ("in_progress", "paused") and a.test_id in test_map
         ]
 
-        eval_results = session.exec(
+        all_eval_results = session.exec(
             select(EvaluationResult).where(
                 EvaluationResult.student_id == student_id,
                 EvaluationResult.evaluation_status == "completed",
             ).order_by(EvaluationResult.evaluated_at.desc())
         ).all()
+        invalid_attempt_ids = {
+            er.attempt_id
+            for er in all_eval_results
+            if getattr(er, "provenance", None) in ("mock", "invalid")
+        }
+        eval_results = [
+            er for er in all_eval_results
+            if getattr(er, "provenance", None) not in ("mock", "invalid")
+        ]
         eval_map = {er.id: er for er in eval_results}
         eval_ids = list(eval_map.keys())
 
@@ -173,6 +182,8 @@ class DashboardService:
         mistakes_by_subject: Dict[int, int] = {}
         mistakes_by_topic: Dict[int, List[Mistake]] = {}
         for m in mistakes:
+            if m.attempt_id is not None and m.attempt_id in invalid_attempt_ids:
+                continue
             mistakes_by_subject[m.subject_id] = mistakes_by_subject.get(m.subject_id, 0) + 1
             mistakes_by_topic.setdefault(m.primary_topic_id, []).append(m)
 

@@ -180,6 +180,15 @@ def should_merge_with_previous(prev: str, curr: str) -> bool:
     if re.match(r"(?i)^(?:and|or|of|to|in|for|with)\b", curr):
         return True
 
+    # Mid-phrase PDF line wrap: long line ending without terminal punctuation or comma,
+    # followed by a non-header continuation (e.g. "... Problems, Exhaustive" + "Search - TSP")
+    if (
+        len(prev.strip()) >= 45
+        and not re.search(r"[.,;:!?)]$", prev.strip())
+        and not re.match(r"^[A-Za-z0-9\s\-]{1,35}:", curr)
+    ):
+        return True
+
     return False
 
 
@@ -226,18 +235,40 @@ def normalize_topic_title(title: str) -> str:
 
 
 def _split_outside_parens(text: str) -> List[str]:
-    """Splits text on commas and semicolons outside parentheses and brackets."""
+    """Splits text on commas, semicolons, and clear sentence boundaries outside parentheses/brackets,
+    while keeping short 'X, Y and Z' adjective lists (e.g. 'best, average and worst-case') intact.
+    """
+    # Split on clear sentence boundaries (e.g. 'Characteristics of algorithm. Asymptotic analysis...')
+    sentences = [s.strip() for s in re.split(r"(?<=[a-z0-9])\.\s+(?=[A-Z])", text) if s.strip()]
+    if len(sentences) > 1:
+        out: List[str] = []
+        for s in sentences:
+            out.extend(_split_outside_parens(s))
+        return out
+
     result: List[str] = []
     current_chars: List[str] = []
     depth = 0
 
-    for char in text:
+    for idx, char in enumerate(text):
         if char in "([":
             depth += 1
         elif char in ")]":
             depth = max(0, depth - 1)
 
         if char in (",", ";") and depth == 0:
+            # Guard short inline triad like "best, average and worst-case"
+            if char == ",":
+                rest_tail = text[idx + 1:].lstrip()
+                prev_tail = "".join(current_chars).strip().split()
+                if (
+                    prev_tail
+                    and len(prev_tail[-1]) <= 12
+                    and prev_tail[-1][0].islower()
+                    and re.match(r"^[a-z][a-z0-9\-]*\s+and\s+[a-z][a-z0-9\-]*", rest_tail)
+                ):
+                    current_chars.append(char)
+                    continue
             token = "".join(current_chars).strip()
             if token:
                 result.append(token)
