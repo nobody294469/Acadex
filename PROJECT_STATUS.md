@@ -17,6 +17,6 @@
 - **Exam Resources (PYQs):** Deterministic-first + bounded AI extraction, topic mapping, frequency analytics, and bulk suggested answers.
 
 ## Open Limitations & Next Milestones
-- Phase 12B.1 multi-provider quota & adapter foundation and Phase 12B.2A Stage 1 bounded screening (`21` calls, `11,194` tokens, `72.12` Cloudflare neurons) are complete on `feature/free-ai-expansion`; all new providers remain disabled by default pending Stage 2 evaluation.
+- Phase 12B.1 multi-provider foundation and Phase 12B.2A/2B bounded evaluations (`20` calls, `17,409` tokens, `227.66` Cloudflare neurons in 12B.2B) are complete on `feature/free-ai-expansion`; all new providers remain disabled by default pending user approval of the restricted multi-provider configuration.
 - Prompt tuning for richer worked examples and descriptive-topic formula omission is pending evaluation.
 - Repository is anchored at the initial private GitHub baseline (`baseline-2026-12-03`), pending final project name and license confirmation.

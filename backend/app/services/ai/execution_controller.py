@@ -826,14 +826,16 @@ class AIExecutionController:
 
                 try:
                     t0 = time.perf_counter()
+                    provider_kwargs = dict(kwargs)
+                    timeout_secs = provider_kwargs.pop("timeout_seconds", getattr(settings, "AI_REQUEST_TIMEOUT_SECONDS", 30.0))
                     text, meta = await provider.generate_text(
                         system_prompt=system_prompt,
                         user_prompt=user_prompt,
                         model=model_id,
                         correlation_id=context.operation_id,
-                        timeout_seconds=getattr(settings, "AI_REQUEST_TIMEOUT_SECONDS", 30.0),
+                        timeout_seconds=timeout_secs,
                         max_retries=context.max_retries,
-                        **kwargs
+                        **provider_kwargs
                     )
                     latency = (time.perf_counter() - t0) * 1000
 

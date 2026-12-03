@@ -311,6 +311,7 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
         supports_vision=True,
         published_availability=True,
         published_free_tier=True,
+        restricted_domains=["cmos_circuits", "digital_electronics"],
         doc_reference="https://console.groq.com/docs/models",
         metadata_verification_date="2026-12-03",
         qualification_status=ModelQualificationStatus.NOT_EVALUATED,

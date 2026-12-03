@@ -177,6 +177,8 @@ class OpenAICompatibleProvider(BaseAIProvider):
         }
         if "max_tokens" in kwargs:
             payload["max_tokens"] = kwargs["max_tokens"]
+        if "reasoning_effort" in kwargs:
+            payload["reasoning_effort"] = kwargs["reasoning_effort"]
 
         headers = self._get_headers()
         endpoint = f"{self._get_base_url()}/chat/completions"
@@ -276,6 +278,10 @@ class OpenAICompatibleProvider(BaseAIProvider):
             payload["response_format"] = {"type": "json_object"}
         if "max_tokens" in kwargs:
             payload["max_tokens"] = kwargs["max_tokens"]
+        if "reasoning_effort" in kwargs:
+            payload["reasoning_effort"] = kwargs["reasoning_effort"]
+        if "reasoning_effort" in kwargs:
+            payload["reasoning_effort"] = kwargs["reasoning_effort"]
 
         headers = self._get_headers()
         endpoint = f"{self._get_base_url()}/chat/completions"
@@ -292,7 +298,9 @@ class OpenAICompatibleProvider(BaseAIProvider):
 
                 latency_ms = (time.perf_counter() - t0) * 1000
                 choice0 = (data.get("choices") or [{}])[0]
-                raw_content = choice0.get("message", {}).get("content") or "{}"
+                msg_obj = choice0.get("message", {}) or {}
+                raw_content = msg_obj.get("content") or "{}"
+                reasoning_content = msg_obj.get("reasoning_content") or msg_obj.get("reasoning")
                 finish_reason = choice0.get("finish_reason")
 
                 usage_data = data.get("usage", {})
@@ -311,8 +319,13 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 try:
                     validated = response_schema.model_validate_json(cleaned_content)
                 except ValidationError as ve:
+                    diag_note = ""
+                    if finish_reason == "length":
+                        diag_note += " (truncated at max_tokens)"
+                    if (not msg_obj.get("content")) and reasoning_content:
+                        diag_note += " (empty content; reasoning_content emitted instead)"
                     raise InvalidStructuredOutputError(
-                        f"{self.display_name} output validation failed for {response_schema.__name__}: {str(ve)}",
+                        f"{self.display_name} output validation failed for {response_schema.__name__}{diag_note}: {str(ve)}",
                         raw_output=raw_content,
                         provider_id=self.provider_id,
                         model_id=target_model,

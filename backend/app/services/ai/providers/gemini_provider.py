@@ -180,11 +180,12 @@ class GeminiProvider(BaseAIProvider):
             "response_mime_type": "application/json",
             "temperature": kwargs.get("temperature", 0.2),
         }
-        if '"oneOf"' in schema_text or '"discriminator"' in schema_text:
-            # Discriminated union schemas with 18+ variants exceed Gemini's constrained-decoding state limit;
-            # use JSON mode + strict Pydantic validation on the response text.
+        if '"oneOf"' in schema_text or '"discriminator"' in schema_text or '"additionalProperties"' in schema_text:
+            # Discriminated union schemas and open Dict/additionalProperties schemas are unsupported
+            # by Gemini Developer API constrained decoding; use JSON mode + schema prompt + strict Pydantic validation.
             config_kwargs["system_instruction"] = (
-                f"{system_prompt}\n\nReturn ONLY valid JSON matching schema {response_schema.__name__}."
+                f"{system_prompt}\n\n"
+                f"IMPORTANT: Return ONLY valid JSON conforming strictly to this JSON schema:\n{schema_text}"
             )
         else:
             config_kwargs["response_schema"] = response_schema
