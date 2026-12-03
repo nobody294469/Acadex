@@ -9,7 +9,7 @@
 - Strict free-only AI routing, dispatch-based quota accounting, and startup concurrency recovery.
 
 ## 2. Planned / Future Work
-- **Multi-Provider Capacity & Quota Expansion (Phase 12B.1 Foundation Complete / 12B.2 Evaluation Pending):** Implemented `OpenAICompatibleProvider`, disabled-by-default `CloudflareProvider` (`10,000 Neurons/day`, ZDR), unified dispatch-based quota reporting, per-provider/model/neuron accounting, and `PrivacyClassification` guards (excluding Mistral API after verifying Free mode excludes API usage, and marking deprecated Groq Llama 3.3/3.1 models). Next: bounded synthetic Phase 12B.2 evaluation of active Groq, Cloudflare Workers Free, and OpenRouter `:free` candidates.
+- **Multi-Provider Capacity & Quota Expansion (Phase 12B.3 Restricted Activation Complete):** Activated `restricted_multi_provider_live` (`gemini-3.5-flash-lite` primary, `groq:openai/gpt-oss-120b` narrowly scoped to `algorithms`/`mathematics`/`computer_science` + cross-model validation with CMOS/Digital Electronics/UNKNOWN restricted, `openrouter:nvidia/nemotron-3-ultra-550b-a55b:free` async-only numerical/validation, `CLOUDFLARE_ENABLED=false`). Next: Phase 12C personal live verification.
 - **Prompt & Pedagogical Depth Evaluation:** Refine `STUDY_GUIDE_SYSTEM_PROMPT` (`v1.0`) to improve worked numerical/coding examples and omit `formulas`/`examples` on purely descriptive topics.
 - **Source-Grounded Learning (V2):** Ground explanations, notes, and exam questions in student-uploaded textbooks, lecture slides, and professor handouts with citation anchoring.
 - **Production Hardening:** PostgreSQL migration testing, rate-limit observability, and multi-user deployment security review (not started).

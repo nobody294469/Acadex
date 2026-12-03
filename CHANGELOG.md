@@ -4,7 +4,8 @@ All notable engineering milestones leading up to the initial private repository 
 
 ## [Unreleased — feature/free-ai-expansion]
 ### Added
-- `OpenAICompatibleProvider` base adapter and disabled-by-default `CloudflareProvider` (`CLOUDFLARE_ENABLED=false`) with Workers Paid fail-closed rejection and separate Neuron compute-unit estimation.
+- Added `AI_OPERATING_PROFILE` (`safe_mock`, `restricted_dev_live`, `restricted_multi_provider_live`), `ModelInfo.allowed_domains` allowlist enforcement, controlled 1-hop alternate-provider fallback (`max_calls=2` with `AI_MAX_RETRIES=0` per provider), and bounded `>=2500` output-token headroom for async-only OpenRouter reasoning models.
+- Updated `conftest.py` to isolate `pytest` from live `.env` profiles and surfaced `operating_profile`, `is_async_only`, and `next_eligible_text` in the compact `AI Mode & Local Quota` popover.
 - Provider-specific quota telemetry (`DEFAULT_PROVIDER_LIMITS`, `MODEL_SPECIFIC_LIMITS`, `00_00_utc` reset window, `x-ratelimit-*` header capture, and `AIQuotaManager.get_providers_quota_telemetry`) plus compact per-provider breakdown in the UI `AI Mode & Local Quota` popover.
 - `PrivacyClassification` routing foundation separating data-retention and model-training policies and requiring explicit consent for user-provided/private material.
 

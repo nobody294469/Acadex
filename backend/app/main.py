@@ -226,6 +226,7 @@ def ai_status():
         "is_mock": is_mock,
         "model": active_model,
         "mode": mode.value,
+        "operating_profile": getattr(settings, "AI_OPERATING_PROFILE", "safe_mock"),
         "free_first_enabled": getattr(settings, "AI_FREE_ONLY", True),
         "live_generation_permitted": live_permitted,
         "restricted_learn_notes_only": bool(getattr(settings, "AI_RESTRICTED_LEARN_NOTES_ONLY", False)) and mode == AIMode.RESTRICTED_DEV_LIVE,
@@ -255,6 +256,7 @@ def ai_quota_status(
     providers_quota = AIQuotaManager.get_providers_quota_telemetry(session)
     return {
         "mode": base["mode"],
+        "operating_profile": base["operating_profile"],
         "is_mock": base["is_mock"],
         "provider": base["provider"],
         "model": base["model"],

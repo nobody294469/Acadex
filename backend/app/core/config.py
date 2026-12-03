@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     # AI Multi-Provider Configuration & Free-First Safety
     AI_MODE: str = "mock"  # mock, restricted_dev_live, live, unavailable
     AI_AUTHORIZATION_TIER: str = "mock"  # mock, restricted_dev, production
+    AI_OPERATING_PROFILE: str = "safe_mock"  # safe_mock, restricted_dev_live, restricted_multi_provider_live
     AI_FREE_ONLY: bool = True
     AI_REQUEST_TIMEOUT_SECONDS: float = 30.0
     AI_MAX_RETRIES: int = 2

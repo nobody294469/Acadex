@@ -213,6 +213,7 @@ class ModelInfo(BaseModel):
     avg_latency_ms: Optional[float] = None
     max_observed_latency_ms: Optional[float] = None
     restricted_domains: List[str] = Field(default_factory=list)
+    allowed_domains: List[str] = Field(default_factory=list)  # If non-empty, only these domains are permitted
     provisional_dev_tasks: List[EducationalTaskCategory] = Field(default_factory=list)
     task_evidence: Dict[str, TaskDomainEvidence] = Field(default_factory=dict)
 

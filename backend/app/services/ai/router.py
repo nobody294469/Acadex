@@ -43,6 +43,7 @@ class AIRouter:
         ],
         EducationalTaskCategory.DETAILED_EXPLANATION: [
             (AIProviderID.GEMINI.value, "gemini-3.5-flash-lite"),
+            (AIProviderID.GROQ.value, "openai/gpt-oss-120b"),
             (AIProviderID.OPENROUTER.value, "nvidia/nemotron-3-ultra-550b-a55b:free"),
         ],
         EducationalTaskCategory.ALTERNATIVE_EXPLANATION: [

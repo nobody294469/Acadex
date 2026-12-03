@@ -861,22 +861,41 @@ class AIQuotaManager:
             ).one() or 0
 
             model_restrictions: List[str] = []
+            is_async_only = False
             for m in ModelRegistry.list_models(provider_id=pid):
+                if m.is_slow_async_only:
+                    is_async_only = True
+                    model_restrictions.append(f"{m.model_id}: async-only (high latency)")
                 if m.restricted_domains:
                     model_restrictions.append(f"{m.model_id}: restricted for {', '.join(m.restricted_domains)}")
-                if m.is_slow_async_only:
-                    model_restrictions.append(f"{m.model_id}: async-only (high latency)")
+                if m.allowed_domains:
+                    model_restrictions.append(f"{m.model_id}: allowed only for {', '.join(m.allowed_domains)}")
                 if m.requires_paid_plan:
                     model_restrictions.append(f"{m.model_id}: Workers Paid only (blocked)")
+
+            # Compute next_eligible_text for 60s TPM/RPM pacing or cooldown
+            next_eligible_dt = h_info.cooldown_until
+            tpm_lim = limits.get("tokens_per_minute")
+            if tpm_lim is not None:
+                recent_min_calls = [c for c in daily_calls if c.created_at and (c.created_at.replace(tzinfo=timezone.utc) if c.created_at.tzinfo is None else c.created_at) >= (now - timedelta(seconds=60))]
+                recent_min_tok = sum((c.total_tokens or 0) for c in recent_min_calls)
+                if recent_min_tok >= max(1, int(tpm_lim * 0.85)) and recent_min_calls:
+                    oldest_min = min((c.created_at.replace(tzinfo=timezone.utc) if c.created_at.tzinfo is None else c.created_at) for c in recent_min_calls)
+                    tpm_reset = oldest_min + timedelta(seconds=60)
+                    if next_eligible_dt is None or tpm_reset > next_eligible_dt:
+                        next_eligible_dt = tpm_reset
 
             results.append({
                 "provider_id": pid,
                 "display_name": status_obj.display_name if status_obj else pid,
                 "is_configured": status_obj.is_configured if status_obj else False,
                 "is_enabled": status_obj.is_enabled if status_obj else False,
+                "is_async_only": is_async_only,
                 "default_model": status_obj.default_model if status_obj else "",
                 "health_status": h_info.status.value,
                 "cooldown_until": h_info.cooldown_until.isoformat() if h_info.cooldown_until else None,
+                "next_eligible_at": next_eligible_dt.isoformat() if next_eligible_dt else None,
+                "next_eligible_text": cls._format_reset_delta(next_eligible_dt, now) if next_eligible_dt else None,
                 "reset_schedule": reset_schedule,
                 "limits_verified": bool(limits.get("limits_verified", False)),
                 "limits": {

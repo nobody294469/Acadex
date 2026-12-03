@@ -1,3 +1,19 @@
+import os
+for _k, _v in {
+    "AI_MODE": "mock",
+    "AI_AUTHORIZATION_TIER": "mock",
+    "AI_OPERATING_PROFILE": "safe_mock",
+    "GROQ_ENABLED": "false",
+    "OPENROUTER_ENABLED": "false",
+    "CLOUDFLARE_ENABLED": "false",
+    "AI_MAX_RETRIES": "2",
+    "HOURLY_GENERATION_LIMIT_PER_STUDENT": "15",
+    "DAILY_GENERATION_LIMIT_PER_STUDENT": "100",
+    "DAILY_TOKEN_LIMIT_PER_STUDENT": "150000",
+    "MAX_CONCURRENT_OPS_PER_STUDENT": "3",
+}.items():
+    os.environ[_k] = _v
+
 import pytest
 from typing import Generator
 from fastapi.testclient import TestClient

@@ -47,9 +47,12 @@ interface ProviderQuotaTelemetry {
   display_name: string
   is_configured: boolean
   is_enabled: boolean
+  is_async_only?: boolean
   default_model: string
   health_status: string
   cooldown_until?: string | null
+  next_eligible_at?: string | null
+  next_eligible_text?: string | null
   reset_schedule: string
   limits_verified: boolean
   limits: {
@@ -71,6 +74,7 @@ interface ProviderQuotaTelemetry {
 
 interface AIQuotaResponse {
   mode: string
+  operating_profile?: string
   is_mock: boolean
   provider: string
   model: string
@@ -458,8 +462,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
             <div className="space-y-1 text-[11.5px]">
               <div className="flex justify-between gap-2">
-                <span>Mode</span>
-                <strong style={{ color: "var(--text-primary)" }}>{aiQuota?.mode || aiStatus?.mode || "mock"}</strong>
+                <span>Profile / Mode</span>
+                <strong className="truncate text-right" style={{ color: "var(--text-primary)" }}>
+                  {aiQuota?.operating_profile || aiQuota?.mode || aiStatus?.mode || "mock"}
+                </strong>
               </div>
               <div className="flex justify-between gap-2">
                 <span>Provider / Model</span>
@@ -561,6 +567,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-medium truncate" style={{ color: "var(--text-primary)" }}>
                             {pq.display_name}
+                            {pq.is_async_only ? " (Async-only)" : ""}
                           </span>
                           <span style={{ color: pq.is_enabled ? "var(--status-success)" : "var(--text-muted)" }}>
                             {pq.is_enabled ? pq.health_status : pq.is_configured ? "Disabled" : "Not configured"}
@@ -578,9 +585,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                             {pq.reset_schedule.replace(/_/g, " ")}
                           </span>
                         </div>
-                        {pq.cooldown_until && (
+                        {(pq.next_eligible_text || pq.cooldown_until) && (
                           <div className="text-[10px]" style={{ color: "var(--status-warning)" }}>
-                            Cooldown until {new Date(pq.cooldown_until).toLocaleTimeString()}
+                            Next eligible {pq.next_eligible_text || new Date(pq.cooldown_until!).toLocaleTimeString()}
                           </div>
                         )}
                         {pq.model_restrictions.length > 0 && (

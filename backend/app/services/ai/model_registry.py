@@ -390,12 +390,15 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
             AcademicDomain.CMOS_CIRCUITS.value,
             AcademicDomain.DIGITAL_ELECTRONICS.value,
         ],
+        allowed_domains=[
+            AcademicDomain.ALGORITHMS.value,
+            AcademicDomain.MATHEMATICS.value,
+            AcademicDomain.COMPUTER_SCIENCE.value,
+        ],
         provisional_dev_tasks=[
+            EducationalTaskCategory.DETAILED_EXPLANATION,
             EducationalTaskCategory.NUMERICAL_QUESTION_GENERATION,
             EducationalTaskCategory.QUESTION_VALIDATION,
-            EducationalTaskCategory.SUBJECTIVE_ANSWER_EVALUATION,
-            EducationalTaskCategory.QUESTION_GENERATION,
-            EducationalTaskCategory.ALTERNATIVE_EXPLANATION,
         ],
         task_evidence={
             "question_validation": TaskDomainEvidence(
@@ -537,9 +540,6 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
             EducationalTaskCategory.NUMERICAL_QUESTION_GENERATION,
             EducationalTaskCategory.QUESTION_VALIDATION,
             EducationalTaskCategory.SUBJECTIVE_ANSWER_EVALUATION,
-            EducationalTaskCategory.DETAILED_EXPLANATION,
-            EducationalTaskCategory.ALTERNATIVE_EXPLANATION,
-            EducationalTaskCategory.QUESTION_GENERATION,
         ],
         task_evidence={
             "question_validation": TaskDomainEvidence(
@@ -916,9 +916,12 @@ class ModelRegistry:
         if context.output_token_budget and info.max_output_tokens and context.output_token_budget > info.max_output_tokens:
             return False, f"Model '{model_id}' max_output_tokens ({info.max_output_tokens}) is smaller than requested ({context.output_token_budget})."
 
-        # 1. Domain restriction check (survives automatic failover)
+        # 1. Domain restriction & allowlist checks (survive automatic failover)
         if context.academic_domain.value in (info.restricted_domains or []):
             return False, f"Model '{model_id}' is domain-restricted for '{context.academic_domain.value}'."
+        if info.allowed_domains and not context.bypass_qualification_check:
+            if context.academic_domain.value not in info.allowed_domains:
+                return False, f"Model '{model_id}' is restricted to demonstrated domains {info.allowed_domains} (not '{context.academic_domain.value}')."
 
         # 2. Unknown domain guard: if domain is UNKNOWN and model has critical domain restrictions,
         # do not assume eligibility for high-risk or critical reasoning tasks

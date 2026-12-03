@@ -7,7 +7,7 @@
 
 ## 2. Execution Modes (`AI_MODE`)
 - `mock`: Deterministic `MockAcademicEngine` for offline development, UI demos, and automated tests (`₹0`, zero network calls).
-- `restricted_dev_live`: Controlled localhost personal live testing with task-specific authorization (`RESTRICTED_DEV_AUTHORIZED_TASKS`), `AI_MAX_RETRIES=0`, and per-student local safety ceilings (`12` ops/hr, `35` ops/day, `80,000` tokens/day, `1` concurrent op). Whole-course multi-unit study guides and multi-unit visual revision packs remain blocked in this mode.
+- `restricted_dev_live`: Controlled localhost personal live testing with task-specific authorization (`RESTRICTED_DEV_AUTHORIZED_TASKS`), `AI_MAX_RETRIES=0`, and `AI_FREE_ONLY=true`. Supports `AI_OPERATING_PROFILE=restricted_dev_live` (Gemini-only `12` ops/hr, `35` ops/day, `80,000` tokens/day, `1` concurrent op) or `AI_OPERATING_PROFILE=restricted_multi_provider_live` (`30` ops/hr, `100` ops/day, `250,000` tokens/day, `1` concurrent op, at most 1 alternate-provider fallback). Whole-course multi-unit study guides and multi-unit visual revision packs remain blocked in this mode.
 - `live`: Full live mode (requires production qualification and secure `SECRET_KEY`).
 - `unavailable`: Disables generation while keeping all saved resources accessible.
 

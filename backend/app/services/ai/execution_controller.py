@@ -414,7 +414,16 @@ class AIExecutionController:
                 _ACTIVE_OPERATION_IDS.add(context.operation_id)
 
             last_error: Optional[Exception] = None
-            max_calls = 1 if context.preferred_provider else min(context.max_retries + 1, 5)
+            profile = (getattr(settings, "AI_OPERATING_PROFILE", "safe_mock") or "safe_mock").strip().lower()
+            if context.preferred_provider:
+                max_calls = 1
+            elif mode == AIMode.RESTRICTED_DEV_LIVE and profile == "restricted_multi_provider_live":
+                # Allow 1 primary + at most 1 alternate-provider fallback (distinct from same-provider retries=0)
+                max_calls = 2
+                if context.remaining_retries is not None and context.remaining_retries < 1:
+                    context.remaining_retries = 1
+            else:
+                max_calls = min(context.max_retries + 1, 5)
 
             schema_overhead = min(256, len(str(response_schema.model_json_schema())) // 16)
             est_input_tokens = (len(system_prompt) + len(user_prompt)) // 3 + 64 + schema_overhead
@@ -490,8 +499,16 @@ class AIExecutionController:
                     t0 = time.perf_counter()
                     provider_kwargs = dict(kwargs)
                     timeout_secs = provider_kwargs.pop("timeout_seconds", getattr(settings, "AI_REQUEST_TIMEOUT_SECONDS", 30.0))
-                    provider_kwargs.setdefault("max_tokens", context.output_token_budget)
-                    provider_kwargs.setdefault("max_output_tokens", context.output_token_budget)
+                    if model_info and model_info.is_slow_async_only:
+                        timeout_secs = max(float(timeout_secs), 90.0)
+                    default_max_tok = context.output_token_budget
+                    if provider_id == AIProviderID.OPENROUTER.value and model_info and model_info.supports_reasoning:
+                        bounded_floor = 2500
+                        if context.max_tokens is not None:
+                            bounded_floor = min(bounded_floor, max(context.output_token_budget, context.max_tokens - context.tokens_consumed))
+                        default_max_tok = max(default_max_tok, bounded_floor)
+                    provider_kwargs.setdefault("max_tokens", default_max_tok)
+                    provider_kwargs.setdefault("max_output_tokens", default_max_tok)
                     result, meta = await provider.generate_structured(
                         system_prompt=system_prompt,
                         user_prompt=user_prompt,
@@ -755,7 +772,16 @@ class AIExecutionController:
                 _ACTIVE_OPERATION_IDS.add(context.operation_id)
 
             last_error: Optional[Exception] = None
-            max_calls = 1 if context.preferred_provider else min(context.max_retries + 1, 5)
+            profile = (getattr(settings, "AI_OPERATING_PROFILE", "safe_mock") or "safe_mock").strip().lower()
+            if context.preferred_provider:
+                max_calls = 1
+            elif mode == AIMode.RESTRICTED_DEV_LIVE and profile == "restricted_multi_provider_live":
+                # Allow 1 primary + at most 1 alternate-provider fallback (distinct from same-provider retries=0)
+                max_calls = 2
+                if context.remaining_retries is not None and context.remaining_retries < 1:
+                    context.remaining_retries = 1
+            else:
+                max_calls = min(context.max_retries + 1, 5)
 
             est_input_tokens = (len(system_prompt) + len(user_prompt)) // 3 + 64
             base_est_total_tokens = est_input_tokens + context.output_token_budget
