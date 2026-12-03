@@ -73,11 +73,19 @@ class QuestionValidator:
             ans = candidate.reference_answer or candidate.explanation or candidate.correct_answer
             if not ans or len(ans.strip()) < 10:
                 return False, "Short answer question must provide a meaningful model reference_answer (>= 10 chars)."
+            if "[mock placeholder]" in ans.lower():
+                return False, "Short answer reference_answer contains placeholder text."
 
         elif q_type == QuestionType.LONG_ANSWER:
             ans = candidate.reference_answer or candidate.explanation or candidate.correct_answer
             if not ans or len(ans.strip()) < 20:
                 return False, "Long answer question must provide a comprehensive reference_answer (>= 20 chars)."
+            low_ans = ans.lower()
+            if "[mock placeholder]" in low_ans or (
+                "the structural model partitions responsibilities across functional stages" in low_ans
+                and "control signaling ensures race-free synchronization" in low_ans
+            ):
+                return False, "Long answer reference_answer uses a generic banned template."
             if not candidate.rubric or len(candidate.rubric) < 2:
                 return False, "Long answer question must provide at least 2 structured rubric evaluation points."
 

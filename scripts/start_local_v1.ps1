@@ -1,6 +1,6 @@
 param(
-    [ValidateSet("safe_mock", "restricted_dev_live")]
-    [string]$Profile = "safe_mock"
+    [ValidateSet("", "safe_mock", "restricted_dev_live", "restricted_multi_provider_live")]
+    [string]$Profile = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,6 +10,22 @@ $FrontendDir = Join-Path $RepoRoot "frontend"
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
 $DbPath = Join-Path $BackendDir "study.db"
 $PidFile = Join-Path $RepoRoot ".run_pids.json"
+$EnvFile = Join-Path $RepoRoot ".env"
+
+if (-not $Profile) {
+    $envAiMode = "mock"
+    $envOpProfile = "safe_mock"
+    if (Test-Path $EnvFile) {
+        foreach ($line in (Get-Content $EnvFile)) {
+            if ($line -match '^\s*AI_MODE\s*=\s*(.+?)\s*$') { $envAiMode = $matches[1].Trim() }
+            if ($line -match '^\s*AI_OPERATING_PROFILE\s*=\s*(.+?)\s*$') { $envOpProfile = $matches[1].Trim() }
+        }
+    }
+    if ($envAiMode -ne "mock") {
+        throw "Refusing to silently override .env (AI_MODE=$envAiMode, AI_OPERATING_PROFILE=$envOpProfile) with safe_mock. Pass -Profile explicitly: safe_mock, restricted_dev_live, or restricted_multi_provider_live."
+    }
+    $Profile = "safe_mock"
+}
 
 if (-not (Test-Path $VenvPython)) {
     throw "Backend virtual environment not found at $VenvPython"
@@ -30,22 +46,40 @@ foreach ($port in @(8000, 5173)) {
 }
 
 $env:AI_FREE_ONLY = "true"
-$env:GROQ_ENABLED = "False"
-$env:OPENROUTER_ENABLED = "False"
+$env:CLOUDFLARE_ENABLED = "False"
 
-if ($Profile -eq "restricted_dev_live") {
+if ($Profile -eq "restricted_multi_provider_live") {
     $env:AI_MODE = "restricted_dev_live"
     $env:AI_AUTHORIZATION_TIER = "restricted_dev"
+    $env:AI_OPERATING_PROFILE = "restricted_multi_provider_live"
     $env:GEMINI_ENABLED = "True"
+    $env:GROQ_ENABLED = "True"
+    $env:OPENROUTER_ENABLED = "True"
     $env:AI_MAX_RETRIES = "0"
-    $env:AI_RESTRICTED_LEARN_NOTES_ONLY = "true"
-    $env:HOURLY_GENERATION_LIMIT_PER_STUDENT = "5"
-    $env:DAILY_GENERATION_LIMIT_PER_STUDENT = "10"
-    $env:DAILY_TOKEN_LIMIT_PER_STUDENT = "20000"
+    $env:AI_RESTRICTED_LEARN_NOTES_ONLY = "false"
+    $env:HOURLY_GENERATION_LIMIT_PER_STUDENT = "30"
+    $env:DAILY_GENERATION_LIMIT_PER_STUDENT = "100"
+    $env:DAILY_TOKEN_LIMIT_PER_STUDENT = "250000"
+    $env:MAX_CONCURRENT_OPS_PER_STUDENT = "1"
+} elseif ($Profile -eq "restricted_dev_live") {
+    $env:AI_MODE = "restricted_dev_live"
+    $env:AI_AUTHORIZATION_TIER = "restricted_dev"
+    $env:AI_OPERATING_PROFILE = "restricted_dev_live"
+    $env:GEMINI_ENABLED = "True"
+    $env:GROQ_ENABLED = "False"
+    $env:OPENROUTER_ENABLED = "False"
+    $env:AI_MAX_RETRIES = "0"
+    $env:AI_RESTRICTED_LEARN_NOTES_ONLY = "false"
+    $env:HOURLY_GENERATION_LIMIT_PER_STUDENT = "12"
+    $env:DAILY_GENERATION_LIMIT_PER_STUDENT = "35"
+    $env:DAILY_TOKEN_LIMIT_PER_STUDENT = "80000"
     $env:MAX_CONCURRENT_OPS_PER_STUDENT = "1"
 } else {
     $env:AI_MODE = "mock"
     $env:AI_AUTHORIZATION_TIER = "mock"
+    $env:AI_OPERATING_PROFILE = "safe_mock"
+    $env:GROQ_ENABLED = "False"
+    $env:OPENROUTER_ENABLED = "False"
 }
 
 $backendLog = Join-Path $RepoRoot "backend_v1.log"
@@ -91,6 +125,10 @@ if (-not $healthy) {
 }
 
 Write-Host "ExamPrepAI v1.0.0-rc.1 started (Profile: $Profile | AI_MODE=$($env:AI_MODE))"
+try {
+    $aiStat = Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/system/ai-status" -TimeoutSec 3
+    Write-Host "Active AI Status: mode=$($aiStat.mode) | profile=$($aiStat.operating_profile) | providers=$($aiStat.enabled_providers -join ',')"
+} catch {}
 Write-Host "Application URL: http://localhost:5173"
 Write-Host "Backend API:     http://127.0.0.1:8000/api/health"
 Write-Host "To stop cleanly: .\scripts\stop_local_v1.ps1"

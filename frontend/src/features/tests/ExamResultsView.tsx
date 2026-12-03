@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { testsApi } from "@/api/tests"
+import { ProvenanceBadge } from "@/components/ProvenanceBadge"
 import { RichAcademicContent } from "@/components/RichAcademicContent"
 import type { EvaluationResultRead, QuestionEvaluationItem } from "@/api/tests"
 import {
  ArrowLeft,
  CheckCircle2,
+ ChevronDown,
+ ChevronUp,
  XCircle,
  AlertTriangle,
  MinusCircle,
@@ -23,6 +26,7 @@ interface ExamResultsViewProps {
 export const ExamResultsView: React.FC<ExamResultsViewProps> = ({ attemptId, onBack }) => {
  const queryClient = useQueryClient()
  const [filter, setFilter] = useState<"all" | "correct" | "partial" | "incorrect" | "unanswered">("all")
+ const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({})
 
  // Fetch results
  const {
@@ -177,47 +181,76 @@ export const ExamResultsView: React.FC<ExamResultsViewProps> = ({ attemptId, onB
  })
 
  // Summary counts
- const correctCount = questions.filter((q) => q.outcome === "correct").length
- const partialCount = questions.filter((q) => q.outcome === "partial").length
- const incorrectCount = questions.filter((q) => q.outcome === "incorrect").length
- const unansweredCount = questions.filter((q) => q.outcome === "unanswered").length
+  const correctCount = questions.filter((q) => q.outcome === "correct").length
+  const partialCount = questions.filter((q) => q.outcome === "partial").length
+  const incorrectCount = questions.filter((q) => q.outcome === "incorrect").length
+  const unansweredCount = questions.filter((q) => q.outcome === "unanswered").length
+  const isMockEval = currentResult.provenance === "mock" || !currentResult.provenance || currentResult.provenance === "unknown"
 
- return (
- <div className="space-y-6 max-w-4xl mx-auto pb-16">
- {/* Top Navigation */}
- <div className="flex items-center justify-between">
- <button
- onClick={onBack}
- className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
- >
- <ArrowLeft className="h-4 w-4" />
- <span>Back to Tests</span>
- </button>
+  const isCardExpanded = (q: QuestionEvaluationItem, idx: number) => {
+    const key = q.question_id || idx
+    if (key in expandedMap) return expandedMap[key]
+    return q.outcome !== "unanswered"
+  }
 
- <span className="text-xs text-[var(--text-muted)] flex items-center gap-1">
- <Clock className="h-3.5 w-3.5" />
- <span>
- {currentResult.evaluated_at
- ? `Evaluated ${new Date(currentResult.evaluated_at).toLocaleString()}`
- : "Completed"}
- </span>
- </span>
- </div>
+  const toggleCard = (q: QuestionEvaluationItem, idx: number) => {
+    const key = q.question_id || idx
+    setExpandedMap((prev) => ({ ...prev, [key]: !isCardExpanded(q, idx) }))
+  }
 
- {/* Main Score Banner */}
- <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 shadow-sm">
- <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
- <div className="space-y-1.5">
- <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 inline-block">
- Assessment Report
- </span>
- <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
- {currentResult.test_title}
- </h1>
- <p className="text-xs text-[var(--text-muted)]">
- Exam submission finalized & verified against deterministic rubric standards.
- </p>
- </div>
+  const setAllExpanded = (val: boolean) => {
+    const next: Record<number, boolean> = {}
+    questions.forEach((q, idx) => {
+      next[q.question_id || idx] = val
+    })
+    setExpandedMap(next)
+  }
+
+  return (
+  <div className="space-y-6 max-w-4xl mx-auto pb-16">
+  {/* Top Navigation */}
+  <div className="flex items-center justify-between">
+  <button
+  onClick={onBack}
+  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+  >
+  <ArrowLeft className="h-4 w-4" />
+  <span>Back to Tests</span>
+  </button>
+
+  <span className="text-xs text-[var(--text-muted)] flex items-center gap-1">
+  <Clock className="h-3.5 w-3.5" />
+  <span>
+  {currentResult.evaluated_at
+  ? `Evaluated ${new Date(currentResult.evaluated_at).toLocaleString()}`
+  : "Completed"}
+  </span>
+  </span>
+  </div>
+
+  {/* Main Score Banner */}
+  <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 shadow-sm">
+  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+  <div className="space-y-1.5">
+  <div className="flex items-center gap-2 flex-wrap">
+  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 inline-block">
+  Assessment Report
+  </span>
+  <ProvenanceBadge
+    provenance={currentResult.provenance || "unknown"}
+    provider={currentResult.provider}
+    model={currentResult.model}
+  />
+  </div>
+  <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+  {currentResult.test_title}
+  </h1>
+  <p className="text-xs text-[var(--text-muted)]">
+  {isMockEval
+    ? "Demonstrative / unverified assessment result. Does not affect verified academic mastery."
+    : "Exam submission finalized & verified against question-specific rubric criteria."}
+  </p>
+  </div>
 
  {/* Primary Score Pill */}
  <div className="flex items-center gap-4 bg-[var(--bg-subtle)] p-4 rounded-2xl border border-[var(--border-hairline)]/80 dark:border-slate-700/80 self-start sm:self-auto shrink-0">
@@ -274,8 +307,9 @@ export const ExamResultsView: React.FC<ExamResultsViewProps> = ({ attemptId, onB
  </div>
  </div>
 
- {/* Filter Tabs */}
- <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+ {/* Filter Tabs & Navigation */}
+ <div className="space-y-3">
+ <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
  <div className="flex items-center gap-1.5 overflow-x-auto">
  {[
  { key: "all", label: "All Questions", count: questions.length },
@@ -289,7 +323,7 @@ export const ExamResultsView: React.FC<ExamResultsViewProps> = ({ attemptId, onB
  onClick={() => setFilter(tab.key as any)}
  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
  filter === tab.key
- ? "bg-[var(--bg-surface)] text-white dark:bg-white dark:text-[var(--text-primary)] shadow-xs"
+ ? "bg-[var(--accent-primary)] text-[var(--accent-ink)] shadow-xs"
  : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
  }`}
  >
@@ -298,15 +332,67 @@ export const ExamResultsView: React.FC<ExamResultsViewProps> = ({ attemptId, onB
  ))}
  </div>
 
- <span className="text-xs text-[var(--text-muted)] hidden sm:inline">
- Showing {filteredQuestions.length} of {questions.length} questions
- </span>
+ <div className="flex items-center gap-2">
+ <button
+ type="button"
+ onClick={() => setAllExpanded(true)}
+ className="text-xs font-medium text-[var(--accent-primary)] hover:underline"
+ >
+ Expand all
+ </button>
+ <span className="text-[var(--text-muted)]">·</span>
+ <button
+ type="button"
+ onClick={() => setAllExpanded(false)}
+ className="text-xs font-medium text-[var(--text-secondary)] hover:underline"
+ >
+ Collapse all
+ </button>
+ </div>
+ </div>
+
+ {/* Quick Question Jump Pills */}
+ {questions.length > 0 && (
+ <div className="flex flex-wrap items-center gap-1.5">
+ <span className="text-[11px] font-semibold text-[var(--text-muted)] mr-1">Jump:</span>
+ {questions.map((q, idx) => {
+ const colorCls =
+ q.outcome === "correct"
+ ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+ : q.outcome === "partial"
+ ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+ : q.outcome === "incorrect"
+ ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30"
+ : "bg-[var(--bg-subtle)] text-[var(--text-muted)] border-[var(--border-hairline)]"
+ return (
+ <button
+ key={q.question_id || idx}
+ type="button"
+ onClick={() => {
+ setFilter("all")
+ setExpandedMap((prev) => ({ ...prev, [q.question_id || idx]: true }))
+ document.getElementById(`eval-q-${q.question_id || idx}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+ }}
+ className={`px-2 py-0.5 rounded text-[11px] font-semibold border transition hover:opacity-80 ${colorCls}`}
+ >
+ Q{idx + 1}
+ </button>
+ )
+ })}
+ </div>
+ )}
  </div>
 
  {/* Questions Breakdown List */}
- <div className="space-y-4">
+ <div className="space-y-3">
  {filteredQuestions.map((q, idx) => (
- <QuestionEvaluationCard key={q.question_id || idx} index={idx + 1} item={q} />
+ <QuestionEvaluationCard
+ key={q.question_id || idx}
+ index={questions.indexOf(q) + 1 || idx + 1}
+ item={q}
+ expanded={isCardExpanded(q, idx)}
+ onToggle={() => toggleCard(q, idx)}
+ />
  ))}
 
  {filteredQuestions.length === 0 && (
@@ -322,9 +408,11 @@ export const ExamResultsView: React.FC<ExamResultsViewProps> = ({ attemptId, onB
 interface QuestionEvaluationCardProps {
  index: number
  item: QuestionEvaluationItem
+ expanded: boolean
+ onToggle: () => void
 }
 
-const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, item }) => {
+const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, item, expanded, onToggle }) => {
  const isCorrect = item.outcome === "correct"
  const isPartial = item.outcome === "partial"
  const isIncorrect = item.outcome === "incorrect"
@@ -352,18 +440,31 @@ const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, 
  )
 
  return (
- <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-xs transition hover:border-[var(--border-strong)] dark:hover:border-slate-700">
- {/* Header */}
- <div className="flex items-center justify-between gap-3">
- <div className="flex items-center gap-2">
- <span className="font-bold text-xs text-[var(--text-muted)]">Q{index}</span>
- <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
+ <div
+   id={`eval-q-${item.question_id || index}`}
+   className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-4 shadow-xs transition hover:border-[var(--border-strong)] dark:hover:border-slate-700"
+ >
+ {/* Header (Clickable to expand/collapse) */}
+ <button
+   type="button"
+   onClick={onToggle}
+   className="w-full flex items-center justify-between gap-3 text-left"
+ >
+ <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
+ <span className="font-bold text-xs text-[var(--text-muted)] shrink-0">Q{index}</span>
+ <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)] shrink-0">
  {item.question_type.replace("_", " ")}
  </span>
  {outcomeBadge}
+ {!expanded && (
+ <span className="text-xs text-[var(--text-secondary)] truncate ml-1">
+ {item.question_text}
+ </span>
+ )}
  </div>
 
- {/* Marks Score */}
+ {/* Marks Score + Chevron */}
+ <div className="flex items-center gap-3 shrink-0">
  <div className="text-right">
  <span className="text-sm font-black text-[var(--text-primary)]">
  {item.awarded_marks}
@@ -372,10 +473,18 @@ const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, 
  / {item.max_marks} marks
  </span>
  </div>
+ {expanded ? (
+ <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" />
+ ) : (
+ <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+ )}
  </div>
+ </button>
 
+ {expanded && (
+ <div className="space-y-4 pt-2 border-t border-[var(--border-hairline)]/60">
  {/* Question Prompt */}
- <div className="text-sm font-semibold text-[var(--text-primary)] leading-relaxed">
+ <div className="ep-prose font-semibold text-[var(--text-primary)]">
  <RichAcademicContent text={item.question_text} />
  </div>
 
@@ -384,7 +493,7 @@ const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, 
  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
  Your Submitted Response
  </span>
- <div className="text-xs font-mono text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
+ <div className="ep-prose text-[var(--text-primary)] whitespace-pre-wrap">
  {item.student_answer ? item.student_answer : <span className="italic text-[var(--text-muted)]">No response submitted</span>}
  </div>
  </div>
@@ -395,31 +504,31 @@ const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, 
  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)] block">
  {item.question_type === "mcq" ? "Correct Option" : "Model Reference Answer"}
  </span>
- <div className="text-xs text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
- {item.reference_answer || item.correct_answer}
+ <div className="ep-prose text-[var(--text-primary)]">
+ <RichAcademicContent text={item.reference_answer || item.correct_answer || ""} />
  </div>
  </div>
  )}
 
  {/* Feedback */}
  {item.feedback && (
- <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)]/80 dark:bg-[var(--bg-subtle)]/30 border border-[var(--border-hairline)]/60 dark:border-slate-800 text-xs text-[var(--text-primary)] space-y-1 leading-relaxed">
+ <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)]/80 dark:bg-[var(--bg-subtle)]/30 border border-[var(--border-hairline)]/60 dark:border-slate-800 text-[var(--text-primary)] space-y-1">
  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
  Evaluator Feedback & Analysis
  </span>
  <div className="ep-prose text-[var(--text-primary)]">
-                      <RichAcademicContent text={item.feedback} />
-                    </div>
+ <RichAcademicContent text={item.feedback} />
+ </div>
  </div>
  )}
 
  {/* Missing Points */}
  {item.missing_points && item.missing_points.length > 0 && (
- <div className="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
+ <div className="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 space-y-1.5 text-amber-900 dark:text-amber-200">
  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
  Missing Points / Omissions
  </span>
- <ul className="list-disc list-inside space-y-0.5 text-xs">
+ <ul className="ep-prose list-disc list-inside space-y-0.5">
  {item.missing_points.map((pt, pIdx) => (
  <li key={pIdx}>{pt}</li>
  ))}
@@ -437,19 +546,19 @@ const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, 
  {item.rubric_breakdown.map((r, rIdx) => (
  <div
  key={rIdx}
- className="p-2.5 rounded-lg border border-[var(--border-hairline)] text-xs flex items-start justify-between gap-3 bg-[var(--bg-surface)]"
+ className="p-3 rounded-lg border border-[var(--border-hairline)] flex items-start justify-between gap-3 bg-[var(--bg-surface)]"
  >
  <div className="space-y-1">
- <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+ <div className="ep-prose font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
  {r.satisfied ? (
- <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+ <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
  ) : (
- <XCircle className="h-3.5 w-3.5 text-red-500 shrink-0" />
- )}
+ <XCircle className="h-4 w-4 text-red-500 shrink-0" />
+ ) }
  <span>{r.criterion}</span>
  </div>
  {r.evidence && (
- <p className="text-[11px] text-[var(--text-muted)] pl-5 italic">
+ <p className="text-sm text-[var(--text-muted)] pl-5 italic">
  "{r.evidence}"
  </p>
  )}
@@ -465,15 +574,17 @@ const QuestionEvaluationCard: React.FC<QuestionEvaluationCardProps> = ({ index, 
 
  {/* Solution Steps for Numerical */}
  {item.solution_steps && item.solution_steps.length > 0 && (
- <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)]/40 border border-[var(--border-hairline)] space-y-1.5 text-xs">
+ <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)]/40 border border-[var(--border-hairline)] space-y-1.5">
  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
  Step-by-Step Calculation
  </span>
- <div className="space-y-1 font-mono text-[11px] text-[var(--text-primary)]">
+ <div className="ep-prose space-y-1 font-mono text-[var(--text-primary)]">
  {item.solution_steps.map((step, sIdx) => (
  <div key={sIdx}>{step}</div>
  ))}
  </div>
+ </div>
+ )}
  </div>
  )}
  </div>

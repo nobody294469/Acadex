@@ -853,28 +853,54 @@ export const CreateSubjectSyllabusPage: React.FC = () => {
                       </div>
                     ) : (
                       <ul className="divide-y divide-[var(--border-hairline)]">
-                        {unit.topics.map((topic, tIdx) => (
+                        {unit.topics.map((topic, tIdx) => {
+                          const trimmed = topic.title.trim()
+                          const isFragment =
+                            trimmed.length > 0 &&
+                            (trimmed.length < 4 ||
+                              /^[a-z]/.test(trimmed) ||
+                              /(?:,|-|\b(?:and|or|of|to|in|for|with|by|from|the|a|an))$/i.test(trimmed))
+                          const isOversized =
+                            trimmed.length > 90 ||
+                            trimmed.split(/[,;]/).filter((p) => p.trim().length > 0).length >= 3
+                          return (
                           <li key={topic.id} className="px-3.5 py-2 hover:bg-[var(--bg-hover)]/40 transition space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 flex-1 min-w-0">
-                                <span className="text-xs text-[var(--text-muted)] w-4 tabular-nums">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-2 flex-1 min-w-0">
+                                <span className="text-xs text-[var(--text-muted)] w-4 tabular-nums pt-0.5 shrink-0">
                                   {tIdx + 1}.
                                 </span>
-                                <input
-                                  type="text"
+                                <textarea
+                                  rows={Math.max(1, Math.ceil(Math.max(1, topic.title.length) / 68))}
                                   value={topic.title}
                                   onChange={(e) =>
                                     updateTopicField(unit.id, topic.id, "title", e.target.value)
                                   }
-                                  className="flex-1 text-xs text-[var(--text-primary)] bg-transparent border-b border-transparent hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none px-1"
+                                  className="flex-1 text-xs sm:text-[13px] leading-snug text-[var(--text-primary)] bg-transparent border-b border-transparent hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none px-1 py-0.5 resize-none overflow-hidden"
                                 />
+                                {isOversized && (
+                                  <span
+                                    className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/12 text-[var(--status-warning)] shrink-0 mt-0.5"
+                                    title="Long combined topic — consider splitting at commas or semicolons"
+                                  >
+                                    Combined topic
+                                  </span>
+                                )}
+                                {isFragment && (
+                                  <span
+                                    className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/12 text-[var(--status-danger)] shrink-0 mt-0.5"
+                                    title="Looks like a sentence fragment — consider merging or completing"
+                                  >
+                                    Fragment?
+                                  </span>
+                                )}
                                 {topic.uncertain && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/12 text-[var(--status-warning)] shrink-0">
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/12 text-[var(--status-warning)] shrink-0 mt-0.5">
                                     Needs review
                                   </span>
                                 )}
                                 {topic.source_page && (
-                                  <span className="text-[10px] text-[var(--text-muted)] tabular-nums shrink-0">
+                                  <span className="text-[10px] text-[var(--text-muted)] tabular-nums shrink-0 mt-0.5">
                                     p.{topic.source_page}
                                   </span>
                                 )}
@@ -967,7 +993,8 @@ export const CreateSubjectSyllabusPage: React.FC = () => {
                               </div>
                             )}
                           </li>
-                        ))}
+                          )
+                        })}
                       </ul>
                     )}
                   </div>

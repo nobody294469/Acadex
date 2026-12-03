@@ -72,6 +72,9 @@ class EvaluationResultRead(BaseModel):
     question_evaluations: List[QuestionEvaluationItem] = Field(default_factory=list)
     error_message: Optional[str] = None
     mistakes_synced: bool = Field(default=True, description="Whether mistake records have been successfully synchronized to the mistake bank")
+    provenance: Optional[str] = None
+    provider: Optional[str] = None
+    model: Optional[str] = None
 
 
 class EvaluationStatusResponse(BaseModel):

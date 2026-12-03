@@ -12,7 +12,11 @@ from app.schemas.syllabus import (
     TopicExtraction,
 )
 from app.services.llm_client import get_llm_client
-from app.services.syllabus_preprocessor import segment_syllabus_document
+from app.services.syllabus_preprocessor import (
+    normalize_topic_title,
+    segment_syllabus_document,
+    split_comma_separated_topics,
+)
 from app.services.ai.types import EducationalTaskCategory
 
 
@@ -97,9 +101,25 @@ def normalize_extraction_subtopics(result: SyllabusExtractionResult) -> Syllabus
         unit.title = unit.title.strip()
         normalized: list[TopicExtraction] = []
         for topic in unit.topics:
-            topic.title = topic.title.strip()
-            subs = [s.strip() for s in (topic.subtopics or []) if s and s.strip()]
+            topic.title = normalize_topic_title(topic.title)
+            subs = [normalize_topic_title(s) for s in (topic.subtopics or []) if s and s.strip()]
             is_container = any(p in topic.title.lower() for p in _CONTAINER_PREFIXES)
+            if not subs and len(topic.title) > 75 and ("," in topic.title or ";" in topic.title):
+                split_items = split_comma_separated_topics(topic.title)
+                if len(split_items) > 1:
+                    for item in split_items:
+                        normalized.append(
+                            TopicExtraction(
+                                title=item,
+                                order=len(normalized) + 1,
+                                description=topic.description,
+                                subtopics=[],
+                                source_page=topic.source_page,
+                                source_excerpt=topic.source_excerpt or topic.title[:240],
+                                uncertain=topic.uncertain,
+                            )
+                        )
+                    continue
             if len(subs) >= 2 or (len(subs) == 1 and is_container):
                 parent_desc = topic.description or f"Subtopics: {', '.join(subs)}"
                 normalized.append(

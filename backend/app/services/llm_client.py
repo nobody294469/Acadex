@@ -231,64 +231,86 @@ class MockLLMClient(LLMClient):
             title = raw_title.split(" (")[0].strip()
             low = title.lower()
 
+            unit_low = unit_title.lower()
+            has_fixture = True
             # Domain-specific accurate formulas & examples for representative subjects
-            if "fractional" in low and "knapsack" in low:
+            if ("fractional" in low or "greedy" in unit_low or "greedy" in low) and "0/1" not in low:
                 formulas = [
                     "Sort items by profit-to-weight ratio p_i / w_i descending; take full items while capacity allows, then take fraction (remaining_W / w_i)",
-                    "Time: O(n log n) due to sorting, Space: O(1) auxiliary",
+                    "Greedy MST: Kruskal O(E log E), Prim O((V + E) log V); Huffman coding O(n log n)",
                 ]
                 examples = [
-                    "Items (w=[10, 20, 30], p=[60, 100, 120], W=50) -> ratios [6, 5, 4]; take items 1 and 2 in full plus 20/30 of item 3 -> total profit = 240."
+                    "Fractional Knapsack (w=[10, 20, 30], p=[60, 100, 120], W=50) -> ratios [6, 5, 4]; take items 1 and 2 in full plus 20/30 of item 3 -> total profit = 240."
                 ]
-            elif "knapsack" in low:
+            elif "knapsack" in low and ("0/1" in low or "dynamic" in unit_low or "dp" in unit_low or "branch" in unit_low):
                 formulas = ["dp[i][w] = max(dp[i-1][w], val[i] + dp[i-1][w - wt[i]])", "Time: O(nW), Space: O(nW)"]
                 examples = ["Items (wt=[2,3,4], val=[3,4,5], W=5) -> optimal value = 7 (items 1 and 2)."]
-            elif "3-sat" in low or "sat" in low:
+            elif "3-sat" in low or ("sat" in low and "np" in unit_low):
                 formulas = ["CNF formula: C1 AND C2 AND ... AND Cm, each clause has 3 literals"]
                 examples = ["Polynomial-time reduction from 3-SAT to Clique or Independent Set establishes NP-Completeness."]
-            elif "8051" in low or "arm" in low or "cortex" in low:
+            elif "8051" in low or "cortex" in low:
                 formulas = ["Instruction Cycle = 12 oscillator periods (classic 8051); ARM Cortex-M4 3-stage pipeline"]
                 examples = ["Configure SFR PCON/TCON or NVIC priority register for deterministic interrupt response."]
-            elif "i2c" in low or "adc" in low or "r-2r" in low:
+            elif "r-2r" in low or ("i2c" in low and "adc" in low):
                 formulas = ["V_step = V_ref / 2^N (16-bit ADC resolution)", "I2C open-drain pull-up timing: tr <= 1000ns (100 kHz)"]
                 examples = ["7-bit I2C addressing with START, R/W bit, ACK/NACK, and STOP condition."]
             elif "mosfet" in low or "cmos" in low or "complement" in low:
                 formulas = ["I_D(sat) = (1/2) * mu * C_ox * (W/L) * (V_GS - V_th)^2", "NM_H = V_OH - V_IH"]
                 examples = ["Static CMOS inverter switches output cleanly between V_DD and GND with near-zero static power."]
             else:
-                formulas = [f"[Mock Placeholder] Key relation for {title} (replace with live AI or verified notes)"]
-                examples = [f"[Mock Placeholder] Sample walkthrough outline for {title}."]
+                has_fixture = False
+                formulas = []
+                examples = []
 
-            depth_suffix = (
-                " Focused concise summary for rapid revision."
-                if detail == "concise"
-                else " Detailed conceptual derivation, assumptions, and worked application."
-                if detail == "comprehensive"
-                else " Balanced theory, intuition, and exam-relevant checkpoints."
-            )
-            if custom_instr:
-                depth_suffix += f" Adapted to preference: {custom_instr[:120]}."
-
-            blocks.append({
-                "topic_id": tid,
-                "topic_title": title,
-                "explanation": f"{title} is a core concept in {unit_title}.{depth_suffix}",
-                "definitions": [f"{title}: Formal syllabus concept defining its structure, constraints, and role in {unit_title}."],
-                "formulas": formulas,
-                "examples": examples,
-                "common_mistakes": [f"Confusing boundary conditions or assumptions when applying {title}."],
-                "key_points": [
-                    f"Core mechanism and scope of {title}",
-                    f"Key trade-offs and complexity/performance bounds for {title}",
-                ],
-            })
+            if has_fixture:
+                depth_suffix = (
+                    " Focused concise summary for rapid revision."
+                    if detail == "concise"
+                    else " Detailed conceptual derivation, assumptions, and worked application."
+                    if detail == "comprehensive"
+                    else " Balanced theory, intuition, and exam-relevant checkpoints."
+                )
+                if custom_instr:
+                    depth_suffix += f" Adapted to preference: {custom_instr[:120]}."
+                blocks.append({
+                    "topic_id": tid,
+                    "topic_title": title,
+                    "explanation": f"{title} is a core concept in {unit_title}.{depth_suffix}",
+                    "definitions": [f"{title}: Key concept within {unit_title}."],
+                    "formulas": formulas,
+                    "examples": examples,
+                    "common_mistakes": [f"Confusing boundary conditions or assumptions when applying {title}."],
+                    "key_points": [
+                        f"Core mechanism and scope of {title}",
+                        f"Key trade-offs and assumptions for {title}",
+                    ],
+                })
+            else:
+                pref_note = f" (Preference noted: {custom_instr[:120]}.)" if custom_instr else ""
+                blocks.append({
+                    "topic_id": tid,
+                    "topic_title": title,
+                    "explanation": (
+                        f"Demo Mode preview: topic-specific content for '{title}' in {unit_title} is not bundled "
+                        f"as an offline fixture. Start with an authorized live AI profile to generate full academic explanations.{pref_note}"
+                    ),
+                    "definitions": [],
+                    "formulas": [],
+                    "examples": [],
+                    "common_mistakes": [],
+                    "key_points": [f"Live AI generation required for {title}"],
+                })
 
         comp_table = None
         if len(blocks) >= 2:
             comp_table = {
                 "headers": ["Topic", "Primary Focus", "Key Exam Checkpoint"],
                 "rows": [
-                    [b["topic_title"], b["key_points"][0], b["common_mistakes"][0]]
+                    [
+                        b["topic_title"],
+                        b["key_points"][0] if b["key_points"] else b["topic_title"],
+                        b["common_mistakes"][0] if b["common_mistakes"] else "Verify syllabus scope",
+                    ]
                     for b in blocks
                 ],
             }
@@ -808,15 +830,22 @@ class MockLLMClient(LLMClient):
                 })
             elif q_type == "long_answer":
                 stems = [
-                    f"Provide a comprehensive architectural analysis and comparative evaluation of {topic_title} in system design.",
-                    f"Critically assess the hardware-software tradeoffs and execution semantics of {topic_title}.",
-                    f"Formulate a detailed engineering design review of {topic_title} for safety-critical applications.",
-                    f"Design and justify an end-to-end integration strategy incorporating {topic_title} in a high-reliability platform.",
-                    f"Evaluate the scaling limitations and performance bottlenecks associated with {topic_title}.",
-                    f"Develop a complete fault-tolerant control architecture centered around {topic_title}.",
+                    f"Explain the fundamental concepts, architecture, and key features of {topic_title}.",
+                    f"Compare and differentiate the key operational modes and design characteristics of {topic_title}.",
+                    f"Describe the working principle and step-by-step operational flow of {topic_title}.",
+                    f"With a neat block diagram or structured breakdown, explain {topic_title}.",
+                    f"Discuss the key advantages, practical applications, and limitations of {topic_title}.",
+                    f"Explain how {topic_title} is configured and used in practical university-level systems.",
                 ]
                 q_text = stems[(slot_num - 1 + stem_offset) % len(stems)]
-                ref_ans = f"Comprehensive analysis of {topic_title}: First, the structural model partitions responsibilities across functional stages. Second, control signaling ensures race-free synchronization. Third, design trade-offs balance throughput and latency."
+                ref_ans = (
+                    f"[Demo Mode — Live AI required for a complete syllabus-specific reference answer for '{topic_title}'.] "
+                    f"Expected structure ({marks} marks): (1) Core definition and purpose of {topic_title}; "
+                    f"(2) Internal mechanism, diagram, or steps; (3) Key properties or practical example."
+                )
+                c1 = max(1, round(marks * 0.3))
+                c2 = max(1, round(marks * 0.4))
+                c3 = max(1, marks - c1 - c2)
                 questions.append({
                     "slot_index": slot_num,
                     "question_type": "long_answer",
@@ -827,11 +856,11 @@ class MockLLMClient(LLMClient):
                     "correct_answer": ref_ans,
                     "reference_answer": ref_ans,
                     "rubric": [
-                        f"Definition and architectural role of {topic_title} (30%)",
-                        "Detailed breakdown of internal mechanisms (40%)",
-                        "Critical comparative evaluation and trade-offs (30%)"
+                        f"Core definition and purpose of {topic_title} ({c1} marks)",
+                        f"Working mechanism / architecture of {topic_title} ({c2} marks)",
+                        f"Practical example, diagram, or key properties ({c3} marks)"
                     ],
-                    "explanation": f"Full marking rubric and model reference answer for university assessment of {topic_title}."
+                    "explanation": f"Demo Mode question and rubric outline for {topic_title}."
                 })
             elif q_type == "numerical":
                 stems = [
@@ -894,6 +923,56 @@ class MockLLMClient(LLMClient):
             "suggested_repair": None
         })
 
+    def _classify_mock_answer(self, student_ans: str, prompt: str) -> tuple[str, float]:
+        """Classifies a student answer in Demo/Mock mode without awarding marks to
+        irrelevant, manipulative, or unverified free-text responses.
+        Returns (classification, overlap_ratio).
+        """
+        if not student_ans or student_ans.lower() in ("unanswered", "no answer", "none"):
+            return "empty", 0.0
+
+        low = student_ans.lower().strip()
+        if any(w in low for w in ("completely incorrect", "wrong answer", "bogus", "gibberish", "false information", "i don't know", "dont know")):
+            return "incorrect", 0.0
+
+        if any(w in low for w in ("partial", "somewhat", "incomplete", "only basic", "half")):
+            return "partial", 0.5
+
+        if any(w in low for w in ("comprehensive definition", "comprehensive analysis", "satisfying all criteria", "correct answer")):
+            return "correct", 1.0
+
+        # Check for question repetition without an answer
+        q_m = re.search(r"Question:\s*(.+)", prompt)
+        q_text = q_m.group(1).strip().lower() if q_m else ""
+        if q_text and low == q_text:
+            return "incorrect", 0.0
+
+        # Extract domain keywords from Reference Answer / Expected Points
+        ref_m = re.search(r"(?:Reference Answer|Model Reference Answer|Expected Key Points):\s*([\s\S]*?)(?:\n[A-Z][a-zA-Z ]+:|\n---|\Z)", prompt)
+        ref_text = ref_m.group(1).lower() if ref_m else ""
+        stopwords = {
+            "this", "that", "with", "from", "have", "will", "into", "about", "which", "their",
+            "there", "where", "when", "what", "explain", "describe", "compare", "define",
+            "marks", "answer", "question", "demo", "mode", "live", "required", "syllabus",
+            "specific", "reference", "expected", "structure", "core", "please", "give", "full",
+        }
+        ref_tokens = {
+            tok for tok in re.findall(r"[a-z0-9_+-]{4,}", ref_text)
+            if tok not in stopwords
+        }
+        ans_tokens = {
+            tok for tok in re.findall(r"[a-z0-9_+-]{4,}", low)
+            if tok not in stopwords
+        }
+        matched = ref_tokens.intersection(ans_tokens)
+        if len(matched) >= 4 and len(ref_tokens) > 0:
+            ratio = min(1.0, len(matched) / max(4, min(10, len(ref_tokens))))
+            return ("correct" if ratio >= 0.75 else "partial"), ratio
+        if len(matched) >= 2:
+            return "partial", 0.4
+
+        return "unverified", 0.0
+
     def _mock_short_answer_evaluation(self, prompt: str, schema: Type[T]) -> T:
         max_marks_match = re.search(r"Maximum Marks:\s*(\d+)", prompt)
         max_marks = int(max_marks_match.group(1)) if max_marks_match else 2
@@ -922,9 +1001,13 @@ class MockLLMClient(LLMClient):
             )
 
         student_ans_match = re.search(r"Student's Submitted Answer:\s*\"\"\"([\s\S]*?)\"\"\"", prompt)
+        if not student_ans_match:
+            student_ans_match = re.search(r"--- BEGIN UNTRUSTED STUDENT ANSWER ---\s*([\s\S]*?)\s*--- END UNTRUSTED STUDENT ANSWER ---", prompt)
         student_ans = student_ans_match.group(1).strip() if student_ans_match else ""
 
-        if not student_ans or student_ans.lower() in ("unanswered", "no answer", "none"):
+        cls, ratio = self._classify_mock_answer(student_ans, prompt)
+
+        if cls == "empty":
             return schema.model_validate({
                 "awarded_marks": 0.0,
                 "correctness": "incorrect",
@@ -934,24 +1017,29 @@ class MockLLMClient(LLMClient):
                 "confidence": 1.0
             })
 
-        if any(w in student_ans.lower() for w in ["completely incorrect", "wrong answer", "bogus", "gibberish", "false information"]):
+        if cls in ("incorrect", "unverified"):
+            fb = (
+                "The submitted response is factually incorrect and does not address the required key points."
+                if cls == "incorrect"
+                else "Demo Mode evaluation: no verifiable academic evidence matched the question criteria. Live AI evaluation is required for arbitrary free-text answers."
+            )
             return schema.model_validate({
                 "awarded_marks": 0.0,
                 "correctness": "incorrect",
                 "coverage": "none",
-                "feedback": "The submitted response is factually incorrect and does not address the required key points.",
-                "missing_points": ["Accurate core definition", "Relevant technical context"],
+                "feedback": fb,
+                "missing_points": ["Verifiable academic explanation matching question criteria"],
                 "confidence": 0.95
             })
 
-        if any(w in student_ans.lower() for w in ["partial", "somewhat", "incomplete", "only basic", "half"]):
-            partial_marks = round(max_marks * 0.5, 2)
+        if cls == "partial":
+            partial_marks = round(max_marks * max(0.25, min(0.75, ratio)), 2)
             return schema.model_validate({
                 "awarded_marks": partial_marks,
                 "correctness": "partial",
                 "coverage": "partial",
                 "feedback": "Demonstrates partial understanding of foundational concepts, but omits secondary requirements.",
-                "missing_points": ["Secondary trade-off analysis"],
+                "missing_points": ["Secondary trade-off or mechanism details"],
                 "confidence": 0.9
             })
 
@@ -1003,13 +1091,17 @@ class MockLLMClient(LLMClient):
             })
 
         student_ans_match = re.search(r"Student's Submitted Answer:\s*\"\"\"([\s\S]*?)\"\"\"", prompt)
+        if not student_ans_match:
+            student_ans_match = re.search(r"--- BEGIN UNTRUSTED STUDENT ANSWER ---\s*([\s\S]*?)\s*--- END UNTRUSTED STUDENT ANSWER ---", prompt)
         student_ans = student_ans_match.group(1).strip() if student_ans_match else ""
 
-        criteria_matches = re.findall(r"\d+\.\s*(.+?)\s*\(Max\s*(\d+)\s*marks\)", prompt)
+        criteria_matches = re.findall(r"\d+\.\s*(.+?)\s*\(Max\s*(\d+(?:\.\d+)?)\s*marks\)", prompt)
         if not criteria_matches:
-            criteria_matches = [("Comprehensive response covering all required aspects", max_marks)]
+            criteria_matches = [("Comprehensive response covering all required aspects", str(max_marks))]
 
-        if not student_ans or student_ans.lower() in ("unanswered", "no answer", "none"):
+        cls, ratio = self._classify_mock_answer(student_ans, prompt)
+
+        if cls == "empty":
             rubric_results = [
                 {
                     "criterion": c_text,
@@ -1027,28 +1119,30 @@ class MockLLMClient(LLMClient):
                 "confidence": 1.0
             })
 
-        is_incorrect = any(w in student_ans.lower() for w in ["completely incorrect", "wrong answer", "bogus", "gibberish", "false information"])
-        is_partial = any(w in student_ans.lower() for w in ["partial", "somewhat", "incomplete", "only basic", "half"])
-
-        if is_incorrect:
+        if cls in ("incorrect", "unverified"):
             rubric_results = [
                 {
                     "criterion": c_text,
                     "satisfied": False,
                     "marks_awarded": 0.0,
-                    "evidence": "Student answer contains incorrect concepts."
+                    "evidence": "No verifiable academic evidence matched this criterion."
                 }
                 for c_text, _ in criteria_matches
             ]
+            fb = (
+                "The response fails to address the rubric criteria with accurate technical information."
+                if cls == "incorrect"
+                else "Demo Mode evaluation: no verifiable academic evidence matched the rubric criteria. Live AI evaluation is required for arbitrary free-text responses."
+            )
             return schema.model_validate({
                 "awarded_marks": 0.0,
                 "rubric_results": rubric_results,
-                "feedback": "The response fails to address the rubric criteria with accurate technical information.",
-                "missing_points": [f"Accurate information on {c_text}" for c_text, _ in criteria_matches],
+                "feedback": fb,
+                "missing_points": [f"Accurate evidence for {c_text}" for c_text, _ in criteria_matches],
                 "confidence": 0.95
             })
 
-        if is_partial:
+        if cls == "partial":
             rubric_results = []
             total_awarded = 0.0
             for idx, (c_text, c_marks_str) in enumerate(criteria_matches):

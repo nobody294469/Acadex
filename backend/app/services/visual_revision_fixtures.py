@@ -118,6 +118,61 @@ def _build_greedy_fixture(
     )
 
 
+def _build_demo_unavailable_visual(
+    visual_format: str,
+    detail_level: str,
+    title_hint: str,
+) -> VisualRevisionContent:
+    """Honest Demo/Offline fallback when no synthetic fixture exists for the requested topic."""
+    fmt = visual_format if visual_format in (
+        "quick_infographic", "handwritten_sheet", "mind_map", "flowchart",
+        "formula_sheet", "comparison_sheet", "solved_example", "exam_ready_sheet",
+        "concept_map", "comparison_table", "step_by_step", "common_mistakes", "worked_example",
+    ) else "quick_infographic"
+    return VisualRevisionContent(
+        schema_version="1.0",
+        title=f"{title_hint} — Demo Mode Unavailable",
+        subtitle="Live AI generation is required for topic-specific visual revision",
+        visual_format=fmt,
+        detail_level=detail_level,
+        learning_objective=f"Topic-specific visual content for '{title_hint}' is not bundled as an offline synthetic fixture.",
+        pages=[
+            VisualRevisionPage(
+                page_number=1,
+                page_title=f"{title_hint} — Live AI Required",
+                layout_mode="infographic_grid",
+                blocks=[
+                    DefinitionBlock(
+                        id="demo-unavailable-1",
+                        term="Demo / Offline Mode Notice",
+                        layout_hint="full",
+                        definition=(
+                            f"No synthetic offline fixture is available for '{title_hint}'. "
+                            "To prevent cross-subject content contamination, unrelated templates are not substituted. "
+                            "Start the application with an authorized live AI profile to generate syllabus-grounded visual revision."
+                        ),
+                    ),
+                    KeyTakeawayBlock(
+                        id="demo-unavailable-2",
+                        layout_hint="full",
+                        points=[
+                            f"Selected scope: {title_hint}",
+                            "Use Edit to author custom revision blocks offline, or switch to a live AI profile.",
+                        ],
+                    ),
+                ],
+            )
+        ],
+    )
+
+
+def _matches_any(hint: Optional[str], keywords: tuple[str, ...]) -> bool:
+    if not hint:
+        return True
+    low = hint.lower()
+    return any(k in low for k in keywords)
+
+
 def build_fixture_for_format(
     visual_format: str,
     detail_level: str = "standard",
@@ -127,6 +182,8 @@ def build_fixture_for_format(
     if _is_greedy_hint(title_hint):
         return _build_greedy_fixture(visual_format, detail_level, title_hint)
     if visual_format == "formula_sheet":
+        if not _matches_any(title_hint, ("master", "recurrence", "asymptotic", "divide", "complexity", "algorithm")):
+            return _build_demo_unavailable_visual(visual_format, detail_level, title_hint or "Selected Topic")
         topic = title_hint or "Master Theorem for Divide-and-Conquer Recurrences"
         return VisualRevisionContent(
             schema_version="1.0",
@@ -210,6 +267,8 @@ def build_fixture_for_format(
         )
 
     if visual_format == "mind_map":
+        if not _matches_any(title_hint, ("arm", "cortex", "microcontroller", "interrupt", "embedded", "processor")):
+            return _build_demo_unavailable_visual(visual_format, detail_level, title_hint or "Selected Topic")
         center = title_hint or "ARM Cortex-M Architecture"
         return VisualRevisionContent(
             schema_version="1.0",
@@ -267,6 +326,8 @@ def build_fixture_for_format(
         )
 
     if visual_format == "flowchart":
+        if not _matches_any(title_hint, ("cortex", "interrupt", "arm", "nvic", "isr", "microcontroller", "embedded")):
+            return _build_demo_unavailable_visual(visual_format, detail_level, title_hint or "Selected Topic")
         topic = title_hint or "Cortex-M Interrupt Handling"
         return VisualRevisionContent(
             schema_version="1.0",
@@ -318,6 +379,8 @@ def build_fixture_for_format(
         )
 
     if visual_format == "comparison_sheet":
+        if not _matches_any(title_hint, ("dynamic", "dp", "greedy", "divide", "algorithm", "knapsack")):
+            return _build_demo_unavailable_visual(visual_format, detail_level, title_hint or "Selected Topic")
         return VisualRevisionContent(
             schema_version="1.0",
             title="UART vs SPI vs I2C — Serial Protocol Comparison",
@@ -369,6 +432,8 @@ def build_fixture_for_format(
         )
 
     if visual_format == "solved_example":
+        if not _matches_any(title_hint, ("0/1", "knapsack", "dynamic", "dp")):
+            return _build_demo_unavailable_visual(visual_format, detail_level, title_hint or "Selected Topic")
         return VisualRevisionContent(
             schema_version="1.0",
             title="0/1 Knapsack Problem — Worked Dynamic Programming Solution",
@@ -442,6 +507,8 @@ def build_fixture_for_format(
         )
 
     if visual_format == "handwritten_sheet":
+        if not _matches_any(title_hint, ("dynamic", "dp", "knapsack", "fibonacci", "memoization", "tabulation", "algorithm")):
+            return _build_demo_unavailable_visual(visual_format, detail_level, title_hint or "Selected Topic")
         return VisualRevisionContent(
             schema_version="1.0",
             title="CMOS Logic & Universal Gates — Notebook Revision Sheet",
@@ -495,6 +562,8 @@ def build_fixture_for_format(
         )
 
     if visual_format == "exam_ready_sheet":
+        if not _matches_any(title_hint, ("dynamic", "dp", "knapsack", "greedy", "divide", "algorithm")):
+            return _build_demo_unavailable_visual(visual_format, detail_level, title_hint or "Selected Topic")
         return VisualRevisionContent(
             schema_version="1.0",
             title="Algorithm Design Paradigms — Exam-Ready Unit Sheet",

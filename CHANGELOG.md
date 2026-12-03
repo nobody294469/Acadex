@@ -10,6 +10,13 @@ All notable engineering milestones leading up to the initial private repository 
 - `PrivacyClassification` routing foundation separating data-retention and model-training policies and requiring explicit consent for user-provided/private material.
 
 ### Fixed
+- **Phase 12C.1 Personal Acceptance Recovery, Academic Quality & Assessment Integrity:**
+  - Fixed `scripts/start_local_v1.ps1` silent `safe_mock` override when `.env` specifies a live profile, added `restricted_multi_provider_live` profile support, and ensured `/api/system/ai-status` reports `safe_mock` when `AI_MODE=mock`.
+  - Improved `syllabus_preprocessor.py` and `syllabus_service.py` to split `Category: a, b, c` and semicolon-delimited items into distinct teachable topics, strip trailing sentence punctuation, and render wrapping multi-line topic editors with `Combined topic` / `Fragment?` badges in `CreateSubjectSyllabusPage.tsx`.
+  - Eliminated mock fixture contamination across `MockLLMClient` and `visual_revision_fixtures.py` (Greedy vs DP separation, no `[Mock Placeholder]` filler for Raspberry Pi/arbitrary topics, no Master Theorem under LPC2148, and no identical reference-answer templates).
+  - Enforced visual scope coherence (`validate_visual_revision_content`) and improved `recommend_visual_format_deterministic` so microcontroller/peripheral units do not default to `formula_sheet`.
+  - Hardened `evaluate_answers.py` with untrusted student input markers, `evaluation_service.py` with criterion-max bounds, feedback-contradiction checks, and `TopicProgress` isolation for Demo Mode evaluations, and `MockLLMClient` against grading-manipulation pleas and irrelevant answers.
+  - Upgraded `ExamResultsView.tsx` and `ExamWorkspace.tsx` with `ProvenanceBadge`, collapsible question cards, jump navigation, and consistent `--ep-prose-size` academic typography.
 - Unified `AIQuotaManager.get_student_usage_summary` (`/api/ai/usage/summary`) with `get_student_quota_snapshot` (`/api/system/ai-quota`) so both use effective runtime limits and dispatch-based accounting.
 - Fixed `GeminiProvider` `additionalProperties` schema compatibility (using JSON mode + schema-in-`system_instruction` + strict Pydantic validation), `AIExecutionController.execute_text` `timeout_seconds` kwarg forwarding, and `OpenAICompatibleProvider` `reasoning_content` truncation diagnostics.
 - Corrected provider lifecycle metadata: marked Groq `llama-3.3-70b-versatile`, `llama-3.1-8b-instant` (Aug 16, 2026), and `meta-llama/llama-4-scout-17b-16e-instruct` (July 17, 2026) deprecated; excluded Mistral from free API routing; added `cmos_circuits`/`digital_electronics` domain restrictions to `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`.

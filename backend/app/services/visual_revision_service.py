@@ -111,6 +111,13 @@ def recommend_visual_format_deterministic(
             "Related technologies and trade-offs are easiest to scan in a side-by-side Comparison Sheet.",
         )
     if any(
+        kw in blob for kw in ("lpc2148", "memory map", "gpio", "uart", "spi", "i2c", "peripheral", "raspberry pi", "microcontroller")
+    ):
+        return (
+            "quick_infographic",
+            "Hardware architecture and peripheral-heavy topics are clearest as a structured Visual Summary with architecture, register, and protocol blocks.",
+        )
+    if any(
         kw in blob for kw in ("formula", "theorem", "equation", "asymptotic", "big-o", "master theorem", "delay", "power", "timing", "adc", "baud", "recurrence")
     ):
         return (
@@ -445,7 +452,8 @@ class VisualRevisionService:
             **llm_kwargs,
         )
 
-        val_status, val_report = validate_visual_revision_content(content)
+        scope_text = f"{subject.name} {selected_unit.title if selected_unit else ''} {' '.join(topic_titles)}"
+        val_status, val_report = validate_visual_revision_content(content, expected_scope_text=scope_text)
         if val_status == "invalid":
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

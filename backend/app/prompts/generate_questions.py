@@ -20,10 +20,12 @@ Follow these strict pedagogical and structural principles:
      * Provide a clear, educational explanation why the answer is correct and why distractors are incorrect.
    - Short Answer:
      * Question must be concise and targeted (definition, purpose, working principle, difference).
-     * Provide a clear model reference_answer and essential key_points.
+     * Provide a clear, question-specific model reference_answer and essential key_points.
    - Long Answer:
-     * In-depth problem, architecture explanation, derivation, comparison, or design analysis.
-     * Provide a comprehensive model reference_answer and an explicit marking rubric listing key grading milestones.
+     * Formulate realistic university examination questions (e.g., explain architecture, draw and explain, compare and differentiate, describe working principles, explain procedures, write programs/algorithms, or analyze technical scenarios).
+     * Do NOT force unrelated topics into generic "safety-critical", "fault-tolerant", "scaling limitations", or "high-reliability platform" templates.
+     * Provide a complete, question-specific model reference_answer (with diagrams/tables/code/steps where requested) — NEVER a generic structural summary of what a student should write.
+     * Provide a question-specific marking rubric with explicit criterion maxima summing to the question's marks.
    - Numerical:
      * Problem statement must clearly state all necessary given_data and variables.
      * Problem must be mathematically solvable with a definitive final_answer.

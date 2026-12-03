@@ -352,4 +352,7 @@ export interface EvaluationResultRead {
   answered_questions: number
   question_evaluations: QuestionEvaluationItem[]
   error_message?: string | null
+  provenance?: string | null
+  provider?: string | null
+  model?: string | null
 }

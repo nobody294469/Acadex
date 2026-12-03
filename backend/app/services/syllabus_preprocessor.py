@@ -208,27 +208,36 @@ def unwrap_syllabus_lines(text: str) -> List[str]:
     return joined
 
 
-def split_comma_separated_topics(line: str) -> List[str]:
-    """Splits a line by commas only when commas are outside parentheses/brackets
-    and not after a leading 'TopicGroup: a, b, c' colon prefix.
+def normalize_topic_title(title: str) -> str:
+    """Normalizes whitespace and strips trailing sentence punctuation from a topic title
+    without altering technical abbreviations or formulas.
     """
-    # If line has 'Category: item1, item2', preserve as a coherent topic rather than splitting
-    if ":" in line:
-        prefix, _, _rest = line.partition(":")
-        if len(prefix.strip().split()) <= 5:
-            return [line.strip()]
+    s = normalize_unicode_punctuation(title)
+    s = re.sub(r"\s+", " ", s).strip()
+    # Strip trailing commas, semicolons, colons, or stray hyphens
+    s = s.rstrip(",;:").strip()
+    # Strip trailing period unless it's a known abbreviation
+    if s.endswith(".") and not re.search(r"(?i)\b(?:etc|e\.g|i\.e|vs|fig|dr|prof)\.$", s):
+        s = s[:-1].strip()
+    # Capitalize leading lowercase word unless it's a technical lowercase prefix (e.g. i.e., e.g., p-n, n-bit)
+    if s and s[0].islower() and not re.match(r"^(?:e\.g\.|i\.e\.|[a-z]-[a-zA-Z0-9])", s):
+        s = s[0].upper() + s[1:]
+    return s
 
+
+def _split_outside_parens(text: str) -> List[str]:
+    """Splits text on commas and semicolons outside parentheses and brackets."""
     result: List[str] = []
     current_chars: List[str] = []
     depth = 0
 
-    for char in line:
+    for char in text:
         if char in "([":
             depth += 1
         elif char in ")]":
             depth = max(0, depth - 1)
 
-        if char == "," and depth == 0:
+        if char in (",", ";") and depth == 0:
             token = "".join(current_chars).strip()
             if token:
                 result.append(token)
@@ -239,8 +248,28 @@ def split_comma_separated_topics(line: str) -> List[str]:
     last_token = "".join(current_chars).strip()
     if last_token:
         result.append(last_token)
-
     return result
+
+
+def split_comma_separated_topics(line: str) -> List[str]:
+    """Splits a line by commas/semicolons outside parentheses/brackets.
+    When a line has a short 'Category: item1, item2, ...' prefix and multiple items
+    (or exceeds 55 chars / uses semicolons), splits into distinct teachable topics
+    while preserving the category context on the first item.
+    """
+    cleaned = line.strip()
+    if ":" in cleaned:
+        prefix, _, rest = cleaned.partition(":")
+        if len(prefix.strip().split()) <= 6 and rest.strip():
+            rest_items = _split_outside_parens(rest)
+            if len(rest_items) >= 2 and (len(cleaned) > 55 or len(rest_items) >= 3 or ";" in rest):
+                first = normalize_topic_title(f"{prefix.strip()}: {rest_items[0]}")
+                others = [normalize_topic_title(item) for item in rest_items[1:] if item.strip()]
+                return [t for t in [first, *others] if len(t) >= 2]
+            return [normalize_topic_title(cleaned)]
+
+    raw_items = _split_outside_parens(cleaned)
+    return [normalize_topic_title(item) for item in raw_items if len(item.strip()) >= 2]
 
 
 # --- Page-Aware & Section-Aware Segmentation ---
@@ -539,7 +568,7 @@ def parse_theory_units_deterministic(theory_lines: List[Tuple[int, str]]) -> Lis
         sub_topics = split_comma_separated_topics(topic_text)
         items = sub_topics if (len(sub_topics) > 1 and all(len(st) >= 2 for st in sub_topics)) else [topic_text]
         for item in items:
-            clean_item = strip_list_prefix(item)
+            clean_item = normalize_topic_title(strip_list_prefix(item))
             if len(clean_item) >= 2:
                 current_unit["topics"].append({
                     "title": clean_item[:255],

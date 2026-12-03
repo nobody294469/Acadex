@@ -22,6 +22,8 @@ from typing import Dict, List, Optional, Tuple, Any
 from fastapi import HTTPException, status
 from sqlmodel import Session, select
 
+from app.core.config import settings
+
 from app.models.attempt import ExamAttempt, AttemptAnswer
 from app.models.test import Test
 from app.models.question import Question
@@ -200,6 +202,24 @@ def evaluate_numerical(
         )
 
 
+def _validate_feedback_consistency(awarded: float, max_marks: int, feedback: str) -> None:
+    """Rejects contradictory evaluator feedback that claims full/outstanding mastery
+    when partial or zero marks were awarded.
+    """
+    low = (feedback or "").lower()
+    if awarded < max_marks * 0.85:
+        contradictory_phrases = (
+            "outstanding answer",
+            "satisfying all rubric criteria",
+            "full credit awarded",
+            "perfect answer",
+        )
+        if any(p in low for p in contradictory_phrases):
+            raise EvaluationError(
+                f"Evaluator feedback contradicts awarded score ({awarded}/{max_marks})."
+            )
+
+
 async def evaluate_short_answer(
     question: Question,
     student_answer: Optional[str],
@@ -291,6 +311,7 @@ async def evaluate_short_answer(
                 raise EvaluationError(
                     f"AI evaluator returned out-of-bounds score: {awarded} for max marks {max_marks}"
                 )
+            _validate_feedback_consistency(awarded, max_marks, eval_output.feedback)
 
             outcome = "correct" if awarded >= max_marks * 0.85 else ("partial" if awarded > 0 else "incorrect")
             return (
@@ -411,14 +432,27 @@ async def evaluate_long_answer(
                 raise EvaluationError(
                     f"AI evaluator returned out-of-bounds score: {awarded} for max marks {max_marks}"
                 )
+            _validate_feedback_consistency(awarded, max_marks, eval_output.feedback)
 
             # Rubric consistency validation: sum(rubric) must equal awarded_marks
             if eval_output.rubric_results:
+                for idx, r in enumerate(eval_output.rubric_results):
+                    if r.marks_awarded < 0.0:
+                        raise EvaluationError(
+                            f"AI evaluator returned negative criterion score: {r.marks_awarded}"
+                        )
+                    if rubric_criteria and idx < len(rubric_criteria) and isinstance(rubric_criteria[idx], dict):
+                        c_max = float(rubric_criteria[idx].get("marks", max_marks))
+                        if r.marks_awarded > c_max + 0.05:
+                            raise EvaluationError(
+                                f"AI evaluator criterion score ({r.marks_awarded}) exceeds criterion max ({c_max})"
+                            )
                 rubric_sum = sum(r.marks_awarded for r in eval_output.rubric_results)
                 if abs(rubric_sum - awarded) > 0.05:
                     raise EvaluationError(
                         f"AI evaluator rubric sum ({rubric_sum}) does not equal awarded_marks ({awarded})"
                     )
+            _validate_feedback_consistency(awarded, max_marks, eval_output.feedback)
 
             outcome = "correct" if awarded >= max_marks * 0.85 else ("partial" if awarded > 0 else "incorrect")
             rubric_dicts = [r.model_dump() for r in eval_output.rubric_results]
@@ -660,6 +694,10 @@ async def evaluate_attempt(
         eval_result.evaluation_status = "completed"
         eval_result.evaluated_at = datetime.now(timezone.utc)
         eval_result.error_message = None
+        eval_result.provenance = "mock" if settings.AI_MODE.lower() == "mock" else "ai_live"
+        if eval_result.provenance == "mock":
+            eval_result.provider = "mock"
+            eval_result.model = "mock-academic-engine"
 
         attempt.evaluation_status = "completed"
 
@@ -668,30 +706,32 @@ async def evaluate_attempt(
         session.commit()
         session.refresh(eval_result)
 
-        from app.services.progress_service import ProgressService
-        q_by_id = {q.id: q for q in questions}
-        t_stats: dict = {}
-        for qe in evaluated_items:
-            q_obj = q_by_id.get(qe.question_id)
-            if not q_obj:
-                continue
-            tid = q_obj.primary_topic_id
-            st = t_stats.setdefault(tid, {"max": 0.0, "obt": 0.0, "evaluated_count": 0})
-            st["max"] += float(qe.max_marks)
-            st["obt"] += float(qe.awarded_marks)
-            st["evaluated_count"] += 1
-        for tid, st in t_stats.items():
-            st["score_percentage"] = round((st["obt"] / st["max"]) * 100.0, 1) if st["max"] > 0 else 0.0
-        ProgressService.on_test_evaluated(
-            session=session,
-            student_id=student_id,
-            subject_id=test.subject_id,
-            test_id=test.id,
-            attempt_id=attempt.id,
-            test_title=test.title,
-            percentage=percentage,
-            topic_stats=t_stats,
-        )
+        # Protect genuine mastery/weakness analytics from Demo Mode evaluations
+        if eval_result.provenance != "mock":
+            from app.services.progress_service import ProgressService
+            q_by_id = {q.id: q for q in questions}
+            t_stats: dict = {}
+            for qe in evaluated_items:
+                q_obj = q_by_id.get(qe.question_id)
+                if not q_obj:
+                    continue
+                tid = q_obj.primary_topic_id
+                st = t_stats.setdefault(tid, {"max": 0.0, "obt": 0.0, "evaluated_count": 0})
+                st["max"] += float(qe.max_marks)
+                st["obt"] += float(qe.awarded_marks)
+                st["evaluated_count"] += 1
+            for tid, st in t_stats.items():
+                st["score_percentage"] = round((st["obt"] / st["max"]) * 100.0, 1) if st["max"] > 0 else 0.0
+            ProgressService.on_test_evaluated(
+                session=session,
+                student_id=student_id,
+                subject_id=test.subject_id,
+                test_id=test.id,
+                attempt_id=attempt.id,
+                test_title=test.title,
+                percentage=percentage,
+                topic_stats=t_stats,
+            )
 
         return eval_result
 
@@ -863,4 +903,7 @@ def get_attempt_results(
         question_evaluations=items,
         error_message=eval_result.error_message,
         mistakes_synced=mistakes_synced,
+        provenance=getattr(eval_result, "provenance", None),
+        provider=getattr(eval_result, "provider", None),
+        model=getattr(eval_result, "model", None),
     )

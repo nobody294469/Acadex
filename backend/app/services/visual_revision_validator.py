@@ -126,7 +126,45 @@ def _verify_knapsack_dp_table(block: NumericalTableBlock) -> Tuple[str, List[str
     return ("failed" if errs else "passed"), errs
 
 
-def validate_visual_revision_content(content: VisualRevisionContent) -> Tuple[str, Dict[str, Any]]:
+def _check_scope_coherence(content: VisualRevisionContent, expected_scope_text: str) -> List[str]:
+    """Detects cross-subject and cross-method contamination inside visual blocks,
+    independent of outer title/subtitle metadata.
+    """
+    scope_low = expected_scope_text.lower()
+    block_chunks: List[str] = []
+    for page in content.pages:
+        block_chunks.append(page.page_title or "")
+        for block in page.blocks:
+            block_chunks.append(block.model_dump_json())
+    body_low = " ".join(block_chunks).lower()
+
+    errors: List[str] = []
+    is_hardware_scope = any(
+        k in scope_low for k in ("lpc2148", "raspberry pi", "cortex", "8051", "microcontroller", "embedded", "gpio", "uart", "spi", "i2c", "cmos", "mosfet")
+    )
+    is_algo_scope = any(
+        k in scope_low for k in ("master theorem", "recurrence", "asymptotic", "divide", "knapsack", "dynamic programming", "algorithm")
+    )
+    if is_hardware_scope and not is_algo_scope:
+        algo_markers = ("master theorem", "c_crit", "log_b a", "overlapping subproblems", "bellman recurrence", "dp[i][w]", "0/1 knapsack")
+        if any(m in body_low for m in algo_markers):
+            errors.append(
+                "Cross-subject contamination detected: algorithmic/recurrence content does not match the selected hardware/embedded scope."
+            )
+
+    if "greedy" in scope_low and not any(k in scope_low for k in ("0/1", "dynamic programming", "branch and bound")):
+        if "dp[i][w]" in body_low or "bellman recurrence" in body_low:
+            errors.append(
+                "Cross-method contamination detected: Dynamic Programming recurrence found inside a Greedy-only scope."
+            )
+
+    return errors
+
+
+def validate_visual_revision_content(
+    content: VisualRevisionContent,
+    expected_scope_text: str | None = None,
+) -> Tuple[str, Dict[str, Any]]:
     """Validates structured visual revision content deterministically."""
     errors: List[str] = []
     warnings: List[str] = []
@@ -254,6 +292,14 @@ def validate_visual_revision_content(content: VisualRevisionContent) -> Tuple[st
                         errors.append(
                             f"Worked example '{block.id}' step {s_idx + 1} has unbalanced LaTeX braces."
                         )
+
+    if expected_scope_text:
+        scope_errors = _check_scope_coherence(content, expected_scope_text)
+        if scope_errors:
+            checks["scope_coherent"] = False
+            errors.extend(scope_errors)
+        else:
+            checks["scope_coherent"] = True
 
     if errors:
         status = "invalid"

@@ -221,12 +221,22 @@ def ai_status():
         )
     )
 
+    effective_profile = (
+        "safe_mock"
+        if is_mock
+        else (
+            "unavailable"
+            if mode == AIMode.UNAVAILABLE
+            else getattr(settings, "AI_OPERATING_PROFILE", mode.value)
+        )
+    )
+
     return {
         "provider": active_provider,
         "is_mock": is_mock,
         "model": active_model,
         "mode": mode.value,
-        "operating_profile": getattr(settings, "AI_OPERATING_PROFILE", "safe_mock"),
+        "operating_profile": effective_profile,
         "free_first_enabled": getattr(settings, "AI_FREE_ONLY", True),
         "live_generation_permitted": live_permitted,
         "restricted_learn_notes_only": bool(getattr(settings, "AI_RESTRICTED_LEARN_NOTES_ONLY", False)) and mode == AIMode.RESTRICTED_DEV_LIVE,

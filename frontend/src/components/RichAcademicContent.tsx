@@ -166,7 +166,7 @@ function renderTextBlocks(blockText: string, keyPrefix: string): React.ReactNode
           key={`${keyPrefix}-tbl-${i}`}
           className="my-3 overflow-x-auto max-w-full rounded-lg border border-[var(--border-hairline)]"
         >
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+          <table className="w-full text-left border-collapse text-[length:var(--ep-prose-size,16px)]">
             <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-hairline)]">
               <tr>
                 {headers.map((h, hi) => (

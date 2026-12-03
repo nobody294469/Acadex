@@ -450,7 +450,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
  <label
  key={idx}
  onClick={() => handleAnswerChange(activeQuestion.id, opt, true)}
- className={`flex items-start gap-3 p-3.5 rounded-xl border text-xs cursor-pointer transition ${
+ className={`flex items-start gap-3 p-3.5 rounded-xl border text-[length:var(--ep-prose-size,18px)] leading-relaxed cursor-pointer transition ${
  isSelected
  ? "bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)] dark:border-[var(--accent-primary)] font-medium"
  : "border-[var(--border-hairline)] hover:border-[var(--border-strong)] dark:hover:border-slate-700 text-[var(--text-primary)] bg-[var(--bg-subtle)]/30 dark:bg-[var(--bg-subtle)]/20"
@@ -482,7 +482,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
  value={answers[activeQuestion.id] || ""}
  onChange={(e) => handleAnswerChange(activeQuestion.id, e.target.value)}
  placeholder="Type your concise response here..."
- className="w-full text-xs p-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]"
+ className="w-full text-[length:var(--ep-prose-size,18px)] leading-relaxed p-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]"
  />
  </div>
  )}
@@ -497,7 +497,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
  value={answers[activeQuestion.id] || ""}
  onChange={(e) => handleAnswerChange(activeQuestion.id, e.target.value)}
  placeholder="Structure your answer with explanations, points, or derivations..."
- className="w-full text-xs p-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]"
+ className="w-full text-[length:var(--ep-prose-size,18px)] leading-relaxed p-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]"
  />
  </div>
  )}
@@ -512,7 +512,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
  value={answers[activeQuestion.id] || ""}
  onChange={(e) => handleAnswerChange(activeQuestion.id, e.target.value)}
  placeholder="e.g. 4.0 MHz or 25"
- className="w-full text-xs p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-mono focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]"
+ className="w-full text-[length:var(--ep-prose-size,18px)] p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-mono focus:outline-hidden focus:ring-2 focus:ring-[var(--accent-primary)]"
  />
  </div>
  )}

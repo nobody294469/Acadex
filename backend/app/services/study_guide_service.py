@@ -157,8 +157,12 @@ def _validate_section_content(
     content: StudyGuideSectionContent,
     expected_topic_ids: List[int],
     expected_topic_titles: List[str],
+    unit_title: str = "",
+    is_mock: bool = False,
 ) -> StudyGuideSectionContent:
-    """Validates structural completeness, topic order, and prevents silent omissions/duplicates."""
+    """Validates structural completeness, topic order, and prevents silent omissions/duplicates,
+    placeholder filler in live mode, and cross-method contamination.
+    """
     if not content.topic_blocks:
         raise ValueError("Generated section contained zero topic blocks.")
 
@@ -188,6 +192,24 @@ def _validate_section_content(
             )
         else:
             raise ValueError(f"Generated section omitted required topic ID {tid}.")
+
+    unit_low = unit_title.lower()
+    is_greedy_unit = "greedy" in unit_low and not any(k in unit_low for k in ("dynamic", "dp", "0/1", "branch"))
+    for blk in ordered_blocks:
+        blk_text = " ".join([
+            blk.explanation or "",
+            *blk.definitions,
+            *blk.formulas,
+            *blk.examples,
+            *blk.common_mistakes,
+            *blk.key_points,
+        ]).lower()
+        if not is_mock and "[mock placeholder]" in blk_text:
+            raise ValueError(f"Generated live content for '{blk.topic_title}' contained placeholder text.")
+        if is_greedy_unit and "0/1" not in blk.topic_title.lower() and ("dp[i][w]" in blk_text or "o(nw)" in blk_text):
+            raise ValueError(
+                f"Cross-method contamination detected in '{blk.topic_title}': Dynamic Programming 0/1 Knapsack recurrence found inside a Greedy unit."
+            )
 
     content.topic_blocks = ordered_blocks
     return content
@@ -538,7 +560,13 @@ class StudyGuideService:
                     response_schema=SECTION_RESPONSE_SCHEMA,
                     session=session,
                 )
-                validated = _validate_section_content(content_obj, topic_ids, topic_titles)
+                validated = _validate_section_content(
+                    content_obj,
+                    topic_ids,
+                    topic_titles,
+                    unit_title=sec.unit_title,
+                    is_mock=is_mock,
+                )
                 sec.content_json = validated.model_dump_json()
                 sec.status = "completed"
                 sec.provenance = meta.provenance
