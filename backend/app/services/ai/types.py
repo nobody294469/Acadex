@@ -11,7 +11,18 @@ class AIProviderID(str, Enum):
     GEMINI = "gemini"
     GROQ = "groq"
     OPENROUTER = "openrouter"
+    CLOUDFLARE = "cloudflare"
+    # Reserved extension points (not activated in Phase 12B.1):
+    # SAMBANOVA = "sambanova"
+    # NVIDIA = "nvidia"
     MOCK = "mock"
+
+
+class PrivacyClassification(str, Enum):
+    SYNTHETIC_EVALUATION = "synthetic_evaluation"
+    GENERAL_PUBLIC_ACADEMIC = "general_public_academic"
+    USER_PROVIDED_ACADEMIC = "user_provided_academic"
+    PRIVATE_RESTRICTED = "private_restricted"
 
 
 class AIMode(str, Enum):
@@ -107,6 +118,8 @@ class AIUsageMetadata(BaseModel):
     output_tokens: Optional[int] = None
     total_tokens: Optional[int] = None
     latency_ms: Optional[float] = None
+    compute_units: Optional[float] = None
+    compute_unit_name: Optional[str] = None
     raw_usage: Optional[Dict[str, Any]] = None
 
 
@@ -165,15 +178,29 @@ class ModelInfo(BaseModel):
     supports_native_json_schema: bool = False
     supports_reasoning: bool = False
     supports_multimodal: bool = False
+    supports_vision: bool = False
 
-    # Granular availability, pricing, and qualification separation (Phase 7.2C)
+    # Granular availability, pricing, and qualification separation (Phase 7.2C / 12B.1)
     published_availability: bool = True
     published_free_tier: bool = True
+    requires_paid_plan: bool = False
     published_paid_pricing: Optional[str] = None
     account_specific_availability: Optional[bool] = None  # None = unknown until account inspected
     account_eligibility_verified: bool = False  # Confirmed free usage entitlement on account
     is_deprecated: bool = False
     deprecation_notes: Optional[str] = None
+
+    # Privacy & compute-unit metadata (Phase 12B.1)
+    privacy_retention_policy: str = "unknown"  # zero_data_retention, standard_retention, unknown
+    privacy_training_policy: str = "unknown"   # no_training, opt_in_or_review, unknown
+    allowed_privacy_classes: List[PrivacyClassification] = Field(
+        default_factory=lambda: [
+            PrivacyClassification.SYNTHETIC_EVALUATION,
+            PrivacyClassification.GENERAL_PUBLIC_ACADEMIC,
+        ]
+    )
+    neurons_per_1k_input_tokens: Optional[float] = None
+    neurons_per_1k_output_tokens: Optional[float] = None
 
     doc_reference: str = ""
     metadata_verification_date: str = "2026-11-28"
@@ -236,7 +263,13 @@ class AIOperationContext(BaseModel):
     max_latency_ms: Optional[int] = None
     allow_provisional_dev: bool = False
     required_capabilities: List[str] = Field(default_factory=list)
+    required_context_tokens: Optional[int] = None
     exclude_models: List[str] = Field(default_factory=list)
+
+    # Phase 12B.1: Privacy & source-material routing context
+    privacy_classification: PrivacyClassification = PrivacyClassification.GENERAL_PUBLIC_ACADEMIC
+    contains_private_source_material: bool = False
+    source_consent_granted: bool = False
 
     def model_post_init(self, __context: Any) -> None:
         if self.max_calls is not None:

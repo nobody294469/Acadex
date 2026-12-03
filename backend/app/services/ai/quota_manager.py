@@ -19,6 +19,8 @@ logger = logging.getLogger("studiy.ai.quota")
 
 _reservation_lock = threading.Lock()
 _ACTIVE_RESERVATIONS: set[str] = set()
+_RATE_LIMIT_HEADERS_LOCK = threading.Lock()
+_PROVIDER_RATE_LIMIT_HEADERS: Dict[str, Dict[str, Any]] = {}
 
 # Default Quota Policies
 DEFAULT_STUDENT_HOURLY_OPS_LIMIT = getattr(settings, "HOURLY_GENERATION_LIMIT_PER_STUDENT", 15)
@@ -29,27 +31,44 @@ DEFAULT_STUDENT_MAX_CONCURRENT_OPS = 3
 DEFAULT_PROVIDER_LIMITS: Dict[str, Dict[str, Any]] = {
     "gemini": {
         "requests_per_minute": 15,
-        "requests_per_day": 1500,
-        "tokens_per_minute": 1000000,
-        "tokens_per_day": 100000000,
+        "requests_per_day": 1000,
+        "tokens_per_minute": 250000,
+        "tokens_per_day": None,  # Not published as a fixed global TPD; check AI Studio console
         "max_concurrency": 5,
         "quota_group": "google-ai-studio",
+        "reset_schedule": "midnight_pt",
+        "limits_verified": False,  # Account-specific in Google AI Studio
     },
     "groq": {
         "requests_per_minute": 30,
-        "requests_per_day": 14400,
-        "tokens_per_minute": 6000,
-        "tokens_per_day": 500000,
+        "requests_per_day": 1000,
+        "tokens_per_minute": 8000,
+        "tokens_per_day": 200000,
         "max_concurrency": 5,
         "quota_group": "groq-free",
+        "reset_schedule": "rolling_24h",
+        "limits_verified": True,
     },
     "openrouter": {
         "requests_per_minute": 20,
-        "requests_per_day": 200,
-        "tokens_per_minute": 40000,
-        "tokens_per_day": 500000,
+        "requests_per_day": 50,  # Standard $0 tier (1,000 RPD requires >=10 lifetime credits)
+        "tokens_per_minute": None,  # Not published globally; per-upstream-provider
+        "tokens_per_day": None,
         "max_concurrency": 3,
         "quota_group": "openrouter-free",
+        "reset_schedule": "rolling_24h",
+        "limits_verified": True,
+    },
+    "cloudflare": {
+        "requests_per_minute": None,  # Governed by daily 10,000 Neurons free pool
+        "requests_per_day": None,
+        "tokens_per_minute": None,
+        "tokens_per_day": None,
+        "neurons_per_day": 10000.0,
+        "max_concurrency": 3,
+        "quota_group": "cloudflare-workers-free",
+        "reset_schedule": "00_00_utc",
+        "limits_verified": True,
     },
     "mock": {
         "requests_per_minute": 10000,
@@ -58,15 +77,12 @@ DEFAULT_PROVIDER_LIMITS: Dict[str, Dict[str, Any]] = {
         "tokens_per_day": 1000000000,
         "max_concurrency": 100,
         "quota_group": "mock",
-    }
+        "reset_schedule": "none",
+        "limits_verified": True,
+    },
 }
 
 MODEL_SPECIFIC_LIMITS: Dict[str, Dict[str, int]] = {
-    "llama-3.3-70b-versatile": {
-        "requests_per_minute": 30,
-        "tokens_per_minute": 6000,
-        "requests_per_day": 1000,
-    },
     "gemini-3.5-flash-lite": {
         "requests_per_minute": 15,
         "tokens_per_minute": 250000,
@@ -86,6 +102,25 @@ MODEL_SPECIFIC_LIMITS: Dict[str, Dict[str, int]] = {
         "requests_per_minute": 30,
         "tokens_per_minute": 8000,
         "requests_per_day": 1000,
+        "tokens_per_day": 200000,
+    },
+    "openai/gpt-oss-20b": {
+        "requests_per_minute": 30,
+        "tokens_per_minute": 8000,
+        "requests_per_day": 1000,
+        "tokens_per_day": 200000,
+    },
+    "qwen/qwen3.8-27b": {
+        "requests_per_minute": 30,
+        "tokens_per_minute": 8000,
+        "requests_per_day": 1000,
+        "tokens_per_day": 200000,
+    },
+    "meta-llama/llama-4-scout-17b-16e-instruct": {
+        "requests_per_minute": 30,
+        "tokens_per_minute": 30000,
+        "requests_per_day": 1000,
+        "tokens_per_day": 500000,
     },
     "google/gemma-4-31b-it:free": {
         "requests_per_minute": 20,
@@ -390,18 +425,23 @@ class AIQuotaManager:
         - Model-specific limits
         """
         limits = DEFAULT_PROVIDER_LIMITS.get(provider_id, {})
-        rpm_limit = limits.get("requests_per_minute", 60)
-        rpd_limit = limits.get("requests_per_day", 5000)
-        tpm_limit = limits.get("tokens_per_minute", 100000)
-        tpd_limit = limits.get("tokens_per_day", 10000000)
-        max_concurrency = limits.get("max_concurrency", 10)
+        rpm_limit = limits.get("requests_per_minute")
+        rpd_limit = limits.get("requests_per_day")
+        tpm_limit = limits.get("tokens_per_minute")
+        tpd_limit = limits.get("tokens_per_day")
+        neurons_daily_limit = limits.get("neurons_per_day")
+        max_concurrency = limits.get("max_concurrency", 5)
         quota_group = limits.get("quota_group", provider_id)
+        reset_schedule = limits.get("reset_schedule", "rolling_24h")
 
         now = datetime.now(timezone.utc)
         one_minute_ago = now - timedelta(seconds=60)
-        one_day_ago = now - timedelta(days=1)
+        if reset_schedule == "00_00_utc":
+            daily_window_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        else:
+            daily_window_start = now - timedelta(days=1)
 
-        # 1. Provider concurrency check (active in-flight reservations)
+        # 1. Provider concurrency check (active in-flight reservations across all students)
         active_provider_res = session.exec(
             select(func.count(AIQuotaReservation.id))
             .where(
@@ -413,7 +453,7 @@ class AIQuotaManager:
         if active_provider_res >= max_concurrency:
             return False, f"Provider '{provider_id}' maximum concurrency limit ({max_concurrency}) reached."
 
-        # 2. RPM check (calls in last 60s + active & uncertain reservations)
+        # 2. RPM check (calls in last 60s + active reservations)
         recent_calls_count = session.exec(
             select(func.count(AIProviderCall.id))
             .where(
@@ -421,18 +461,18 @@ class AIQuotaManager:
                 AIProviderCall.created_at >= one_minute_ago
             )
         ).one()
-        if (recent_calls_count + active_provider_res) >= rpm_limit:
+        if rpm_limit is not None and (recent_calls_count + active_provider_res) >= rpm_limit:
             return False, f"Provider '{provider_id}' rate limit reached ({recent_calls_count + active_provider_res}/{rpm_limit} RPM)."
 
-        # 3. RPD check (calls in last 24h)
+        # 3. RPD check (calls in daily window)
         daily_calls_count = session.exec(
             select(func.count(AIProviderCall.id))
             .where(
                 AIProviderCall.provider_id == provider_id,
-                AIProviderCall.created_at >= one_day_ago
+                AIProviderCall.created_at >= daily_window_start
             )
         ).one()
-        if daily_calls_count >= rpd_limit:
+        if rpd_limit is not None and daily_calls_count >= rpd_limit:
             return False, f"Provider '{provider_id}' daily request limit reached ({daily_calls_count}/{rpd_limit} RPD)."
 
         # 4. TPM check (tokens in last 60s + active & uncertain reservation tokens + estimated_tokens)
@@ -451,23 +491,51 @@ class AIQuotaManager:
                 AIQuotaReservation.expires_at > now
             )
         ).one() or 0
-        if (recent_tokens + active_res_tokens + estimated_tokens) > tpm_limit:
+        if tpm_limit is not None and (recent_tokens + active_res_tokens + estimated_tokens) > tpm_limit:
             return False, f"Provider '{provider_id}' TPM limit exceeded ({recent_tokens + active_res_tokens:,} + {estimated_tokens} > {tpm_limit:,} TPM)."
 
-        # 5. TPD check (tokens in last 24h)
+        # 5. TPD check (tokens in daily window)
         daily_tokens = session.exec(
             select(func.sum(AIProviderCall.total_tokens))
             .where(
                 AIProviderCall.provider_id == provider_id,
-                AIProviderCall.created_at >= one_day_ago
+                AIProviderCall.created_at >= daily_window_start
             )
         ).one() or 0
-        if (daily_tokens + estimated_tokens) > tpd_limit:
+        if tpd_limit is not None and (daily_tokens + estimated_tokens) > tpd_limit:
             return False, f"Provider '{provider_id}' daily token budget reached ({daily_tokens:,} / {tpd_limit:,} TPD)."
+
+        # 5b. Provider-specific compute units check (e.g. Cloudflare 10,000 Neurons/day, reset 00:00 UTC)
+        if neurons_daily_limit is not None and provider_id == "cloudflare":
+            from app.services.ai.providers.cloudflare_provider import CloudflareProvider
+            daily_calls = session.exec(
+                select(AIProviderCall).where(
+                    AIProviderCall.provider_id == provider_id,
+                    AIProviderCall.created_at >= daily_window_start,
+                )
+            ).all()
+            used_neurons = sum(
+                CloudflareProvider.estimate_neurons(
+                    c.requested_model,
+                    c.input_tokens or 0,
+                    c.output_tokens if c.output_tokens is not None else (c.total_tokens or 0),
+                )
+                for c in daily_calls
+            )
+            reserved_neurons = CloudflareProvider.estimate_neurons(
+                model_id or "",
+                0,
+                int(active_res_tokens + estimated_tokens),
+            )
+            if (used_neurons + reserved_neurons) > neurons_daily_limit:
+                return False, (
+                    f"Provider '{provider_id}' daily Neurons budget reached "
+                    f"({used_neurons:.1f} used + {reserved_neurons:.1f} est > {neurons_daily_limit:,.0f} Neurons/day)."
+                )
 
         # 6. Shared Account-Level Quota Group check
         group_providers = [p for p, cfg in DEFAULT_PROVIDER_LIMITS.items() if cfg.get("quota_group") == quota_group]
-        if len(group_providers) > 1:
+        if len(group_providers) > 1 and rpm_limit is not None:
             group_recent_calls = session.exec(
                 select(func.count(AIProviderCall.id))
                 .where(
@@ -492,6 +560,17 @@ class AIQuotaManager:
                 ).one()
                 if m_recent_calls >= m_rpm:
                     return False, f"Model '{model_id}' rate limit reached ({m_recent_calls}/{m_rpm} RPM)."
+            m_rpd = m_limits.get("requests_per_day")
+            if m_rpd:
+                m_daily_calls = session.exec(
+                    select(func.count(AIProviderCall.id))
+                    .where(
+                        AIProviderCall.requested_model == model_id,
+                        AIProviderCall.created_at >= daily_window_start
+                    )
+                ).one()
+                if m_daily_calls >= m_rpd:
+                    return False, f"Model '{model_id}' daily request limit reached ({m_daily_calls}/{m_rpd} RPD)."
             m_tpm = m_limits.get("tokens_per_minute")
             if m_tpm:
                 m_recent_tokens = session.exec(
@@ -503,6 +582,17 @@ class AIQuotaManager:
                 ).one() or 0
                 if (m_recent_tokens + estimated_tokens) > m_tpm:
                     return False, f"Model '{model_id}' TPM limit exceeded ({m_recent_tokens:,} / {m_tpm:,} TPM)."
+            m_tpd = m_limits.get("tokens_per_day")
+            if m_tpd:
+                m_daily_tokens = session.exec(
+                    select(func.sum(AIProviderCall.total_tokens))
+                    .where(
+                        AIProviderCall.requested_model == model_id,
+                        AIProviderCall.created_at >= daily_window_start
+                    )
+                ).one() or 0
+                if (m_daily_tokens + estimated_tokens) > m_tpd:
+                    return False, f"Model '{model_id}' daily token limit exceeded ({m_daily_tokens:,} / {m_tpd:,} TPD)."
 
         return True, ""
 
@@ -696,46 +786,139 @@ class AIQuotaManager:
         return recovered
 
     @classmethod
+    def record_provider_rate_limit_headers(
+        cls,
+        provider_id: str,
+        model_id: str,
+        headers: Dict[str, Any],
+    ) -> None:
+        """Records provider-supplied rate-limit headers for live telemetry."""
+        with _RATE_LIMIT_HEADERS_LOCK:
+            _PROVIDER_RATE_LIMIT_HEADERS[provider_id] = {
+                "model_id": model_id,
+                "observed_at": datetime.now(timezone.utc).isoformat(),
+                **headers,
+            }
+
+    @classmethod
+    def get_provider_rate_limit_headers(cls, provider_id: str) -> Optional[Dict[str, Any]]:
+        with _RATE_LIMIT_HEADERS_LOCK:
+            entry = _PROVIDER_RATE_LIMIT_HEADERS.get(provider_id)
+            return dict(entry) if entry else None
+
+    @classmethod
+    def get_providers_quota_telemetry(cls, session: Session) -> List[Dict[str, Any]]:
+        """Returns per-provider quota limits (explicitly marking unknown limits),
+        locally measured account usage, active reservations, health/cooldown, and model restrictions.
+        """
+        from app.services.ai.health_tracker import AIHealthTracker
+        from app.services.ai.model_registry import ModelRegistry
+        from app.services.ai.providers.registry import ProviderRegistry
+        from app.services.ai.providers.cloudflare_provider import CloudflareProvider
+
+        now = datetime.now(timezone.utc)
+        results: List[Dict[str, Any]] = []
+
+        for pid in ("gemini", "groq", "openrouter", "cloudflare"):
+            status_obj = ProviderRegistry.get_provider_status(pid)
+            h_info = AIHealthTracker.get_info(pid)
+            limits = DEFAULT_PROVIDER_LIMITS.get(pid, {})
+            reset_schedule = limits.get("reset_schedule", "rolling_24h")
+            daily_start = (
+                now.replace(hour=0, minute=0, second=0, microsecond=0)
+                if reset_schedule == "00_00_utc"
+                else now - timedelta(days=1)
+            )
+
+            daily_calls = session.exec(
+                select(AIProviderCall).where(
+                    AIProviderCall.provider_id == pid,
+                    AIProviderCall.created_at >= daily_start,
+                )
+            ).all()
+            calls_today = len(daily_calls)
+            tokens_today = sum((c.total_tokens or 0) for c in daily_calls)
+            neurons_today: Optional[float] = None
+            if pid == "cloudflare":
+                neurons_today = round(
+                    sum(
+                        CloudflareProvider.estimate_neurons(
+                            c.requested_model,
+                            c.input_tokens or 0,
+                            c.output_tokens if c.output_tokens is not None else (c.total_tokens or 0),
+                        )
+                        for c in daily_calls
+                    ),
+                    2,
+                )
+
+            reserved_tokens = session.exec(
+                select(func.coalesce(func.sum(AIQuotaReservation.reserved_tokens), 0)).where(
+                    AIQuotaReservation.provider_id == pid,
+                    AIQuotaReservation.status.in_(["active", "uncertain_consumed"]),
+                    AIQuotaReservation.expires_at > now,
+                )
+            ).one() or 0
+
+            model_restrictions: List[str] = []
+            for m in ModelRegistry.list_models(provider_id=pid):
+                if m.restricted_domains:
+                    model_restrictions.append(f"{m.model_id}: restricted for {', '.join(m.restricted_domains)}")
+                if m.is_slow_async_only:
+                    model_restrictions.append(f"{m.model_id}: async-only (high latency)")
+                if m.requires_paid_plan:
+                    model_restrictions.append(f"{m.model_id}: Workers Paid only (blocked)")
+
+            results.append({
+                "provider_id": pid,
+                "display_name": status_obj.display_name if status_obj else pid,
+                "is_configured": status_obj.is_configured if status_obj else False,
+                "is_enabled": status_obj.is_enabled if status_obj else False,
+                "default_model": status_obj.default_model if status_obj else "",
+                "health_status": h_info.status.value,
+                "cooldown_until": h_info.cooldown_until.isoformat() if h_info.cooldown_until else None,
+                "reset_schedule": reset_schedule,
+                "limits_verified": bool(limits.get("limits_verified", False)),
+                "limits": {
+                    "requests_per_minute": limits.get("requests_per_minute"),
+                    "requests_per_day": limits.get("requests_per_day"),
+                    "tokens_per_minute": limits.get("tokens_per_minute"),
+                    "tokens_per_day": limits.get("tokens_per_day"),
+                    "neurons_per_day": limits.get("neurons_per_day"),
+                    "max_concurrency": limits.get("max_concurrency"),
+                },
+                "measured_usage": {
+                    "calls_today": calls_today,
+                    "tokens_today": int(tokens_today),
+                    "neurons_today": neurons_today,
+                    "reserved_tokens": int(reserved_tokens),
+                },
+                "rate_limit_headers": cls.get_provider_rate_limit_headers(pid),
+                "model_restrictions": model_restrictions,
+            })
+
+        return results
+
+    @classmethod
     def get_student_usage_summary(cls, session: Session, student_id: int) -> Dict[str, Any]:
+        """Unified usage summary delegating to get_student_quota_snapshot for consistent
+        effective limits and dispatch-based accounting across all endpoints.
+        """
         from app.services.ai.router import AIRouter
         from app.services.ai.health_tracker import AIHealthTracker
         from app.services.ai.providers.registry import ProviderRegistry
 
+        snap = cls.get_student_quota_snapshot(session, student_id)
         now = datetime.now(timezone.utc)
-        one_hour_ago = now - timedelta(hours=1)
-        one_day_ago = now - timedelta(days=1)
-
-        hourly_used = session.exec(
-            select(func.count(AIOperation.id))
-            .where(
-                AIOperation.student_id == student_id,
-                AIOperation.created_at >= one_hour_ago,
-                AIOperation.status != "failed"
-            )
-        ).one()
-
-        daily_used = session.exec(
-            select(func.count(AIOperation.id))
-            .where(
-                AIOperation.student_id == student_id,
-                AIOperation.created_at >= one_day_ago,
-                AIOperation.status != "failed"
-            )
-        ).one()
-
-        daily_tokens = session.exec(
-            select(func.sum(AIOperation.total_tokens))
-            .where(
-                AIOperation.student_id == student_id,
-                AIOperation.created_at >= one_day_ago
-            )
-        ).one() or 0
-
-        reset_timestamp = (now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1))
+        reset_timestamp = (
+            datetime.fromisoformat(snap["next_available_at"])
+            if snap.get("next_available_at")
+            else (now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1))
+        )
         mode = AIRouter.get_execution_mode().value
 
         providers_list = []
-        for pid in ("gemini", "groq", "openrouter", "mock"):
+        for pid in ("gemini", "groq", "openrouter", "cloudflare", "mock"):
             prov = ProviderRegistry.get(pid)
             is_cfg = prov.is_configured() if prov else False
             h_info = AIHealthTracker.get_info(pid)
@@ -749,15 +932,15 @@ class AIQuotaManager:
 
         return {
             "execution_mode": mode,
-            "hourly_operations_used": hourly_used,
-            "hourly_operations_limit": DEFAULT_STUDENT_HOURLY_OPS_LIMIT,
-            "hourly_operations_remaining": max(0, DEFAULT_STUDENT_HOURLY_OPS_LIMIT - hourly_used),
-            "daily_operations_used": daily_used,
-            "daily_operations_limit": DEFAULT_STUDENT_DAILY_OPS_LIMIT,
-            "daily_operations_remaining": max(0, DEFAULT_STUDENT_DAILY_OPS_LIMIT - daily_used),
-            "daily_tokens_used": daily_tokens,
-            "daily_tokens_limit": DEFAULT_STUDENT_DAILY_TOKEN_LIMIT,
-            "daily_tokens_remaining": max(0, DEFAULT_STUDENT_DAILY_TOKEN_LIMIT - daily_tokens),
+            "hourly_operations_used": snap["hourly_used"],
+            "hourly_operations_limit": snap["hourly_limit"],
+            "hourly_operations_remaining": snap["hourly_remaining"],
+            "daily_operations_used": snap["daily_ops_used"],
+            "daily_operations_limit": snap["daily_ops_limit"],
+            "daily_operations_remaining": snap["daily_ops_remaining"],
+            "daily_tokens_used": snap["daily_tokens_used"],
+            "daily_tokens_limit": snap["daily_token_limit"],
+            "daily_tokens_remaining": snap["daily_tokens_remaining"],
             "reset_timestamp": reset_timestamp,
             "providers": providers_list,
         }

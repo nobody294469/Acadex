@@ -17,6 +17,6 @@
 - **Exam Resources (PYQs):** Deterministic-first + bounded AI extraction, topic mapping, frequency analytics, and bulk suggested answers.
 
 ## Open Limitations & Next Milestones
-- Multi-provider live fallback (Groq / OpenRouter) remains disabled pending further qualification.
+- Multi-provider quota & adapter foundation (`OpenAICompatibleProvider`, disabled-by-default `CloudflareProvider` with Neuron accounting, unified usage summary, and `PrivacyClassification` routing guards) is implemented on `feature/free-ai-expansion` (Phase 12B.1; pending bounded synthetic Phase 12B.2 evaluation before activating new providers).
 - Prompt tuning for richer worked examples and descriptive-topic formula omission is pending evaluation.
 - Repository is anchored at the initial private GitHub baseline (`baseline-2026-12-03`), pending final project name and license confirmation.

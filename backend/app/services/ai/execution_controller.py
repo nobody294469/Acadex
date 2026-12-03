@@ -74,6 +74,8 @@ class AIExecutionController:
             "execution_mode": mode.value,
             "authorization_tier": env_tier.value,
             "is_interactive": context.is_interactive,
+            "privacy_classification": context.privacy_classification.value,
+            "contains_private_source_material": context.contains_private_source_material,
             "candidates_evaluated": [],
             "skipped_reasons": {},
         }
@@ -139,8 +141,9 @@ class AIExecutionController:
             existing_providers = {p for p, _ in candidate_priors}
             for pid, m_attr, default_m in [
                 (AIProviderID.GEMINI.value, "GEMINI_MODEL", "gemini-2.5-flash"),
-                (AIProviderID.GROQ.value, "GROQ_MODEL", "llama-3.3-70b-versatile"),
-                (AIProviderID.OPENROUTER.value, "OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free"),
+                (AIProviderID.GROQ.value, "GROQ_MODEL", "openai/gpt-oss-120b"),
+                (AIProviderID.OPENROUTER.value, "OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"),
+                (AIProviderID.CLOUDFLARE.value, "CLOUDFLARE_MODEL", "@cf/google/gemma-4-26b-a4b-it"),
             ]:
                 cfg_m = getattr(settings, m_attr, default_m)
                 if pid not in existing_providers:
@@ -174,13 +177,16 @@ class AIExecutionController:
             if pid == AIProviderID.OPENROUTER.value and not (getattr(settings, "OPENROUTER_ENABLED", False) or is_targeted):
                 skipped_reasons[f"{pid}:{mid}"] = "provider_disabled"
                 continue
+            if pid == AIProviderID.CLOUDFLARE.value and not (getattr(settings, "CLOUDFLARE_ENABLED", False) or is_targeted):
+                skipped_reasons[f"{pid}:{mid}"] = "provider_disabled"
+                continue
 
             # 2. Free-only safety check
             model_info = ModelRegistry.get(mid)
             if not model_info:
                 skipped_reasons[f"{pid}:{mid}"] = "model_not_registered"
                 continue
-            if free_only and not model_info.published_free_tier:
+            if free_only and (not model_info.published_free_tier or model_info.requires_paid_plan):
                 skipped_reasons[f"{pid}:{mid}"] = "not_free_tier_eligible"
                 continue
 

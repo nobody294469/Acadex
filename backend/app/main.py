@@ -252,6 +252,7 @@ def ai_quota_status(
     live_permitted = bool(base.get("live_generation_permitted"))
     snap = AIQuotaManager.get_student_quota_snapshot(session, student.id)
     active_ops = AIQuotaManager.get_active_operations_detail(session, student.id)
+    providers_quota = AIQuotaManager.get_providers_quota_telemetry(session)
     return {
         "mode": base["mode"],
         "is_mock": base["is_mock"],
@@ -260,9 +261,12 @@ def ai_quota_status(
         "free_first_enabled": base["free_first_enabled"],
         "live_generation_permitted": live_permitted,
         "restricted_learn_notes_only": base["restricted_learn_notes_only"],
+        "enabled_providers": base["enabled_providers"],
+        "configured_providers": base["configured_providers"],
         "quota": snap,
+        "providers_quota": providers_quota,
         "active_operations": active_ops,
         "workflow_availability": _build_workflow_availability(mode, live_permitted, snap),
-        "disclaimer": "Local application safety ceilings only; does not reflect remaining external provider quota.",
+        "disclaimer": "Local application safety ceilings and locally measured provider telemetry; does not reflect external account balances.",
     }
 

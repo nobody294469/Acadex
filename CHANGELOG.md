@@ -2,6 +2,16 @@
 
 All notable engineering milestones leading up to the initial private repository preparation.
 
+## [Unreleased — feature/free-ai-expansion]
+### Added
+- `OpenAICompatibleProvider` base adapter and disabled-by-default `CloudflareProvider` (`CLOUDFLARE_ENABLED=false`) with Workers Paid fail-closed rejection and separate Neuron compute-unit estimation.
+- Provider-specific quota telemetry (`DEFAULT_PROVIDER_LIMITS`, `MODEL_SPECIFIC_LIMITS`, `00_00_utc` reset window, `x-ratelimit-*` header capture, and `AIQuotaManager.get_providers_quota_telemetry`) plus compact per-provider breakdown in the UI `AI Mode & Local Quota` popover.
+- `PrivacyClassification` routing foundation separating data-retention and model-training policies and requiring explicit consent for user-provided/private material.
+
+### Fixed
+- Unified `AIQuotaManager.get_student_usage_summary` (`/api/ai/usage/summary`) with `get_student_quota_snapshot` (`/api/system/ai-quota`) so both use effective runtime limits and dispatch-based accounting.
+- Corrected provider lifecycle metadata: marked Groq `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` deprecated (Aug 16, 2026) and excluded Mistral from free API routing.
+
 ## [v1.0.0-rc.1] — Local V1 & Repository Preparation
 ### Added
 - Unit-first `MultiScopeStudio` for Learn and Notes with progressive section persistence, pause/resume, and saved-resource reuse.

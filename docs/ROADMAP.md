@@ -9,7 +9,7 @@
 - Strict free-only AI routing, dispatch-based quota accounting, and startup concurrency recovery.
 
 ## 2. Planned / Future Work
-- **Multi-Provider Live Qualification:** Re-evaluate and safely enable Groq (`openai/gpt-oss-120b`, preserving CMOS/Digital Electronics domain restrictions) and OpenRouter free-tier fallback for cross-model `QUESTION_VALIDATION`.
+- **Multi-Provider Capacity & Quota Expansion (Phase 12B.1 Foundation Complete / 12B.2 Evaluation Pending):** Implemented `OpenAICompatibleProvider`, disabled-by-default `CloudflareProvider` (`10,000 Neurons/day`, ZDR), unified dispatch-based quota reporting, per-provider/model/neuron accounting, and `PrivacyClassification` guards (excluding Mistral API after verifying Free mode excludes API usage, and marking deprecated Groq Llama 3.3/3.1 models). Next: bounded synthetic Phase 12B.2 evaluation of active Groq, Cloudflare Workers Free, and OpenRouter `:free` candidates.
 - **Prompt & Pedagogical Depth Evaluation:** Refine `STUDY_GUIDE_SYSTEM_PROMPT` (`v1.0`) to improve worked numerical/coding examples and omit `formulas`/`examples` on purely descriptive topics.
 - **Source-Grounded Learning (V2):** Ground explanations, notes, and exam questions in student-uploaded textbooks, lecture slides, and professor handouts with citation anchoring.
 - **Production Hardening:** PostgreSQL migration testing, rate-limit observability, and multi-user deployment security review (not started).

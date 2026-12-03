@@ -14,6 +14,7 @@ from app.services.ai.types import (
     EducationalTaskCategory,
     ModelInfo,
     ModelQualificationStatus,
+    PrivacyClassification,
     TaskDomainEvidence,
     TaskEvidenceStatus,
 )
@@ -239,13 +240,15 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
         supports_native_json_schema=False,
         supports_reasoning=False,
         supports_multimodal=False,
-        published_availability=True,
-        published_free_tier=True,  # 30 RPM, 14,400 RPD, 6,000 TPM
+        published_availability=False,
+        published_free_tier=True,
+        is_deprecated=True,
+        deprecation_notes="Deprecated and decommissioned on Groq free/developer tier (Aug 16, 2026).",
         published_paid_pricing="$0.59 / $0.79 per 1M tokens (Developer Plan)",
         account_specific_availability=None,
         account_eligibility_verified=False,
-        doc_reference="https://console.groq.com/docs/models",
-        metadata_verification_date="2026-11-28",
+        doc_reference="https://console.groq.com/docs/deprecations",
+        metadata_verification_date="2026-12-03",
         qualification_status=ModelQualificationStatus.NOT_EVALUATED,
         allowed_task_categories=[],
     ),
@@ -261,13 +264,74 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
         supports_native_json_schema=False,
         supports_reasoning=False,
         supports_multimodal=False,
-        published_availability=True,
-        published_free_tier=True,  # 30 RPM, 14,400 RPD, 30,000 TPM
+        published_availability=False,
+        published_free_tier=True,
+        is_deprecated=True,
+        deprecation_notes="Deprecated and decommissioned on Groq free/developer tier (Aug 16, 2026).",
         published_paid_pricing="$0.05 / $0.08 per 1M tokens (Developer Plan)",
         account_specific_availability=None,
         account_eligibility_verified=False,
+        doc_reference="https://console.groq.com/docs/deprecations",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.NOT_EVALUATED,
+        allowed_task_categories=[],
+    ),
+    "openai/gpt-oss-20b": ModelInfo(
+        model_id="openai/gpt-oss-20b",
+        provider_id=AIProviderID.GROQ.value,
+        api_model_name="openai/gpt-oss-20b",
+        display_name="Groq OpenAI GPT-OSS 20B (Candidate)",
+        enabled=False,
+        context_window=131072,
+        max_output_tokens=16384,
+        supports_structured_json=True,
+        supports_native_json_schema=False,
+        supports_reasoning=True,
+        supports_multimodal=False,
+        published_availability=True,
+        published_free_tier=True,
         doc_reference="https://console.groq.com/docs/models",
-        metadata_verification_date="2026-11-28",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.NOT_EVALUATED,
+        allowed_task_categories=[],
+    ),
+    "qwen/qwen3.8-27b": ModelInfo(
+        model_id="qwen/qwen3.8-27b",
+        provider_id=AIProviderID.GROQ.value,
+        api_model_name="qwen/qwen3.8-27b",
+        display_name="Groq Qwen 3.8 27B (Candidate)",
+        enabled=False,
+        context_window=131072,
+        max_output_tokens=16384,
+        supports_structured_json=True,
+        supports_native_json_schema=False,
+        supports_reasoning=True,
+        supports_multimodal=True,
+        supports_vision=True,
+        published_availability=True,
+        published_free_tier=True,
+        doc_reference="https://console.groq.com/docs/models",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.NOT_EVALUATED,
+        allowed_task_categories=[],
+    ),
+    "meta-llama/llama-4-scout-17b-16e-instruct": ModelInfo(
+        model_id="meta-llama/llama-4-scout-17b-16e-instruct",
+        provider_id=AIProviderID.GROQ.value,
+        api_model_name="meta-llama/llama-4-scout-17b-16e-instruct",
+        display_name="Groq Llama 4 Scout 17B (Candidate)",
+        enabled=False,
+        context_window=131072,
+        max_output_tokens=8192,
+        supports_structured_json=True,
+        supports_native_json_schema=False,
+        supports_reasoning=False,
+        supports_multimodal=True,
+        supports_vision=True,
+        published_availability=True,
+        published_free_tier=True,
+        doc_reference="https://console.groq.com/docs/models",
+        metadata_verification_date="2026-12-03",
         qualification_status=ModelQualificationStatus.NOT_EVALUATED,
         allowed_task_categories=[],
     ),
@@ -559,6 +623,149 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
     ),
 
     # --------------------------------------------------------------------------
+    # Cloudflare Workers AI Models (Phase 12B.1 — Disabled by default)
+    # Reference: https://developers.cloudflare.com/workers-ai/models/
+    # --------------------------------------------------------------------------
+    "@cf/google/gemma-4-26b-a4b-it": ModelInfo(
+        model_id="@cf/google/gemma-4-26b-a4b-it",
+        provider_id=AIProviderID.CLOUDFLARE.value,
+        api_model_name="@cf/google/gemma-4-26b-a4b-it",
+        display_name="Cloudflare Gemma 4 26B (Workers Free Candidate)",
+        enabled=False,
+        context_window=131072,
+        max_output_tokens=4096,
+        supports_structured_json=True,
+        supports_native_json_schema=False,
+        supports_reasoning=True,
+        supports_multimodal=False,
+        published_availability=True,
+        published_free_tier=True,
+        requires_paid_plan=False,
+        privacy_retention_policy="zero_data_retention",
+        privacy_training_policy="no_training",
+        allowed_privacy_classes=[
+            PrivacyClassification.SYNTHETIC_EVALUATION,
+            PrivacyClassification.GENERAL_PUBLIC_ACADEMIC,
+            PrivacyClassification.USER_PROVIDED_ACADEMIC,
+            PrivacyClassification.PRIVATE_RESTRICTED,
+        ],
+        neurons_per_1k_input_tokens=20.0,
+        neurons_per_1k_output_tokens=60.0,
+        doc_reference="https://developers.cloudflare.com/workers-ai/models/",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.NOT_EVALUATED,
+        allowed_task_categories=[],
+    ),
+    "@cf/zai-org/glm-4.7-flash": ModelInfo(
+        model_id="@cf/zai-org/glm-4.7-flash",
+        provider_id=AIProviderID.CLOUDFLARE.value,
+        api_model_name="@cf/zai-org/glm-4.7-flash",
+        display_name="Cloudflare GLM 4.7 Flash (Workers Free Candidate)",
+        enabled=False,
+        context_window=131072,
+        max_output_tokens=4096,
+        supports_structured_json=True,
+        supports_native_json_schema=False,
+        supports_reasoning=False,
+        supports_multimodal=False,
+        published_availability=True,
+        published_free_tier=True,
+        requires_paid_plan=False,
+        privacy_retention_policy="zero_data_retention",
+        privacy_training_policy="no_training",
+        allowed_privacy_classes=[
+            PrivacyClassification.SYNTHETIC_EVALUATION,
+            PrivacyClassification.GENERAL_PUBLIC_ACADEMIC,
+            PrivacyClassification.USER_PROVIDED_ACADEMIC,
+            PrivacyClassification.PRIVATE_RESTRICTED,
+        ],
+        neurons_per_1k_input_tokens=15.0,
+        neurons_per_1k_output_tokens=45.0,
+        doc_reference="https://developers.cloudflare.com/workers-ai/models/",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.NOT_EVALUATED,
+        allowed_task_categories=[],
+    ),
+    "@cf/nvidia/nemotron-3-120b-a12b": ModelInfo(
+        model_id="@cf/nvidia/nemotron-3-120b-a12b",
+        provider_id=AIProviderID.CLOUDFLARE.value,
+        api_model_name="@cf/nvidia/nemotron-3-120b-a12b",
+        display_name="Cloudflare Nemotron 3 120B (Workers Free Candidate)",
+        enabled=False,
+        context_window=131072,
+        max_output_tokens=4096,
+        supports_structured_json=True,
+        supports_native_json_schema=False,
+        supports_reasoning=True,
+        supports_multimodal=False,
+        published_availability=True,
+        published_free_tier=True,
+        requires_paid_plan=False,
+        privacy_retention_policy="zero_data_retention",
+        privacy_training_policy="no_training",
+        allowed_privacy_classes=[
+            PrivacyClassification.SYNTHETIC_EVALUATION,
+            PrivacyClassification.GENERAL_PUBLIC_ACADEMIC,
+            PrivacyClassification.USER_PROVIDED_ACADEMIC,
+            PrivacyClassification.PRIVATE_RESTRICTED,
+        ],
+        neurons_per_1k_input_tokens=30.0,
+        neurons_per_1k_output_tokens=90.0,
+        doc_reference="https://developers.cloudflare.com/workers-ai/models/",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.NOT_EVALUATED,
+        allowed_task_categories=[],
+    ),
+    "@cf/meta/llama-3.1-8b-instruct": ModelInfo(
+        model_id="@cf/meta/llama-3.1-8b-instruct",
+        provider_id=AIProviderID.CLOUDFLARE.value,
+        api_model_name="@cf/meta/llama-3.1-8b-instruct",
+        display_name="Cloudflare Llama 3.1 8B Instruct (Workers Free Candidate)",
+        enabled=False,
+        context_window=128000,
+        max_output_tokens=4096,
+        supports_structured_json=True,
+        supports_native_json_schema=False,
+        supports_reasoning=False,
+        supports_multimodal=False,
+        published_availability=True,
+        published_free_tier=True,
+        requires_paid_plan=False,
+        privacy_retention_policy="zero_data_retention",
+        privacy_training_policy="no_training",
+        allowed_privacy_classes=[
+            PrivacyClassification.SYNTHETIC_EVALUATION,
+            PrivacyClassification.GENERAL_PUBLIC_ACADEMIC,
+            PrivacyClassification.USER_PROVIDED_ACADEMIC,
+            PrivacyClassification.PRIVATE_RESTRICTED,
+        ],
+        neurons_per_1k_input_tokens=10.0,
+        neurons_per_1k_output_tokens=30.0,
+        doc_reference="https://developers.cloudflare.com/workers-ai/models/",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.NOT_EVALUATED,
+        allowed_task_categories=[],
+    ),
+    "@cf/zai-org/glm-5.2": ModelInfo(
+        model_id="@cf/zai-org/glm-5.2",
+        provider_id=AIProviderID.CLOUDFLARE.value,
+        api_model_name="@cf/zai-org/glm-5.2",
+        display_name="Cloudflare GLM 5.2 (Workers Paid Only — Blocked)",
+        enabled=False,
+        context_window=131072,
+        max_output_tokens=4096,
+        supports_structured_json=True,
+        published_availability=True,
+        published_free_tier=False,
+        requires_paid_plan=True,
+        published_paid_pricing="Requires Cloudflare Workers Paid plan ($5/mo+)",
+        doc_reference="https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/",
+        metadata_verification_date="2026-12-03",
+        qualification_status=ModelQualificationStatus.DISABLED,
+        allowed_task_categories=[],
+    ),
+
+    # --------------------------------------------------------------------------
     # Mock Academic Engine (Offline Testing / Development ONLY)
     # --------------------------------------------------------------------------
     "mock-academic-engine": ModelInfo(
@@ -626,7 +833,7 @@ class ModelRegistry:
         info = cls.get(model_id)
         if not info:
             return False
-        if free_only and not info.published_free_tier:
+        if free_only and (not info.published_free_tier or info.requires_paid_plan):
             return False
         return True
 
@@ -671,6 +878,40 @@ class ModelRegistry:
                 return True, "mock"
             return False, "Mock engine prohibited in live modes."
 
+        # 0. Deprecation & paid-plan safeguards
+        if (
+            info.is_deprecated
+            and not context.bypass_qualification_check
+            and info.qualification_status != ModelQualificationStatus.TASK_QUALIFIED
+        ):
+            return False, f"Model '{model_id}' is deprecated: {info.deprecation_notes or 'decommissioned'}."
+
+        from app.core.config import settings
+        if getattr(settings, "AI_FREE_ONLY", True) and (not info.published_free_tier or info.requires_paid_plan):
+            return False, f"Model '{model_id}' requires a paid plan and is blocked under AI_FREE_ONLY."
+
+        # 0b. Privacy & source-material policy check (retention & training treated separately)
+        is_private_or_user_material = (
+            context.contains_private_source_material
+            or context.privacy_classification in (
+                PrivacyClassification.USER_PROVIDED_ACADEMIC,
+                PrivacyClassification.PRIVATE_RESTRICTED,
+            )
+        )
+        if is_private_or_user_material:
+            if not context.source_consent_granted:
+                return False, "Source access consent is required before transmitting user-provided or private academic material."
+            if context.privacy_classification not in (info.allowed_privacy_classes or []):
+                return False, f"Model '{model_id}' is not cleared for privacy classification '{context.privacy_classification.value}'."
+            if info.privacy_training_policy != "no_training":
+                return False, f"Model '{model_id}' training policy ('{info.privacy_training_policy}') does not guarantee no-training for private source material."
+
+        # 0c. Context & output token budget suitability
+        if context.required_context_tokens and info.context_window and context.required_context_tokens > info.context_window:
+            return False, f"Model '{model_id}' context window ({info.context_window}) is smaller than required ({context.required_context_tokens})."
+        if context.output_token_budget and info.max_output_tokens and context.output_token_budget > info.max_output_tokens:
+            return False, f"Model '{model_id}' max_output_tokens ({info.max_output_tokens}) is smaller than requested ({context.output_token_budget})."
+
         # 1. Domain restriction check (survives automatic failover)
         if context.academic_domain.value in (info.restricted_domains or []):
             return False, f"Model '{model_id}' is domain-restricted for '{context.academic_domain.value}'."
@@ -703,6 +944,8 @@ class ModelRegistry:
                 return False, f"Model '{model_id}' lacks native_json_schema capability."
             if cap == "reasoning" and not info.supports_reasoning:
                 return False, f"Model '{model_id}' lacks reasoning capability."
+            if cap == "vision" and not (info.supports_vision or info.supports_multimodal):
+                return False, f"Model '{model_id}' lacks vision capability."
 
         # 5. Authorization environment tier check (Production vs Restricted Dev)
         if context.bypass_qualification_check:

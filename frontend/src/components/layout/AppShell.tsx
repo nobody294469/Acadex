@@ -42,6 +42,33 @@ interface WorkflowStatusEntry {
   reason: string
 }
 
+interface ProviderQuotaTelemetry {
+  provider_id: string
+  display_name: string
+  is_configured: boolean
+  is_enabled: boolean
+  default_model: string
+  health_status: string
+  cooldown_until?: string | null
+  reset_schedule: string
+  limits_verified: boolean
+  limits: {
+    requests_per_minute?: number | null
+    requests_per_day?: number | null
+    tokens_per_minute?: number | null
+    tokens_per_day?: number | null
+    neurons_per_day?: number | null
+    max_concurrency?: number | null
+  }
+  measured_usage: {
+    calls_today: number
+    tokens_today: number
+    neurons_today?: number | null
+    reserved_tokens: number
+  }
+  model_restrictions: string[]
+}
+
 interface AIQuotaResponse {
   mode: string
   is_mock: boolean
@@ -49,6 +76,8 @@ interface AIQuotaResponse {
   model: string
   free_first_enabled: boolean
   restricted_learn_notes_only: boolean
+  enabled_providers?: string[]
+  configured_providers?: string[]
   quota: {
     hourly_limit: number
     hourly_used: number
@@ -65,6 +94,7 @@ interface AIQuotaResponse {
     next_available_text: string | null
     window_semantics: string
   }
+  providers_quota?: ProviderQuotaTelemetry[]
   active_operations?: Array<{
     operation_id: string
     task_category: string
@@ -505,6 +535,63 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     <span className="shrink-0" style={{ color: "var(--status-warning)" }}>{op.status}</span>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {aiQuota?.providers_quota && aiQuota.providers_quota.length > 0 && (
+              <div className="pt-2 border-t space-y-1.5 text-[11px]" style={{ borderColor: "var(--border-hairline)" }}>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Providers ({aiQuota.enabled_providers?.filter((p) => p !== "mock").length || 0} active)
+                  </span>
+                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                    Per-provider (not summed)
+                  </span>
+                </div>
+                <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+                  {aiQuota.providers_quota.map((pq) => {
+                    const hasLimit = pq.limits.requests_per_day != null || pq.limits.neurons_per_day != null
+                    const limitLabel = pq.limits.neurons_per_day != null
+                      ? `${pq.measured_usage.neurons_today ?? 0}/${pq.limits.neurons_per_day} neurons`
+                      : pq.limits.requests_per_day != null
+                      ? `${pq.measured_usage.calls_today}/${pq.limits.requests_per_day} reqs`
+                      : `${pq.measured_usage.calls_today} reqs · limit unknown`
+                    return (
+                      <div key={pq.provider_id} className="px-1.5 py-1 rounded bg-[var(--bg-subtle)] space-y-0.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-medium truncate" style={{ color: "var(--text-primary)" }}>
+                            {pq.display_name}
+                          </span>
+                          <span style={{ color: pq.is_enabled ? "var(--status-success)" : "var(--text-muted)" }}>
+                            {pq.is_enabled ? pq.health_status : pq.is_configured ? "Disabled" : "Not configured"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 text-[10.5px] tabular-nums">
+                          <span>
+                            {limitLabel}
+                            {!pq.limits_verified && hasLimit ? " (unverified)" : ""}
+                          </span>
+                          <span>
+                            {pq.measured_usage.reserved_tokens > 0
+                              ? `${pq.measured_usage.reserved_tokens} res · `
+                              : ""}
+                            {pq.reset_schedule.replace(/_/g, " ")}
+                          </span>
+                        </div>
+                        {pq.cooldown_until && (
+                          <div className="text-[10px]" style={{ color: "var(--status-warning)" }}>
+                            Cooldown until {new Date(pq.cooldown_until).toLocaleTimeString()}
+                          </div>
+                        )}
+                        {pq.model_restrictions.length > 0 && (
+                          <div className="text-[10px] truncate" style={{ color: "var(--text-muted)" }} title={pq.model_restrictions.join("; ")}>
+                            {pq.model_restrictions[0]}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             )}
 

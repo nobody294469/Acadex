@@ -96,6 +96,12 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: str | None = None
     OPENROUTER_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
 
+    # Cloudflare Workers AI Provider (Disabled by default)
+    CLOUDFLARE_ENABLED: bool = False
+    CLOUDFLARE_ACCOUNT_ID: str | None = None
+    CLOUDFLARE_API_TOKEN: str | None = None
+    CLOUDFLARE_MODEL: str = "@cf/google/gemma-4-26b-a4b-it"
+
     # Rate limiting & quotas
     HOURLY_GENERATION_LIMIT_PER_STUDENT: int = 15
     DAILY_GENERATION_LIMIT_PER_STUDENT: int = 100

@@ -11,6 +11,7 @@ from app.services.ai.providers.mock_provider import MockProvider
 from app.services.ai.providers.gemini_provider import GeminiProvider
 from app.services.ai.providers.groq_provider import GroqProvider
 from app.services.ai.providers.openrouter_provider import OpenRouterProvider
+from app.services.ai.providers.cloudflare_provider import CloudflareProvider
 
 
 class ProviderStatus(BaseModel):
@@ -44,6 +45,11 @@ class ProviderRegistry:
                 api_key=getattr(settings, "OPENROUTER_API_KEY", None),
                 default_model=getattr(settings, "OPENROUTER_MODEL", None)
             ),
+            AIProviderID.CLOUDFLARE.value: CloudflareProvider(
+                account_id=getattr(settings, "CLOUDFLARE_ACCOUNT_ID", None),
+                api_token=getattr(settings, "CLOUDFLARE_API_TOKEN", None),
+                default_model=getattr(settings, "CLOUDFLARE_MODEL", None)
+            ),
         }
 
     @classmethod
@@ -76,10 +82,13 @@ class ProviderRegistry:
             default_model = getattr(settings, "GEMINI_MODEL", "gemini-2.5-flash")
         elif provider_id == AIProviderID.GROQ.value:
             is_enabled = getattr(settings, "GROQ_ENABLED", False) and provider.is_configured()
-            default_model = getattr(settings, "GROQ_MODEL", "llama-3.3-70b-versatile")
+            default_model = getattr(settings, "GROQ_MODEL", "openai/gpt-oss-120b")
         elif provider_id == AIProviderID.OPENROUTER.value:
             is_enabled = getattr(settings, "OPENROUTER_ENABLED", False) and provider.is_configured()
-            default_model = getattr(settings, "OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
+            default_model = getattr(settings, "OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
+        elif provider_id == AIProviderID.CLOUDFLARE.value:
+            is_enabled = getattr(settings, "CLOUDFLARE_ENABLED", False) and provider.is_configured()
+            default_model = getattr(settings, "CLOUDFLARE_MODEL", "@cf/google/gemma-4-26b-a4b-it")
 
         from app.services.ai.model_registry import ModelRegistry
         supported_models = [m.model_id for m in ModelRegistry.list_models(provider_id=provider_id)]
