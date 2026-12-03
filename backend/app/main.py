@@ -1,0 +1,268 @@
+from contextlib import asynccontextmanager
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from sqlmodel import Session
+from app.core.config import settings
+from app.core.database import get_session, init_db
+from app.models.student import Student
+from app.services.auth_service import get_current_student
+from app.routers import auth, subjects, learn, notes, tests, mistakes, revision, ai, dashboard, visual_revision, pyq, study_guides
+from app.services.ai.errors import AIError, AIRateLimitError
+
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Initialize SQLite database and tables
+    init_db()
+    # Recover any interrupted in-progress AI operations left over from a prior server process
+    try:
+        from app.core.database import engine
+        from app.services.ai.quota_manager import AIQuotaManager
+        with Session(engine) as session:
+            AIQuotaManager.cleanup_expired_reservations(session)
+            AIQuotaManager.cleanup_stale_in_progress_operations(session, include_all_on_startup=True)
+    except Exception:
+        pass
+    yield
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    description="Backend API for AI Study & Exam-Prep Platform",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+import time
+import logging
+
+logger = logging.getLogger("studiy.api")
+
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["X-Process-Time", "X-LLM-Latency"],
+)
+
+
+@app.middleware("http")
+async def add_process_time_header(request, call_next):
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    process_time = time.perf_counter() - start_time
+    response.headers["X-Process-Time"] = f"{process_time:.4f}s"
+    if request.url.path.startswith("/api/v1/topics") and request.method == "POST":
+        logger.info(f"[TIMING] {request.method} {request.url.path} finished in {process_time:.3f}s")
+    return response
+
+# Register domain routers
+app.include_router(auth.router, prefix=settings.API_V1_STR)
+app.include_router(subjects.router, prefix=settings.API_V1_STR)
+app.include_router(learn.router, prefix=settings.API_V1_STR)
+app.include_router(notes.router, prefix=settings.API_V1_STR)
+app.include_router(tests.router, prefix=settings.API_V1_STR)
+app.include_router(mistakes.router, prefix=settings.API_V1_STR)
+app.include_router(revision.router, prefix=settings.API_V1_STR)
+app.include_router(ai.router, prefix=settings.API_V1_STR)
+app.include_router(dashboard.router, prefix=settings.API_V1_STR)
+app.include_router(visual_revision.router, prefix=settings.API_V1_STR)
+app.include_router(pyq.router, prefix=settings.API_V1_STR)
+app.include_router(study_guides.router, prefix=settings.API_V1_STR)
+
+
+@app.exception_handler(AIRateLimitError)
+async def ai_rate_limit_handler(request: Request, exc: AIRateLimitError):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": str(exc), "error_type": "rate_limit"},
+    )
+
+
+@app.exception_handler(AIError)
+async def ai_error_handler(request: Request, exc: AIError):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": str(exc), "error_type": "ai_unavailable"},
+    )
+
+
+@app.get(f"{settings.API_V1_STR}/health", tags=["Health"])
+def health_check():
+    return {
+        "status": "healthy",
+        "service": settings.PROJECT_NAME,
+        "version": "1.0.0"
+    }
+
+
+def _build_workflow_availability(
+    mode: "AIMode",
+    live_permitted: bool,
+    quota_snap: dict | None = None,
+) -> dict:
+    from app.services.ai.types import AIMode
+
+    learn_notes_only = bool(getattr(settings, "AI_RESTRICTED_LEARN_NOTES_ONLY", False)) and mode == AIMode.RESTRICTED_DEV_LIVE
+    is_unavailable = mode == AIMode.UNAVAILABLE or (mode != AIMode.MOCK and not live_permitted)
+
+    def _quota_block_reason() -> str | None:
+        if not quota_snap:
+            return None
+        if quota_snap["active_concurrent"] >= quota_snap["max_concurrent"]:
+            return f"Concurrent limit reached ({quota_snap['active_concurrent']}/{quota_snap['max_concurrent']})."
+        if quota_snap["hourly_remaining"] <= 0:
+            return f"Hourly local limit reached ({quota_snap['hourly_used']}/{quota_snap['hourly_limit']}). Next slot {quota_snap['next_available_text'] or 'soon'}."
+        if quota_snap["daily_ops_remaining"] <= 0:
+            return f"Daily local limit reached ({quota_snap['daily_ops_used']}/{quota_snap['daily_ops_limit']}). Next slot {quota_snap['next_available_text'] or 'soon'}."
+        if quota_snap["daily_tokens_remaining"] <= 0:
+            return f"Daily token ceiling reached ({quota_snap['daily_tokens_used']}/{quota_snap['daily_token_limit']})."
+        return None
+
+    q_reason = _quota_block_reason()
+
+    def _is_workflow_task_authorized(tasks: list) -> bool:
+        if mode == AIMode.MOCK:
+            return True
+        if is_unavailable:
+            return False
+        from app.services.ai.model_registry import ModelRegistry
+        from app.services.ai.router import AIRouter
+        from app.services.ai.types import AIOperationContext
+        env_tier = AIRouter.get_authorization_environment(mode)
+        active_model = getattr(settings, "GEMINI_MODEL", "gemini-3.5-flash-lite") if getattr(settings, "GEMINI_ENABLED", True) else None
+        if not active_model:
+            return False
+        for t in tasks:
+            ctx = AIOperationContext(operation_id="preflight", task=t)
+            ok, _ = ModelRegistry.is_eligible_for_context(active_model, ctx, env_tier)
+            if not ok:
+                return False
+        return True
+
+    def _entry(restricted_in_profile: bool, label: str, required_tasks: list | None = None) -> dict:
+        if is_unavailable:
+            return {"status": "provider_unavailable", "can_generate": False, "reason": "AI provider is unavailable or disabled."}
+        if restricted_in_profile:
+            return {
+                "status": "restricted_in_profile",
+                "can_generate": False,
+                "reason": f"{label} live generation is restricted in this initial personal live profile. Saved resources remain accessible.",
+            }
+        if required_tasks and not _is_workflow_task_authorized(required_tasks):
+            return {
+                "status": "restricted_in_profile",
+                "can_generate": False,
+                "reason": f"{label} is not authorized for the active model/tier.",
+            }
+        if q_reason:
+            return {"status": "blocked_local_quota", "can_generate": False, "reason": q_reason}
+        return {"status": "available", "can_generate": True, "reason": "Available"}
+
+    from app.services.ai.types import EducationalTaskCategory
+    return {
+        "learn": _entry(False, "Learn", [EducationalTaskCategory.SIMPLE_EXPLANATION, EducationalTaskCategory.DETAILED_EXPLANATION, EducationalTaskCategory.FOLLOW_UP_LEARNING]),
+        "notes": _entry(False, "Notes", [EducationalTaskCategory.NOTES_GENERATION]),
+        "revision": _entry(learn_notes_only, "Visual Revision", [EducationalTaskCategory.VISUAL_REVISION_GENERATION, EducationalTaskCategory.TARGETED_REVISION]),
+        "practice": _entry(learn_notes_only, "Practice & Exam Generation", [EducationalTaskCategory.QUESTION_GENERATION, EducationalTaskCategory.QUESTION_VALIDATION, EducationalTaskCategory.SUBJECTIVE_ANSWER_EVALUATION]),
+        "exam_resources": _entry(learn_notes_only, "Exam Resources AI Extraction", [EducationalTaskCategory.PYQ_EXTRACTION, EducationalTaskCategory.PYQ_ANSWER_GENERATION]),
+    }
+
+
+@app.get(f"{settings.API_V1_STR}/system/ai-status", tags=["System"])
+def ai_status():
+    from app.services.ai.router import AIRouter
+    from app.services.ai.providers.registry import ProviderRegistry
+    from app.services.ai.types import AIMode
+
+    mode = AIRouter.get_execution_mode()
+    statuses = ProviderRegistry.list_statuses()
+    configured_providers = [s.provider_id for s in statuses if s.is_configured]
+    enabled_providers = [s.provider_id for s in statuses if s.is_enabled]
+
+    active_provider = "mock"
+    active_model = "MockAcademicEngine"
+    live_permitted = False
+
+    if mode in (AIMode.LIVE, AIMode.RESTRICTED_DEV_LIVE):
+        try:
+            active_provider, active_model = AIRouter.resolve_provider_and_model()
+            live_permitted = True
+        except Exception:
+            live_permitted = False
+            active_provider = "none"
+            active_model = "none"
+    elif mode == AIMode.MOCK:
+        active_provider = "mock"
+        active_model = "MockAcademicEngine"
+        live_permitted = False
+    else:
+        active_provider = "none"
+        active_model = "none"
+        live_permitted = False
+
+    is_mock = (mode == AIMode.MOCK)
+    message = (
+        f"Controlled Personal Live AI ({active_provider}: {active_model})"
+        if (mode == AIMode.RESTRICTED_DEV_LIVE and live_permitted)
+        else (
+            f"Connected to Live Cloud AI ({active_provider}: {active_model})"
+            if (mode == AIMode.LIVE and live_permitted)
+            else (
+                "AI generation is currently disabled/unavailable"
+                if mode == AIMode.UNAVAILABLE
+                else "Running in Demo / Mock AI Mode (Configure cloud provider API keys in .env for live AI)"
+            )
+        )
+    )
+
+    return {
+        "provider": active_provider,
+        "is_mock": is_mock,
+        "model": active_model,
+        "mode": mode.value,
+        "free_first_enabled": getattr(settings, "AI_FREE_ONLY", True),
+        "live_generation_permitted": live_permitted,
+        "restricted_learn_notes_only": bool(getattr(settings, "AI_RESTRICTED_LEARN_NOTES_ONLY", False)) and mode == AIMode.RESTRICTED_DEV_LIVE,
+        "workflow_availability": _build_workflow_availability(mode, live_permitted, None),
+        "configured_providers": configured_providers,
+        "enabled_providers": enabled_providers,
+        "providers_detail": [s.model_dump() for s in statuses],
+        "message": message,
+    }
+
+
+@app.get(f"{settings.API_V1_STR}/system/ai-quota", tags=["System"])
+def ai_quota_status(
+    student: Student = Depends(get_current_student),
+    session: Session = Depends(get_session),
+):
+    """Returns mode-aware local quota telemetry and task-specific workflow availability."""
+    from app.services.ai.quota_manager import AIQuotaManager
+    from app.services.ai.router import AIRouter
+    from app.services.ai.types import AIMode
+
+    base = ai_status()
+    mode = AIRouter.get_execution_mode()
+    live_permitted = bool(base.get("live_generation_permitted"))
+    snap = AIQuotaManager.get_student_quota_snapshot(session, student.id)
+    active_ops = AIQuotaManager.get_active_operations_detail(session, student.id)
+    return {
+        "mode": base["mode"],
+        "is_mock": base["is_mock"],
+        "provider": base["provider"],
+        "model": base["model"],
+        "free_first_enabled": base["free_first_enabled"],
+        "live_generation_permitted": live_permitted,
+        "restricted_learn_notes_only": base["restricted_learn_notes_only"],
+        "quota": snap,
+        "active_operations": active_ops,
+        "workflow_availability": _build_workflow_availability(mode, live_permitted, snap),
+        "disclaimer": "Local application safety ceilings only; does not reflect remaining external provider quota.",
+    }
+
