@@ -17,6 +17,6 @@
 - **Exam Resources (PYQs):** Deterministic-first + bounded AI extraction, topic mapping, frequency analytics, and bulk suggested answers.
 
 ## Open Limitations & Next Milestones
-- Multi-provider quota & adapter foundation (`OpenAICompatibleProvider`, disabled-by-default `CloudflareProvider` with Neuron accounting, unified usage summary, and `PrivacyClassification` routing guards) is implemented on `feature/free-ai-expansion` (Phase 12B.1; pending bounded synthetic Phase 12B.2 evaluation before activating new providers).
+- Phase 12B.1 multi-provider quota & adapter foundation and Phase 12B.2A Stage 1 bounded screening (`21` calls, `11,194` tokens, `72.12` Cloudflare neurons) are complete on `feature/free-ai-expansion`; all new providers remain disabled by default pending Stage 2 evaluation.
 - Prompt tuning for richer worked examples and descriptive-topic formula omission is pending evaluation.
 - Repository is anchored at the initial private GitHub baseline (`baseline-2026-12-03`), pending final project name and license confirmation.

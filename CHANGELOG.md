@@ -10,7 +10,7 @@ All notable engineering milestones leading up to the initial private repository 
 
 ### Fixed
 - Unified `AIQuotaManager.get_student_usage_summary` (`/api/ai/usage/summary`) with `get_student_quota_snapshot` (`/api/system/ai-quota`) so both use effective runtime limits and dispatch-based accounting.
-- Corrected provider lifecycle metadata: marked Groq `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` deprecated (Aug 16, 2026) and excluded Mistral from free API routing.
+- Corrected provider lifecycle metadata: marked Groq `llama-3.3-70b-versatile`, `llama-3.1-8b-instant` (Aug 16, 2026), and `meta-llama/llama-4-scout-17b-16e-instruct` (July 17, 2026) deprecated; excluded Mistral from free API routing; added `cmos_circuits`/`digital_electronics` domain restrictions to `openai/gpt-oss-20b` after Phase 12B.2A Stage 1 screening.
 
 ## [v1.0.0-rc.1] — Local V1 & Repository Preparation
 ### Added

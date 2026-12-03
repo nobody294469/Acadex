@@ -489,6 +489,7 @@ class AIExecutionController:
                 try:
                     t0 = time.perf_counter()
                     provider_kwargs = dict(kwargs)
+                    timeout_secs = provider_kwargs.pop("timeout_seconds", getattr(settings, "AI_REQUEST_TIMEOUT_SECONDS", 30.0))
                     provider_kwargs.setdefault("max_tokens", context.output_token_budget)
                     provider_kwargs.setdefault("max_output_tokens", context.output_token_budget)
                     result, meta = await provider.generate_structured(
@@ -497,7 +498,7 @@ class AIExecutionController:
                         response_schema=response_schema,
                         model=model_id,
                         correlation_id=context.operation_id,
-                        timeout_seconds=getattr(settings, "AI_REQUEST_TIMEOUT_SECONDS", 30.0),
+                        timeout_seconds=timeout_secs,
                         max_retries=context.max_retries,
                         **provider_kwargs
                     )

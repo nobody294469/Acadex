@@ -116,6 +116,7 @@ class TaskDomainEvidence(BaseModel):
 class AIUsageMetadata(BaseModel):
     input_tokens: Optional[int] = None
     output_tokens: Optional[int] = None
+    reasoning_tokens: Optional[int] = None
     total_tokens: Optional[int] = None
     latency_ms: Optional[float] = None
     compute_units: Optional[float] = None

@@ -195,9 +195,11 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 content = data["choices"][0]["message"]["content"] or ""
 
                 usage_data = data.get("usage", {})
+                reasoning_tok = usage_data.get("reasoning_tokens") or (usage_data.get("completion_tokens_details") or {}).get("reasoning_tokens")
                 usage = AIUsageMetadata(
                     input_tokens=usage_data.get("prompt_tokens"),
                     output_tokens=usage_data.get("completion_tokens"),
+                    reasoning_tokens=reasoning_tok,
                     total_tokens=usage_data.get("total_tokens"),
                     latency_ms=latency_ms,
                     raw_usage=usage_data,
@@ -294,9 +296,11 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 finish_reason = choice0.get("finish_reason")
 
                 usage_data = data.get("usage", {})
+                reasoning_tok = usage_data.get("reasoning_tokens") or (usage_data.get("completion_tokens_details") or {}).get("reasoning_tokens")
                 usage = AIUsageMetadata(
                     input_tokens=usage_data.get("prompt_tokens"),
                     output_tokens=usage_data.get("completion_tokens"),
+                    reasoning_tokens=reasoning_tok,
                     total_tokens=usage_data.get("total_tokens"),
                     latency_ms=latency_ms,
                     raw_usage=usage_data,
