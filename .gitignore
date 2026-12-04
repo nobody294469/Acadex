@@ -60,6 +60,7 @@ dist/
 .env.*
 !.env.example
 !backend/.env.example
+!.env.hosted.example
 
 # Runtime Logs, Process State & Scratch/Local Materials
 .run_pids.json

@@ -5,9 +5,15 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlmodel import Session
 
+from pydantic import BaseModel, Field
 from app.core.database import get_session
 from app.models.student import Student
 from app.services.auth_service import get_current_student
+from app.services.byok_service import (
+    delete_student_credential,
+    list_student_credentials,
+    save_student_credential,
+)
 from app.services.ai.quota_manager import AIQuotaManager
 from app.services.ai.model_registry import ModelRegistry
 from app.schemas.ai import (
@@ -87,3 +93,36 @@ def get_registered_models(
         }
         for m in models
     ]
+
+
+class BYOKCredentialUpsert(BaseModel):
+    api_key: str = Field(min_length=12, max_length=300)
+
+
+@router.get("/credentials")
+def get_my_ai_credentials(
+    current_student: Student = Depends(get_current_student),
+    session: Session = Depends(get_session),
+):
+    """Returns masked hints for the student's stored BYOK credentials (never plaintext keys)."""
+    return list_student_credentials(session, current_student.id)
+
+
+@router.put("/credentials/{provider_id}")
+def upsert_my_ai_credential(
+    provider_id: str,
+    req: BYOKCredentialUpsert,
+    current_student: Student = Depends(get_current_student),
+    session: Session = Depends(get_session),
+):
+    return save_student_credential(session, current_student.id, provider_id, req.api_key)
+
+
+@router.delete("/credentials/{provider_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_my_ai_credential(
+    provider_id: str,
+    current_student: Student = Depends(get_current_student),
+    session: Session = Depends(get_session),
+):
+    delete_student_credential(session, current_student.id, provider_id)
+    return None

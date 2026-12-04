@@ -2,6 +2,9 @@ export interface Student {
   id: number;
   email: string;
   full_name: string;
+  is_admin?: boolean;
+  is_suspended?: boolean;
+  age_verified_18_plus?: boolean;
   created_at: string;
 }
 

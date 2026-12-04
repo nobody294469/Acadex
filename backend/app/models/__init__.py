@@ -1,4 +1,10 @@
 from app.models.student import Student
+from app.models.hosted import (
+    InviteCode,
+    StudentAICredential,
+    HostedRuntimeConfig,
+    AdminAuditLog,
+)
 from app.models.subject import Subject, Unit, Topic
 from app.models.learning import LearningSession, LearningMessage, UnderstandingCheck
 from app.models.note import Note
@@ -74,6 +80,10 @@ __all__ = [
     "StudyMaterialPassage",
     "AssistantConversation",
     "AssistantMessage",
+    "InviteCode",
+    "StudentAICredential",
+    "HostedRuntimeConfig",
+    "AdminAuditLog",
 ]
 
 

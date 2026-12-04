@@ -5,6 +5,15 @@ import { AppShell } from "@/components/layout/AppShell"
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute"
 import { AuthPage } from "@/features/auth/AuthPage"
 import { DashboardPage } from "@/features/dashboard/DashboardPage"
+import { LandingPage } from "@/features/public/LandingPage"
+import { PrivacyTermsPage } from "@/features/public/PrivacyTermsPage"
+
+const AccountSettingsPage = lazy(() =>
+  import("@/features/account/AccountSettingsPage").then((m) => ({ default: m.AccountSettingsPage }))
+)
+const AdminDashboardPage = lazy(() =>
+  import("@/features/admin/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage }))
+)
 
 const SubjectWorkspacePage = lazy(() =>
   import("@/features/subjects/SubjectWorkspacePage").then((m) => ({ default: m.SubjectWorkspacePage }))
@@ -33,9 +42,32 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route path="/welcome" element={<LandingPage />} />
+          <Route path="/privacy" element={<PrivacyTermsPage mode="privacy" />} />
+          <Route path="/terms" element={<PrivacyTermsPage mode="terms" />} />
           <Route path="/login" element={<AuthPage />} />
 
           <Route element={<ProtectedRoute />}>
+            <Route
+              path="/settings"
+              element={
+                <AppShell>
+                  <Suspense fallback={<RouteFallback />}>
+                    <AccountSettingsPage />
+                  </Suspense>
+                </AppShell>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <AppShell>
+                  <Suspense fallback={<RouteFallback />}>
+                    <AdminDashboardPage />
+                  </Suspense>
+                </AppShell>
+              }
+            />
             <Route
               path="/"
               element={

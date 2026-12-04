@@ -261,6 +261,37 @@ class StudyMaterialService:
         resolved_unit_id, resolved_topic_id = cls._verify_unit_topic(session, subject_id, unit_id, topic_id)
         clean_type = resource_type if resource_type in VALID_RESOURCE_TYPES else "lecture_slides"
 
+        from app.core.config import settings
+        if (settings.DEPLOYMENT_MODE or "personal_local").strip().lower() == "hosted_beta":
+            from app.models.hosted import HostedRuntimeConfig
+            rt = session.get(HostedRuntimeConfig, 1)
+            if rt and not rt.uploads_enabled:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=rt.emergency_disable_reason or "Document uploads are temporarily disabled by the administrator.",
+                )
+            if len(file_bytes) > settings.HOSTED_MAX_FILE_SIZE_BYTES:
+                mb = round(settings.HOSTED_MAX_FILE_SIZE_BYTES / (1024 * 1024), 1)
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail=f"File exceeds the hosted per-file limit of {mb} MB.",
+                )
+            student_used = sum(
+                m.file_size_bytes for m in session.exec(select(StudyMaterial).where(StudyMaterial.student_id == student_id)).all()
+            )
+            if student_used + len(file_bytes) > settings.HOSTED_MAX_STORAGE_BYTES_PER_STUDENT:
+                mb = round(settings.HOSTED_MAX_STORAGE_BYTES_PER_STUDENT / (1024 * 1024), 1)
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail=f"Personal storage quota exceeded ({mb} MB max). Delete unused files to upload more.",
+                )
+            global_used = sum(m.file_size_bytes for m in session.exec(select(StudyMaterial)).all())
+            if global_used + len(file_bytes) > settings.HOSTED_MAX_GLOBAL_STORAGE_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
+                    detail="Hosted beta global storage capacity reached. Please contact the administrator.",
+                )
+
         try:
             extracted = extract_study_material(filename, file_bytes)
         except StudyMaterialExtractionError as exc:
@@ -590,9 +621,50 @@ class StudyMaterialService:
             if t:
                 boost_terms.update(_tokenize_query(t.title))
 
-        fts_ok = cls.ensure_fts_table(session)
+        bind = session.get_bind()
+        is_postgres = bool(bind and bind.dialect.name == "postgresql")
+        fts_ok = False if is_postgres else cls.ensure_fts_table(session)
         scored_candidates: List[Tuple[float, StudyMaterialPassage]] = []
-        retrieval_engine = "sqlite_fts5_bm25"
+        retrieval_engine = "postgres_fts_ts_rank" if is_postgres else "sqlite_fts5_bm25"
+
+        if is_postgres:
+            pg_query = " ".join(tokens[:16])
+            rows = session.exec(
+                text(
+                    "SELECT id, ts_rank_cd("
+                    "to_tsvector('english', coalesce(heading,'') || ' ' || coalesce(locator_label,'') || ' ' || content || ' ' || coalesce(speaker_notes,'')), "
+                    "plainto_tsquery('english', :q)"
+                    ") AS rank_score "
+                    "FROM study_material_passages "
+                    "WHERE subject_id = :sid "
+                    "AND to_tsvector('english', coalesce(heading,'') || ' ' || coalesce(locator_label,'') || ' ' || content || ' ' || coalesce(speaker_notes,'')) @@ plainto_tsquery('english', :q) "
+                    "ORDER BY rank_score DESC "
+                    "LIMIT 80"
+                ).bindparams(sid=subject_id, q=pg_query)
+            ).all()
+            if rows:
+                pid_scores = {int(r[0]): float(r[1]) for r in rows}
+                passages = session.exec(
+                    select(StudyMaterialPassage).where(StudyMaterialPassage.id.in_(list(pid_scores.keys())))
+                ).all()
+                for p in passages:
+                    if p.material_id not in allowed_mids:
+                        continue
+                    if strict_unit_filter and unit_id is not None and p.unit_id != unit_id:
+                        continue
+                    base_score = max(0.1, pid_scores[p.id] * 4.0)
+                    final_score = _score_passage_relevance(
+                        base_score=base_score,
+                        p=p,
+                        mat=mat_map[p.material_id],
+                        query_lower=query_lower,
+                        tokens=tokens,
+                        boost_terms=boost_terms,
+                        unit_id=unit_id,
+                        topic_id=topic_id,
+                        has_lecture_sources=has_lecture_sources,
+                    )
+                    scored_candidates.append((final_score, p))
 
         if fts_ok:
             fts_query = " OR ".join(f'"{tok}"' for tok in tokens[:16])
@@ -630,7 +702,7 @@ class StudyMaterialService:
                     )
                     scored_candidates.append((final_score, p))
 
-        if not fts_ok:
+        if not fts_ok and (not is_postgres or not scored_candidates):
             retrieval_engine = "python_token_bm25_fallback"
             p_stmt = select(StudyMaterialPassage).where(StudyMaterialPassage.material_id.in_(list(allowed_mids)))
             if strict_unit_filter and unit_id is not None:

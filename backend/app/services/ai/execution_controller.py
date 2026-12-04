@@ -291,6 +291,38 @@ class AIExecutionController:
             stmt = stmt.where(AIOperation.subject_id == subject_id)
         return session.exec(stmt).first()
 
+    @staticmethod
+    def _resolve_hosted_candidates(
+        session: Session,
+        student_id: Optional[int],
+        candidates: List[Tuple[str, str]],
+    ) -> Tuple[bool, Dict[str, str], List[Tuple[str, str]]]:
+        """Enforces hosted_beta BYOK isolation and admin shared_ai_enabled gate."""
+        is_hosted = (getattr(settings, "DEPLOYMENT_MODE", "personal_local") or "personal_local").strip().lower() == "hosted_beta"
+        student_byok: Dict[str, str] = {}
+        if not is_hosted:
+            return False, student_byok, candidates
+
+        from app.models.hosted import HostedRuntimeConfig
+        from app.services.byok_service import get_student_byok_map
+
+        if student_id:
+            student_byok = get_student_byok_map(session, student_id)
+        rt = session.get(HostedRuntimeConfig, 1)
+        shared_ok = rt.shared_ai_enabled if rt is not None else getattr(settings, "HOSTED_SHARED_AI_ENABLED", False)
+        if student_byok:
+            filtered = [(p, m) for p, m in candidates if p in student_byok]
+            if not filtered:
+                raise AIUnavailableError(
+                    "None of your configured BYOK API keys match an eligible model for this task."
+                )
+            return True, student_byok, filtered
+        if not shared_ok:
+            raise AIUnavailableError(
+                "Shared hosted AI is currently disabled. Add your own free-tier API key in Settings or contact the administrator."
+            )
+        return True, student_byok, candidates
+
     @classmethod
     async def execute_structured(
         cls,
@@ -443,6 +475,10 @@ class AIExecutionController:
             est_input_tokens = (len(system_prompt) + len(user_prompt)) // 3 + 64 + schema_overhead
             base_est_total_tokens = est_input_tokens + context.output_token_budget
 
+            is_hosted, student_byok, candidates = cls._resolve_hosted_candidates(
+                session, context.student_id, candidates
+            )
+
             # 5. Bounded Provider Execution Loop
             for provider_id, model_id in candidates:
                 if total_calls >= max_calls:
@@ -474,6 +510,8 @@ class AIExecutionController:
                 provider = ProviderRegistry.get(provider_id)
                 if not provider:
                     continue
+                if is_hosted and provider_id in student_byok:
+                    provider = provider.__class__(api_key=student_byok[provider_id])
 
                 # Atomic Quota Reservation (exclude this operation's own in_progress row)
                 try:
@@ -799,6 +837,9 @@ class AIExecutionController:
 
             est_input_tokens = (len(system_prompt) + len(user_prompt)) // 3 + 64
             base_est_total_tokens = est_input_tokens + context.output_token_budget
+            is_hosted, student_byok, candidates = cls._resolve_hosted_candidates(
+                session, context.student_id, candidates
+            )
 
             for provider_id, model_id in candidates:
                 if total_calls >= max_calls:
@@ -830,6 +871,8 @@ class AIExecutionController:
                 provider = ProviderRegistry.get(provider_id)
                 if not provider:
                     continue
+                if is_hosted and provider_id in student_byok:
+                    provider = provider.__class__(api_key=student_byok[provider_id])
 
                 try:
                     reservation = AIQuotaManager.reserve_quota(

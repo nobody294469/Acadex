@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.database import get_session, init_db
 from app.models.student import Student
 from app.services.auth_service import get_current_student
-from app.routers import auth, subjects, learn, notes, tests, mistakes, revision, ai, dashboard, visual_revision, pyq, study_guides, study_materials, assistant
+from app.routers import auth, subjects, learn, notes, tests, mistakes, revision, ai, dashboard, visual_revision, pyq, study_guides, study_materials, assistant, admin
 from app.services.ai.errors import AIError, AIRateLimitError
 
 
@@ -28,10 +28,18 @@ async def lifespan(app: FastAPI):
     yield
 
 
+_is_hosted_prod = (
+    (getattr(settings, "DEPLOYMENT_MODE", "personal_local") or "").strip().lower() == "hosted_beta"
+    and (getattr(settings, "ENVIRONMENT", "development") or "").strip().lower() == "production"
+)
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Acadex — Your personal academic workspace. Backend API for syllabus-based learning, source-grounded studying, examination preparation, visual revision, and personalized academic intelligence.",
     version="1.0.0",
+    docs_url=None if _is_hosted_prod else "/docs",
+    redoc_url=None if _is_hosted_prod else "/redoc",
+    openapi_url=None if _is_hosted_prod else "/openapi.json",
     lifespan=lifespan
 )
 
@@ -76,6 +84,7 @@ app.include_router(pyq.router, prefix=settings.API_V1_STR)
 app.include_router(study_guides.router, prefix=settings.API_V1_STR)
 app.include_router(study_materials.router, prefix=settings.API_V1_STR)
 app.include_router(assistant.router, prefix=settings.API_V1_STR)
+app.include_router(admin.router, prefix=settings.API_V1_STR)
 
 
 @app.exception_handler(AIRateLimitError)
@@ -121,6 +130,8 @@ def health_check():
         "version": "1.0.0",
         "phase": "personal-release",
         "git_commit": _RUNNING_GIT_COMMIT,
+        "deployment_mode": getattr(settings, "DEPLOYMENT_MODE", "personal_local"),
+        "storage_backend": getattr(settings, "STORAGE_BACKEND", "local"),
         "ai_mode": mode.value,
         "operating_profile": getattr(settings, "AI_OPERATING_PROFILE", "unknown"),
         "free_only": bool(getattr(settings, "AI_FREE_ONLY", True)),

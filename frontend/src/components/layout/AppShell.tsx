@@ -732,6 +732,26 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   Study AI: <strong>{aiStatus.is_mock ? "Offline Demo Mode" : "Live AI"}</strong>
                 </div>
               )}
+              <div className="pt-1.5 border-t flex flex-col gap-1" style={{ borderColor: "var(--border-hairline)" }}>
+                <Link
+                  to="/settings"
+                  onClick={() => setAccountOpen(false)}
+                  className="font-medium hover:underline"
+                  style={{ color: "var(--accent-primary)" }}
+                >
+                  Account &amp; AI Keys (BYOK)
+                </Link>
+                {student?.is_admin && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setAccountOpen(false)}
+                    className="font-medium hover:underline"
+                    style={{ color: "var(--accent-primary)" }}
+                  >
+                    Hosted Beta Admin Panel
+                  </Link>
+                )}
+              </div>
             </div>
           )}
 

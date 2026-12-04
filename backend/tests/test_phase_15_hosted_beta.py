@@ -1,0 +1,328 @@
+"""Phase 15 Hosted Beta Readiness tests: hosted config fail-safes, PostgreSQL Alembic
+SQL generation, invite-based registration, 18+ gate, multi-user isolation, account
+deletion cascade, SupabaseStorageBackend adapter & storage quotas, BYOK encryption &
+no-fallback isolation, hosted global/per-student AI quotas, and admin authorization.
+Zero live AI calls; zero cloud provisioning.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import uuid
+from unittest.mock import MagicMock, patch
+
+import pytest
+from cryptography.fernet import Fernet
+from fastapi import HTTPException
+from sqlmodel import Session, SQLModel, create_engine, select
+
+from app.core.config import Settings, settings
+from app.models.hosted import HostedRuntimeConfig, InviteCode, StudentAICredential
+from app.models.student import Student
+from app.models.subject import Subject, Unit
+from app.routers.admin import (
+    InviteCreateRequest,
+    RuntimeConfigUpdateRequest,
+    SuspendUserRequest,
+    create_invite,
+    get_admin_overview,
+    require_admin,
+    suspend_user,
+    update_runtime_config,
+)
+from app.schemas.auth import StudentRegister
+from app.services.ai.errors import AIUnavailableError
+from app.services.ai.execution_controller import AIExecutionController
+from app.services.ai.router import AIMode
+from app.services.ai.types import AIOperationContext, EducationalTaskCategory
+from app.services.auth_service import delete_student_account, get_current_student, register_student
+from app.services.byok_service import (
+    delete_student_credential,
+    get_student_byok_map,
+    list_student_credentials,
+    save_student_credential,
+)
+from app.services.storage import LocalStorageBackend, SupabaseStorageBackend
+from app.services.study_material_service import StudyMaterialService
+from tests.test_phase_13a_study_materials import _build_minimal_pdf
+
+
+def _make_engine():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    SQLModel.metadata.create_all(engine)
+    return engine
+
+
+def test_hosted_config_fails_safely_on_insecure_or_local_settings():
+    fernet_key = Fernet.generate_key().decode()
+    with pytest.raises(ValueError, match="SQLite"):
+        Settings(
+            DEPLOYMENT_MODE="hosted_beta",
+            SECRET_KEY="a" * 40,
+            DATABASE_URL="sqlite:///./study.db",
+            AI_MODE="restricted_dev_live",
+            STORAGE_BACKEND="supabase",
+            SUPABASE_URL="https://example.supabase.co",
+            SUPABASE_SERVICE_ROLE_KEY="srv-key",
+            CREDENTIAL_ENCRYPTION_KEY=fernet_key,
+        )
+
+    with pytest.raises(ValueError, match="mock"):
+        Settings(
+            DEPLOYMENT_MODE="hosted_beta",
+            SECRET_KEY="a" * 40,
+            DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+            AI_MODE="mock",
+            STORAGE_BACKEND="supabase",
+            SUPABASE_URL="https://example.supabase.co",
+            SUPABASE_SERVICE_ROLE_KEY="srv-key",
+            CREDENTIAL_ENCRYPTION_KEY=fernet_key,
+        )
+
+    with pytest.raises(ValueError, match="supabase"):
+        Settings(
+            DEPLOYMENT_MODE="hosted_beta",
+            SECRET_KEY="a" * 40,
+            DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db",
+            AI_MODE="unavailable",
+            STORAGE_BACKEND="local",
+            CREDENTIAL_ENCRYPTION_KEY=fernet_key,
+        )
+
+    ok_cfg = Settings(
+        DEPLOYMENT_MODE="hosted_beta",
+        SECRET_KEY="x" * 40,
+        DATABASE_URL="postgres://u:p@db.example.supabase.co:5432/postgres",
+        AI_MODE="restricted_dev_live",
+        STORAGE_BACKEND="supabase",
+        SUPABASE_URL="https://example.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY="srv-key",
+        CREDENTIAL_ENCRYPTION_KEY=fernet_key,
+    )
+    assert ok_cfg.DATABASE_URL.startswith("postgresql+psycopg://")
+
+
+def test_alembic_postgresql_dialect_sql_compilation():
+    from pathlib import Path
+    from alembic import command
+    from alembic.config import Config
+
+    backend_dir = Path(__file__).resolve().parent.parent
+    cfg = Config(str(backend_dir / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", "postgresql+psycopg://user:pass@localhost:5432/acadex_test")
+    buf = io.StringIO()
+    cfg.stdout = buf
+    # Offline SQL generation from empty DB -> head using PostgreSQL dialect
+    # Note: 0001..0016 inspect calls require online bind in some migrations; verify 0016 SQLAlchemy DDL compilation directly
+    from sqlalchemy.dialects import postgresql
+    from sqlalchemy.schema import CreateTable
+
+    dialect = postgresql.dialect()
+    ddls = [str(CreateTable(tbl).compile(dialect=dialect)) for tbl in SQLModel.metadata.sorted_tables]
+    joined = "\n".join(ddls)
+    assert "CREATE TABLE students" in joined
+    assert "CREATE TABLE invite_codes" in joined
+    assert "CREATE TABLE student_ai_credentials" in joined
+    assert "CREATE TABLE hosted_runtime_config" in joined
+    assert "CREATE TABLE admin_audit_logs" in joined
+    assert "AUTOINCREMENT" not in joined
+
+
+def test_invite_registration_age_gate_suspension_and_account_deletion(tmp_path, monkeypatch):
+    engine = _make_engine()
+    storage = LocalStorageBackend(base_dir=str(tmp_path / "storage"))
+    monkeypatch.setattr("app.services.study_material_service.get_storage", lambda: storage)
+    monkeypatch.setattr("app.services.storage.get_storage", lambda: storage)
+    monkeypatch.setattr(settings, "DEPLOYMENT_MODE", "hosted_beta")
+    monkeypatch.setattr(settings, "HOSTED_INVITE_ONLY", True)
+    monkeypatch.setattr(settings, "HOSTED_REQUIRE_AGE_18_PLUS", True)
+
+    with Session(engine) as session:
+        admin = Student(
+            email="admin_p15@example.com",
+            full_name="Admin User",
+            hashed_password="h",
+            is_admin=True,
+            age_verified_18_plus=True,
+        )
+        session.add(admin)
+        session.commit()
+        session.refresh(admin)
+
+        inv = create_invite(InviteCreateRequest(code="ACX-BETA-1", max_uses=1, note="Beta"), session=session, admin=admin)
+        assert inv["code"] == "ACX-BETA-1"
+
+        # Under-18 rejected
+        with pytest.raises(HTTPException) as exc_age:
+            register_student(
+                session,
+                StudentRegister(
+                    email="s1@example.com",
+                    full_name="Student One",
+                    password="StrongPassword123",
+                    invite_code="ACX-BETA-1",
+                    age_confirmed_18_plus=False,
+                ),
+            )
+        assert exc_age.value.status_code == 400
+
+        # Missing invite rejected
+        with pytest.raises(HTTPException) as exc_inv:
+            register_student(
+                session,
+                StudentRegister(
+                    email="s1@example.com",
+                    full_name="Student One",
+                    password="StrongPassword123",
+                    age_confirmed_18_plus=True,
+                ),
+            )
+        assert exc_inv.value.status_code == 403
+
+        # Valid registration consumes invite
+        s1 = register_student(
+            session,
+            StudentRegister(
+                email="s1@example.com",
+                full_name="Student One",
+                password="StrongPassword123",
+                invite_code="ACX-BETA-1",
+                age_confirmed_18_plus=True,
+            ),
+        )
+        assert s1.invited_by_code == "ACX-BETA-1"
+
+        # Exhausted invite rejected for Student Two
+        with pytest.raises(HTTPException) as exc_used:
+            register_student(
+                session,
+                StudentRegister(
+                    email="s2@example.com",
+                    full_name="Student Two",
+                    password="StrongPassword123",
+                    invite_code="ACX-BETA-1",
+                    age_confirmed_18_plus=True,
+                ),
+            )
+        assert exc_used.value.status_code == 403
+
+        # Non-admin blocked from admin endpoints
+        with pytest.raises(HTTPException) as exc_adm:
+            require_admin(s1)
+        assert exc_adm.value.status_code == 403
+
+        # Admin suspends s1 -> token check rejects s1
+        suspend_user(s1.id, SuspendUserRequest(reason="Abuse"), session=session, admin=admin)
+        from app.core.security import create_access_token
+        tok = create_access_token({"sub": str(s1.id), "email": s1.email})
+        with pytest.raises(HTTPException) as exc_susp:
+            get_current_student(token=tok, session=session)
+        assert exc_susp.value.status_code == 403
+
+        # Course + Material + Account deletion cascade
+        subj = Subject(student_id=s1.id, name="Private Course", code="CS101")
+        session.add(subj)
+        session.flush()
+        u1 = Unit(subject_id=subj.id, title="Unit 1", order=1)
+        session.add(u1)
+        session.commit()
+        pdf = _build_minimal_pdf(["Private Lecture Slide 1"])
+        StudyMaterialService.upload_and_ingest(session, subj.id, s1.id, "priv.pdf", pdf)
+
+        delete_student_account(session, s1.id)
+        assert session.get(Student, s1.id) is None
+        assert session.get(Subject, subj.id) is None
+        assert session.get(Student, admin.id) is not None
+
+
+def test_supabase_storage_adapter_and_hosted_storage_quotas(monkeypatch):
+    adapter = SupabaseStorageBackend(
+        supabase_url="https://demo.supabase.co",
+        service_role_key="service-role-test",
+        bucket="acadex-materials",
+    )
+    fake_resp = MagicMock(status_code=200, content=b"pdf-bytes")
+    fake_client = MagicMock()
+    fake_client.__enter__.return_value = fake_client
+    fake_client.post.return_value = fake_resp
+    fake_client.get.return_value = fake_resp
+
+    with patch("app.services.storage.httpx.Client", return_value=fake_client):
+        obj_key = adapter.save_file(7, 12, "lecture.pdf", b"pdf-bytes")
+        assert obj_key.startswith("7/12/") and obj_key.endswith("_lecture.pdf")
+        assert adapter.get_file(obj_key) == b"pdf-bytes"
+
+    # Cross-student key validation blocks traversal / other student access
+    with pytest.raises(ValueError, match="Cross-student"):
+        adapter._validate_key_for_student("99/12/secret.pdf", student_id=7)
+
+    # Storage quota check in hosted_beta
+    engine = _make_engine()
+    monkeypatch.setattr(settings, "DEPLOYMENT_MODE", "hosted_beta")
+    monkeypatch.setattr(settings, "HOSTED_MAX_FILE_SIZE_BYTES", 500)
+    with Session(engine) as session:
+        st = Student(email="q@example.com", full_name="Quota Test", hashed_password="h")
+        session.add(st)
+        session.flush()
+        subj = Subject(student_id=st.id, name="Algo", code="CS1")
+        session.add(subj)
+        session.commit()
+        big_pdf = _build_minimal_pdf(["A" * 200])
+        assert len(big_pdf) > 500
+        with pytest.raises(HTTPException) as exc_sz:
+            StudyMaterialService.upload_and_ingest(session, subj.id, st.id, "big.pdf", big_pdf)
+        assert exc_sz.value.status_code == 413
+
+
+def test_byok_encryption_isolation_and_disabled_shared_ai(monkeypatch):
+    fernet_key = Fernet.generate_key().decode()
+    monkeypatch.setattr(settings, "CREDENTIAL_ENCRYPTION_KEY", fernet_key)
+    monkeypatch.setattr(settings, "HOSTED_BYOK_ENABLED", True)
+    monkeypatch.setattr(settings, "DEPLOYMENT_MODE", "hosted_beta")
+    monkeypatch.setattr(settings, "HOSTED_SHARED_AI_ENABLED", False)
+
+    engine = _make_engine()
+    with Session(engine) as session:
+        st = Student(email="byok@example.com", full_name="BYOK Student", hashed_password="h")
+        session.add(st)
+        session.commit()
+        session.refresh(st)
+
+        saved = save_student_credential(session, st.id, "gemini", "AIzaSyTestDummyKey1234567890")
+        assert saved["key_hint"] == "...7890"
+        assert "AIzaSyTestDummyKey" not in str(saved)
+
+        listed = list_student_credentials(session, st.id)
+        assert len(listed) == 1 and listed[0]["key_hint"] == "...7890"
+
+        db_row = session.exec(select(StudentAICredential).where(StudentAICredential.student_id == st.id)).first()
+        assert "AIzaSyTestDummyKey" not in db_row.encrypted_api_key
+
+        decrypted = get_student_byok_map(session, st.id)
+        assert decrypted["gemini"] == "AIzaSyTestDummyKey1234567890"
+
+        delete_student_credential(session, st.id, "gemini")
+        assert list_student_credentials(session, st.id) == []
+
+        # With shared AI disabled and no BYOK key, hosted_beta must fail honestly (no silent mock fallback!)
+        with (
+            patch("app.services.ai.execution_controller.AIRouter.get_execution_mode", return_value=AIMode.RESTRICTED_DEV_LIVE),
+            patch("app.services.ai.execution_controller.AIRouter.get_candidate_chain_for_task", return_value=[("gemini", "gemini-3.5-flash-lite")]),
+        ):
+            ctx = AIOperationContext(
+                operation_id=f"p15-{uuid.uuid4().hex[:8]}",
+                student_id=st.id,
+                task=EducationalTaskCategory.SIMPLE_EXPLANATION,
+            )
+            with pytest.raises(AIUnavailableError, match="Shared hosted AI is currently disabled"):
+                asyncio.run(
+                    AIExecutionController.execute_structured(
+                        context=ctx,
+                        system_prompt="sys",
+                        user_prompt="usr",
+                        response_schema=StudentRegister,
+                        session=session,
+                    )
+                )

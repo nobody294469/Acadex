@@ -47,12 +47,12 @@ flowchart LR
 - **Exam Resources (PYQs):** Past-paper question extraction, syllabus topic mapping, and suggested answers.
 - **Academic Reading Experience:** Figtree UI typography, Source Serif 4 academic typography, local KaTeX math rendering, academic text-size controls (`16px`–`22px`), and Parchment, Midnight, Forest, Sepia, and Lavender themes.
 
-### Personal V1 vs. Planned Hosted Multi-User Beta
+### Personal V1 vs. Hosted Multi-User Beta Readiness
 
 | Scope | Status |
 | :--- | :--- |
-| Local single-user study workspace (`SQLite`, `uploads/`, `safe_mock` & free-tier live AI) | **Completed & verified** |
-| Multi-tenant PostgreSQL migration, hosted auth/rate-limiting, and public deployment hardening | **Planned (not started)** |
+| Local single-user study workspace (`personal_local`: `SQLite`, `uploads/`, `safe_mock` & free-tier live AI) | **Completed & verified** |
+| Hosted Beta Readiness (`hosted_beta` on `feature/hosted-beta`: PostgreSQL + native FTS, `SupabaseStorageBackend`, invite-only 18+ auth, Fernet BYOK, per-user/global quotas, `/admin`, `/welcome`, `/privacy`, `/terms`, `render.yaml`, `_redirects`) | **Implemented & locally verified** *(Postgres DDL & Supabase Storage tested via offline mocks/dialect compilation; live cloud provisioning pending — see [HOSTED_DEPLOYMENT.md](docs/HOSTED_DEPLOYMENT.md))* |
 
 ---
 

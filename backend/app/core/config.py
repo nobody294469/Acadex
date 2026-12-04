@@ -44,12 +44,17 @@ def resolve_database_url(url: str | None) -> str:
             resolved_path = (BACKEND_DIR / p).resolve()
             return f"sqlite:///{resolved_path.as_posix()}"
 
+    if trimmed.startswith("postgres://"):
+        return "postgresql+psycopg://" + trimmed[len("postgres://"):]
+    if trimmed.startswith("postgresql://") and "+psycopg" not in trimmed.split("://", 1)[0]:
+        return "postgresql+psycopg://" + trimmed[len("postgresql://"):]
     return trimmed
 
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Acadex"
     ENVIRONMENT: str = "development"  # development, testing, production
+    DEPLOYMENT_MODE: str = "personal_local"  # personal_local, hosted_beta
     API_V1_STR: str = "/api"
     SECRET_KEY: str = "study-platform-dev-secret-key-local-only-minimum-32-chars"
     ALGORITHM: str = "HS256"
@@ -71,7 +76,31 @@ class Settings(BaseSettings):
     ]
 
     # File Storage
+    STORAGE_BACKEND: str = "local"  # local, supabase
     UPLOAD_DIR: str = str(Path(__file__).resolve().parent.parent.parent.parent / "uploads")
+    SUPABASE_URL: str | None = None
+    SUPABASE_SERVICE_ROLE_KEY: str | None = None
+    SUPABASE_STORAGE_BUCKET: str = "acadex-materials"
+
+    # Hosted Beta Controls & Encryption
+    HOSTED_INVITE_ONLY: bool = True
+    HOSTED_REGISTRATION_ENABLED: bool = True
+    HOSTED_REQUIRE_AGE_18_PLUS: bool = True
+    HOSTED_SHARED_AI_ENABLED: bool = False
+    HOSTED_BYOK_ENABLED: bool = True
+    CREDENTIAL_ENCRYPTION_KEY: str | None = None
+
+    # Hosted Storage & AI Safety Ceilings
+    HOSTED_MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024
+    HOSTED_MAX_STORAGE_BYTES_PER_STUDENT: int = 50 * 1024 * 1024
+    HOSTED_MAX_GLOBAL_STORAGE_BYTES: int = 800 * 1024 * 1024
+    HOSTED_PER_STUDENT_HOURLY_AI_LIMIT: int = 8
+    HOSTED_PER_STUDENT_DAILY_AI_LIMIT: int = 20
+    HOSTED_PER_STUDENT_DAILY_TOKEN_LIMIT: int = 40000
+    HOSTED_GLOBAL_HOURLY_AI_LIMIT: int = 60
+    HOSTED_GLOBAL_DAILY_AI_LIMIT: int = 300
+    HOSTED_GLOBAL_DAILY_TOKEN_LIMIT: int = 600000
+    HOSTED_MAX_CONCURRENT_GLOBAL: int = 2
 
     # AI Multi-Provider Configuration & Free-First Safety
     AI_MODE: str = "mock"  # mock, restricted_dev_live, live, unavailable
@@ -112,6 +141,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_security(self) -> "Settings":
         env = (self.ENVIRONMENT or "development").strip().lower()
+        dep_mode = (self.DEPLOYMENT_MODE or "personal_local").strip().lower()
         secret = (self.SECRET_KEY or "").strip()
         ai_mode = (self.AI_MODE or "mock").strip().lower()
 
@@ -124,6 +154,20 @@ class Settings(BaseSettings):
             or "change-in-production" in secret.lower()
             or "dev-secret" in secret.lower()
         )
+
+        if dep_mode == "hosted_beta":
+            if is_insecure or len(secret) < 32:
+                raise ValueError("Hosted beta security failure: SECRET_KEY must be a secure random value (>= 32 chars).")
+            if (self.DATABASE_URL or "").strip().lower().startswith("sqlite"):
+                raise ValueError("Hosted beta configuration failure: SQLite DATABASE_URL is not allowed in hosted_beta mode; configure PostgreSQL.")
+            if ai_mode == "mock":
+                raise ValueError("Hosted beta configuration failure: AI_MODE='mock' is strictly forbidden in hosted_beta mode.")
+            if (self.STORAGE_BACKEND or "").strip().lower() != "supabase":
+                raise ValueError("Hosted beta configuration failure: STORAGE_BACKEND must be 'supabase' (persistent object storage).")
+            if not (self.SUPABASE_URL and self.SUPABASE_URL.strip() and self.SUPABASE_SERVICE_ROLE_KEY and self.SUPABASE_SERVICE_ROLE_KEY.strip()):
+                raise ValueError("Hosted beta configuration failure: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.")
+            if self.HOSTED_BYOK_ENABLED and not (self.CREDENTIAL_ENCRYPTION_KEY and self.CREDENTIAL_ENCRYPTION_KEY.strip()):
+                raise ValueError("Hosted beta configuration failure: CREDENTIAL_ENCRYPTION_KEY is required when HOSTED_BYOK_ENABLED=true.")
 
         if env == "production":
             if is_insecure:

@@ -9,7 +9,7 @@ from typing import Optional, Tuple, Dict, Any, List
 import uuid
 import logging
 import threading
-from sqlmodel import Session, select, func, or_
+from sqlmodel import Session, select, func, or_, and_
 
 from app.core.config import settings
 from app.models.ai_usage import AIOperation, AIQuotaReservation, AIProviderCall
@@ -418,6 +418,54 @@ class AIQuotaManager:
         if (used_and_reserved + estimated_tokens) > snap["daily_token_limit"]:
             reset_dt = datetime.fromisoformat(snap["daily_resets_at"]) if snap["daily_resets_at"] else None
             return False, f"Daily token budget exhausted ({used_and_reserved:,} / {snap['daily_token_limit']:,} tokens). Next local budget available {cls._format_reset_delta(reset_dt, now)}."
+
+        # Hosted beta per-student tighter ceiling + global application ceilings
+        if (getattr(settings, "DEPLOYMENT_MODE", "personal_local") or "personal_local").strip().lower() == "hosted_beta":
+            h_lim = min(snap["hourly_limit"], getattr(settings, "HOSTED_PER_STUDENT_HOURLY_AI_LIMIT", 8))
+            d_lim = min(snap["daily_ops_limit"], getattr(settings, "HOSTED_PER_STUDENT_DAILY_AI_LIMIT", 20))
+            t_lim = min(snap["daily_token_limit"], getattr(settings, "HOSTED_PER_STUDENT_DAILY_TOKEN_LIMIT", 40000))
+            if snap["hourly_used"] >= h_lim:
+                return False, f"Hosted beta hourly limit reached ({h_lim} operations/hr)."
+            if snap["daily_ops_used"] >= d_lim:
+                return False, f"Hosted beta daily limit reached ({d_lim} operations/day)."
+            if (used_and_reserved + estimated_tokens) > t_lim:
+                return False, f"Hosted beta daily token budget reached ({used_and_reserved:,} / {t_lim:,} tokens)."
+
+            one_hour_ago = now - timedelta(hours=1)
+            one_day_ago = now - timedelta(hours=24)
+            global_filter = and_(
+                AIOperation.execution_mode != "mock",
+                or_(
+                    AIOperation.status.in_(["completed", "in_progress", "uncertain_consumed"]),
+                    AIOperation.actual_calls_count > 0,
+                    AIOperation.unknown_tokens_count > 0,
+                ),
+            )
+            g_conc = session.exec(
+                select(func.count(AIOperation.id)).where(
+                    AIOperation.status == "in_progress",
+                    AIOperation.created_at >= (now - timedelta(minutes=5)),
+                    AIOperation.execution_mode != "mock",
+                    *( [AIOperation.operation_id != exclude_operation_id] if exclude_operation_id else [] ),
+                )
+            ).one()
+            if g_conc >= getattr(settings, "HOSTED_MAX_CONCURRENT_GLOBAL", 2):
+                return False, "Hosted beta is currently busy with other student requests. Please retry in a moment."
+            g_hourly = session.exec(
+                select(func.count(AIOperation.id)).where(AIOperation.created_at >= one_hour_ago, global_filter)
+            ).one()
+            if g_hourly >= getattr(settings, "HOSTED_GLOBAL_HOURLY_AI_LIMIT", 60):
+                return False, "Hosted beta global hourly AI capacity reached. Please try again later."
+            g_daily = session.exec(
+                select(func.count(AIOperation.id)).where(AIOperation.created_at >= one_day_ago, global_filter)
+            ).one()
+            if g_daily >= getattr(settings, "HOSTED_GLOBAL_DAILY_AI_LIMIT", 300):
+                return False, "Hosted beta global daily AI capacity reached. Saved resources remain accessible."
+            g_tokens = session.exec(
+                select(func.coalesce(func.sum(AIOperation.total_tokens), 0)).where(AIOperation.created_at >= one_day_ago, global_filter)
+            ).one() or 0
+            if (g_tokens + estimated_tokens) > getattr(settings, "HOSTED_GLOBAL_DAILY_TOKEN_LIMIT", 600000):
+                return False, "Hosted beta global daily token ceiling reached. Saved resources remain accessible."
 
         return True, ""
 

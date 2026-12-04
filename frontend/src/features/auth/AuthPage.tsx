@@ -1,15 +1,18 @@
 import React, { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { loginStudent, registerStudent } from "@/api/auth"
 import { useAuthStore } from "@/stores/authStore"
 import { BrandMark } from "@/components/BrandMark"
 import { ArrowRight, Loader2, ShieldCheck } from "lucide-react"
 
 export const AuthPage: React.FC = () => {
-  const [isRegister, setIsRegister] = useState(false)
+  const [searchParams] = useSearchParams()
+  const [isRegister, setIsRegister] = useState(() => searchParams.get("mode") === "register")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [fullName, setFullName] = useState("")
+  const [inviteCode, setInviteCode] = useState("")
+  const [ageConfirmed, setAgeConfirmed] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -28,7 +31,7 @@ export const AuthPage: React.FC = () => {
           setLoading(false)
           return
         }
-        const res = await registerStudent(email, fullName, password)
+        const res = await registerStudent(email, fullName, password, inviteCode, ageConfirmed)
         setAuth(res.access_token, res.student)
       } else {
         const res = await loginStudent(email, password)
@@ -164,6 +167,33 @@ export const AuthPage: React.FC = () => {
               />
             </div>
 
+            {isRegister && (
+              <>
+                <div>
+                  <label htmlFor="auth-invite" className="block text-[13px] font-medium mb-1" style={{ color: "var(--text-secondary)" }}>
+                    Invite Code <span className="text-[11px] opacity-75">(required in hosted beta)</span>
+                  </label>
+                  <input
+                    id="auth-invite"
+                    type="text"
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="e.g. ACX-..."
+                    className="ep-input"
+                  />
+                </div>
+                <label className="flex items-start gap-2 text-xs cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+                  <input
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => setAgeConfirmed(e.target.checked)}
+                    className="mt-0.5 rounded"
+                  />
+                  <span>I confirm that I am 18 years of age or older and agree to the <Link to="/privacy" className="underline">Privacy Notice</Link> and <Link to="/terms" className="underline">Acceptable Use Terms</Link>.</span>
+                </label>
+              </>
+            )}
+
             <button type="submit" disabled={loading} className="ep-btn-primary w-full h-9 mt-1">
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -177,11 +207,16 @@ export const AuthPage: React.FC = () => {
           </form>
 
           <div
-            className="mt-6 pt-4 border-t flex items-center justify-center gap-1.5 text-[12px]"
+            className="mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-2 text-[12px]"
             style={{ borderColor: "var(--border-hairline)", color: "var(--text-muted)" }}
           >
-            <ShieldCheck className="h-3.5 w-3.5" style={{ color: "var(--status-success)" }} />
-            <span>Private student workspace &amp; local persistence</span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5" style={{ color: "var(--status-success)" }} />
+              <span>Private student workspace</span>
+            </span>
+            <Link to="/welcome" className="hover:underline">
+              About Acadex
+            </Link>
           </div>
         </div>
       </div>

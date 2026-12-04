@@ -7,7 +7,8 @@ from app.schemas.auth import StudentRegister, StudentLogin, StudentRead, Token
 from app.services.auth_service import (
     register_student,
     authenticate_student,
-    get_current_student
+    get_current_student,
+    delete_student_account,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -52,3 +53,12 @@ def read_current_student(
     current_student: Student = Depends(get_current_student)
 ):
     return StudentRead.model_validate(current_student)
+
+
+@router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+def delete_my_account(
+    session: Session = Depends(get_session),
+    current_student: Student = Depends(get_current_student),
+):
+    delete_student_account(session, current_student.id)
+    return None

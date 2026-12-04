@@ -13,6 +13,11 @@ class Student(SQLModel, table=True):
     email: str = Field(index=True, unique=True, nullable=False)
     full_name: str = Field(nullable=False)
     hashed_password: str = Field(nullable=False)
+    is_admin: bool = Field(default=False, nullable=False)
+    is_suspended: bool = Field(default=False, nullable=False)
+    suspended_reason: Optional[str] = Field(default=None)
+    age_verified_18_plus: bool = Field(default=False, nullable=False)
+    invited_by_code: Optional[str] = Field(default=None)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 

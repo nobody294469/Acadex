@@ -6,7 +6,7 @@ export const ProtectedRoute: React.FC = () => {
   const { isAuthenticated } = useAuthStore()
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/welcome" replace />
   }
 
   return <Outlet />
