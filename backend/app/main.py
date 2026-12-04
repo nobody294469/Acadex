@@ -122,18 +122,23 @@ _RUNNING_GIT_COMMIT = _resolve_git_commit()
 
 @app.get(f"{settings.API_V1_STR}/health", tags=["Health"])
 def health_check():
-    from app.services.ai.router import AIRouter
+    from app.services.ai.router import AIRouter, AIMode
     mode = AIRouter.get_execution_mode()
+    dep_mode = (getattr(settings, "DEPLOYMENT_MODE", "personal_local") or "personal_local").strip().lower()
     return {
         "status": "healthy",
         "service": settings.PROJECT_NAME,
         "version": "1.0.0",
-        "phase": "personal-release",
+        "phase": "hosted-beta" if dep_mode == "hosted_beta" else "personal-release",
         "git_commit": _RUNNING_GIT_COMMIT,
-        "deployment_mode": getattr(settings, "DEPLOYMENT_MODE", "personal_local"),
+        "deployment_mode": dep_mode,
         "storage_backend": getattr(settings, "STORAGE_BACKEND", "local"),
         "ai_mode": mode.value,
-        "operating_profile": getattr(settings, "AI_OPERATING_PROFILE", "unknown"),
+        "operating_profile": (
+            "unavailable"
+            if mode == AIMode.UNAVAILABLE
+            else getattr(settings, "AI_OPERATING_PROFILE", "unknown")
+        ),
         "free_only": bool(getattr(settings, "AI_FREE_ONLY", True)),
     }
 

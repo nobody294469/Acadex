@@ -355,3 +355,17 @@ def test_pg_strict_ssl_cannot_be_overridden_by_url_query(tmp_path, monkeypatch):
     assert "sslmode=" not in clean_url.lower()
     assert cargs["sslmode"] == "verify-full"
     assert cargs["sslrootcert"] == str(ca_file)
+
+
+def test_health_metadata_reflects_hosted_beta_and_unavailable_ai(monkeypatch):
+    from app.main import health_check
+
+    monkeypatch.setattr(settings, "DEPLOYMENT_MODE", "hosted_beta")
+    monkeypatch.setattr(settings, "AI_MODE", "unavailable")
+    monkeypatch.setattr(settings, "AI_OPERATING_PROFILE", "safe_mock")
+
+    data = health_check()
+    assert data["phase"] == "hosted-beta"
+    assert data["deployment_mode"] == "hosted_beta"
+    assert data["ai_mode"] == "unavailable"
+    assert data["operating_profile"] == "unavailable"
