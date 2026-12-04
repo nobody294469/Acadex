@@ -13,7 +13,8 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 
 from docx import Document
 from pypdf import PdfReader
@@ -165,14 +166,12 @@ def _extract_pdf(content: bytes, ext: str, mime_type: str, content_hash: str) ->
     if not pages:
         raise StudyMaterialExtractionError("The PDF contains zero readable pages.")
 
-    passages: List[ExtractedPassage] = []
-    warnings: List[str] = []
-    low_text_pages: List[int] = []
-    non_text_count = 0
-    p_idx = 1
-
-    for page_num, raw_text in pages:
-        has_images = False
+    # Pre-scan image signatures across pages to filter out repeated header/footer logos
+    total_pages = len(pages)
+    img_sig_counts: Dict[Tuple[str, int, int], int] = {}
+    page_img_sigs: Dict[int, List[Tuple[str, int, int]]] = {}
+    for page_num in range(1, total_pages + 1):
+        sigs: List[Tuple[str, int, int]] = []
         try:
             page_obj = reader.pages[page_num - 1]
             resources = page_obj.get("/Resources") or {}
@@ -182,13 +181,36 @@ def _extract_pdf(content: bytes, ext: str, mime_type: str, content_hash: str) ->
             if xobj and hasattr(xobj, "get_object"):
                 xobj = xobj.get_object()
             if isinstance(xobj, dict):
-                for val in xobj.values():
+                for name, val in xobj.items():
                     obj = val.get_object() if hasattr(val, "get_object") else val
                     if isinstance(obj, dict) and obj.get("/Subtype") == "/Image":
-                        has_images = True
-                        break
+                        w = int(obj.get("/Width") or 0)
+                        h = int(obj.get("/Height") or 0)
+                        sig = (str(name), w, h)
+                        sigs.append(sig)
         except Exception:
-            has_images = False
+            sigs = []
+        page_img_sigs[page_num] = sigs
+        for sig in set(sigs):
+            img_sig_counts[sig] = img_sig_counts.get(sig, 0) + 1
+
+    def _is_meaningful_image(sig: Tuple[str, int, int]) -> bool:
+        _, w, h = sig
+        if w < 60 or h < 60:
+            return False
+        if total_pages >= 4 and img_sig_counts.get(sig, 0) >= max(3, int(total_pages * 0.4)) and max(w, h) <= 240:
+            return False
+        return True
+
+    passages: List[ExtractedPassage] = []
+    warnings: List[str] = []
+    low_text_pages: List[int] = []
+    non_text_count = 0
+    p_idx = 1
+
+    for page_num, raw_text in pages:
+        meaningful_imgs = [s for s in page_img_sigs.get(page_num, []) if _is_meaningful_image(s)]
+        has_images = len(meaningful_imgs) > 0
 
         cleaned = (raw_text or "").strip()
         is_low_text = len(cleaned) < 40
@@ -582,3 +604,34 @@ def extract_study_material(filename: str, content: bytes) -> ExtractionResult:
     if ext == ".docx":
         return _extract_docx(content, ext, mime_type, content_hash)
     raise StudyMaterialExtractionError(f"Unsupported file extension: {ext}")
+
+
+def extract_pdf_page_images(content: bytes, page_number: int) -> List[Dict[str, Any]]:
+    """Extracts non-logo embedded images from a specific 1-based PDF page locally."""
+    reader = PdfReader(io.BytesIO(content))
+    if page_number < 1 or page_number > len(reader.pages):
+        return []
+    total_pages = len(reader.pages)
+    # Count image filenames across pages to skip repeated header/footer logos
+    name_counts: Dict[str, int] = {}
+    if total_pages >= 4:
+        for pg in reader.pages:
+            try:
+                seen_names = {img.name for img in pg.images}
+                for nm in seen_names:
+                    name_counts[nm] = name_counts.get(nm, 0) + 1
+            except Exception:
+                continue
+
+    page = reader.pages[page_number - 1]
+    out: List[Dict[str, Any]] = []
+    for idx, img in enumerate(page.images):
+        data = getattr(img, "data", b"") or b""
+        if len(data) < 400:
+            continue
+        if total_pages >= 4 and name_counts.get(img.name, 0) >= max(3, int(total_pages * 0.4)) and len(data) < 12000:
+            continue
+        ext = (Path(img.name).suffix or ".png").lower()
+        mime = "image/jpeg" if ext in (".jpg", ".jpeg") else ("image/png" if ext == ".png" else "application/octet-stream")
+        out.append({"index": idx, "name": img.name, "mime_type": mime, "data": data})
+    return out

@@ -314,6 +314,8 @@ class VisualRevisionGenerateRequest(BaseModel):
     include_context: List[Literal["syllabus", "learn", "notes", "mistakes", "weak_areas", "revision"]] = Field(
         default_factory=lambda: ["syllabus", "notes", "weak_areas"]
     )
+    grounding_mode: Literal["syllabus_only", "selected_sources", "syllabus_plus_selected_sources"] = "syllabus_only"
+    selected_material_ids: Optional[List[int]] = None
 
 
 class VisualFormatRecommendRequest(BaseModel):
@@ -356,6 +358,10 @@ class VisualRevisionSummary(BaseModel):
     provenance: str
     provider: Optional[str] = None
     model: Optional[str] = None
+    grounding_mode: str = "syllabus_only"
+    selected_material_ids: List[int] = []
+    citations: List[Dict[str, object]] = []
+    grounding_warnings: List[str] = []
     study_purpose: Optional[str] = None
     custom_instruction: Optional[str] = None
     recommendation_reason: Optional[str] = None

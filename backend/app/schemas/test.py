@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import Enum
-from typing import List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -69,6 +69,8 @@ class TestConfigureRequest(BaseModel):
         max_length=500,
         description="Optional student customization instructions",
     )
+    grounding_mode: Literal["syllabus_only", "selected_sources", "syllabus_plus_selected_sources"] = "syllabus_only"
+    selected_material_ids: Optional[List[int]] = None
 
 
 # --- Distribution Plan Schemas ---
@@ -145,6 +147,10 @@ class TestRead(BaseModel):
     provenance: Optional[str] = "unknown"
     provider: Optional[str] = None
     model: Optional[str] = None
+    grounding_mode: str = "syllabus_only"
+    selected_material_ids: List[int] = Field(default_factory=list)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    grounding_warnings: List[str] = Field(default_factory=list)
     question_emphasis: QuestionEmphasis = QuestionEmphasis.BALANCED
     custom_instruction: Optional[str] = None
     customization_warnings: List[str] = Field(default_factory=list)

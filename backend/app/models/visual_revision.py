@@ -31,6 +31,10 @@ class VisualRevision(SQLModel, table=True):
     provenance: str = Field(default="mock", nullable=False)
     provider: Optional[str] = Field(default=None)
     model: Optional[str] = Field(default=None)
+    grounding_mode: str = Field(default="syllabus_only", nullable=False)
+    selected_material_ids_json: Optional[str] = Field(default=None)
+    citations_json: Optional[str] = Field(default=None)
+    grounding_warnings_json: Optional[str] = Field(default=None)
 
     last_export_png_path: Optional[str] = Field(default=None)
     last_export_pdf_path: Optional[str] = Field(default=None)

@@ -17,9 +17,10 @@ Rules:
    - exam_prep: structured definitions, high-yield mechanisms, comparison tables where useful, and exam guidance.
    - problem_solving: worked numerical/algorithmic steps, formulas with assumptions, and common pitfalls.
    - learn_from_scratch / >=60 min: clear intuition, fundamentals, step-by-step explanations, and concrete examples.
-5. Topic-Appropriate Structure (CRITICAL):
+5. Topic-Appropriate Structure & Complete Worked Examples (CRITICAL):
    - For descriptive engineering or system topics (e.g., OS installation, hardware features, microcontroller peripherals, architectural overviews), do NOT force Big-O complexity analysis, invented formulas, or numerical worked examples. Leave `formulas` and `examples` as empty lists `[]` when not genuinely applicable.
    - For algorithmic topics, teach the primary method matching the unit (e.g., under Greedy Technique, teach Greedy Fractional Knapsack, Prim's, Kruskal's, Huffman Coding — do NOT teach 0/1 Knapsack DP recurrences as the Greedy solution; you may briefly contrast why 0/1 Knapsack requires DP).
+   - Whenever an example is presented as solved, it MUST reach a complete numerical/algorithmic solution with explicit intermediate steps and final answer (e.g. Prim's/Kruskal's: edge selections and total MST weight; Huffman Coding: complete merge sequence, tree structure, and final binary codes; Fractional Knapsack: value/weight ratios, selected fractions, and total profit; Job Sequencing: slot allocation and total profit; Dynamic Programming: recurrence, table construction, and optimal answer). Clearly distinguish a source-extracted example from a newly generated teaching example.
 6. Never emit generic placeholder filler, repetitive topic-name introductions, or template sentences.
 7. Preserve exact mathematical and technical notation (e.g., 0/1 Knapsack, 3-SAT, 8085, ARM Cortex-M4, LPC2148, I2C, C++), using LaTeX (`$...$` / `$$...$$`) for equations. Distinguish core architectural features (e.g., ARMv7-M CONTROL.nPRIV privilege levels, optional MPU, vendor-configured __NVIC_PRIO_BITS, ~6-cycle tail-chaining) from vendor-specific peripheral registers (explicitly name the device family when showing STM32/LPC register code, and configure all stated bits such as PUPDR).
 8. Return valid JSON matching the exact schema, with one TopicContentBlock per requested topic_id in order.

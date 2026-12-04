@@ -381,6 +381,38 @@ class QuestionGeneratorService:
                     custom_instruction=getattr(test, "custom_instruction", None),
                 )
 
+                from app.services.grounding_service import (
+                    build_grounding_prompt_block,
+                    normalize_grounding_mode,
+                    parse_json_list,
+                    retrieve_grounding_package,
+                    validate_and_snapshot_citations,
+                )
+                t_g_mode = getattr(test, "grounding_mode", "syllabus_only") or "syllabus_only"
+                raw_t_mids = getattr(test, "selected_material_ids_json", None)
+                t_mids = parse_json_list(raw_t_mids) if raw_t_mids is not None else None
+                eff_t_mode = normalize_grounding_mode(t_g_mode, t_mids)
+                batch_query = f"{unit_title} {' '.join(b.target_topic_title for b in batch)}"
+                pkg = retrieve_grounding_package(
+                    session=session,
+                    subject_id=test.subject_id,
+                    student_id=student_id,
+                    query=batch_query,
+                    grounding_mode=eff_t_mode,
+                    selected_material_ids=t_mids,
+                    unit_id=unit_id,
+                    limit=6,
+                    max_context_tokens=2800,
+                )
+                if eff_t_mode == "selected_sources" and not pkg.get("sufficient_evidence", False):
+                    raise ValueError(
+                        pkg.get("insufficiency_reason")
+                        or "Insufficient source evidence in selected study materials for this examination."
+                    )
+                grounding_block, valid_cit_map, grounding_warnings = build_grounding_prompt_block(pkg)
+                if grounding_block:
+                    prompt = f"{prompt}\n{grounding_block}"
+
                 logger.info(
                     f"[BATCH {batch_idx + 1}/{len(batches)}] Generating {len(batch)} {batch[0].question_type.value} "
                     f"questions for Unit '{unit_title}'..."
@@ -420,6 +452,18 @@ class QuestionGeneratorService:
                     batch_pid = getattr(meta, "provider_id", None) or getattr(meta, "provider", None)
                     batch_mid = getattr(meta, "model_id", None) or getattr(meta, "model", None)
                     batch_prov = "mock" if batch_pid == "mock" else "ai_live"
+                    if eff_t_mode != "syllabus_only":
+                        q_blobs = [f"{q.question_text} {q.reference_answer or ''} {q.explanation or ''}" for q in generated_items]
+                        b_cits, b_warns = validate_and_snapshot_citations(q_blobs, valid_cit_map)
+                        merged_cits = parse_json_list(getattr(test, "citations_json", None))
+                        seen_cids = {c.get("citation_id") for c in merged_cits if isinstance(c, dict)}
+                        for c in b_cits:
+                            if c["citation_id"] not in seen_cids:
+                                seen_cids.add(c["citation_id"])
+                                merged_cits.append(c)
+                        test.citations_json = json.dumps(merged_cits) if merged_cits else None
+                        merged_warns = list(dict.fromkeys([*parse_json_list(getattr(test, "grounding_warnings_json", None)), *grounding_warnings, *b_warns]))
+                        test.grounding_warnings_json = json.dumps(merged_warns) if merged_warns else None
                 except AIError as ai_err:
                     if not isinstance(ai_err, InvalidStructuredOutputError):
                         raise

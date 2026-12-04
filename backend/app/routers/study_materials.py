@@ -18,6 +18,7 @@ from app.schemas.study_material import (
 )
 from app.services.auth_service import get_current_student
 from app.services.storage import get_storage
+from app.services.study_material_extractor import extract_pdf_page_images
 from app.services.study_material_service import StudyMaterialService
 
 router = APIRouter(tags=["Study Materials"])
@@ -168,6 +169,56 @@ def download_study_material_file(
         media_type=mat.mime_type,
         headers={"Content-Disposition": f'{disposition}; filename="{mat.original_filename}"'},
     )
+
+
+@router.get("/study-materials/{material_id}/pages/{page_number}/visuals")
+def list_study_material_page_visuals(
+    material_id: int,
+    page_number: int,
+    session: Session = Depends(get_session),
+    student: Student = Depends(get_current_student),
+):
+    mat = StudyMaterialService.get_material(session, material_id, student.id)
+    if mat.file_ext != ".pdf":
+        return {"material_id": mat.id, "page_number": page_number, "images": []}
+    raw = get_storage().get_file(mat.storage_path)
+    if raw is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original file not found on disk.")
+    imgs = extract_pdf_page_images(raw, page_number)
+    return {
+        "material_id": mat.id,
+        "page_number": page_number,
+        "images": [
+            {
+                "index": im["index"],
+                "name": im["name"],
+                "mime_type": im["mime_type"],
+                "url": f"/study-materials/{mat.id}/pages/{page_number}/visuals/{im['index']}",
+            }
+            for im in imgs
+        ],
+    }
+
+
+@router.get("/study-materials/{material_id}/pages/{page_number}/visuals/{image_index}")
+def get_study_material_page_visual(
+    material_id: int,
+    page_number: int,
+    image_index: int,
+    session: Session = Depends(get_session),
+    student: Student = Depends(get_current_student),
+):
+    mat = StudyMaterialService.get_material(session, material_id, student.id)
+    if mat.file_ext != ".pdf":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Visual extraction is only supported for PDF pages.")
+    raw = get_storage().get_file(mat.storage_path)
+    if raw is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original file not found on disk.")
+    imgs = extract_pdf_page_images(raw, page_number)
+    match = next((im for im in imgs if im["index"] == image_index), None)
+    if not match:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Visual not found on this page.")
+    return Response(content=match["data"], media_type=match["mime_type"])
 
 
 @router.patch("/study-materials/{material_id}", response_model=StudyMaterialRead)

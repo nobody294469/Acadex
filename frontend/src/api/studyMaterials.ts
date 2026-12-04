@@ -3,6 +3,25 @@ import { useAuthStore } from "@/stores/authStore"
 
 const BASE_URL = import.meta.env.VITE_API_URL || "/api"
 
+export type GroundingMode = "syllabus_only" | "selected_sources" | "syllabus_plus_selected_sources"
+
+export interface SourceCitation {
+  citation_id: string
+  material_id: number
+  material_title: string
+  original_filename?: string
+  locator_type: string
+  locator_number?: number | null
+  locator_label: string
+  passage_index: number
+  heading?: string | null
+  snippet?: string
+  has_non_text_content?: boolean
+  non_text_note?: string | null
+  related_visual_locators?: { locator_label: string; locator_number: number; non_text_note?: string }[]
+  source_available?: boolean
+}
+
 export type StudyMaterialResourceType =
   | "lecture_slides"
   | "lecture_notes"

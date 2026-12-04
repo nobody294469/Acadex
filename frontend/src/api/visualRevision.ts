@@ -1,4 +1,5 @@
 import { apiRequest } from "./client"
+import type { GroundingMode, SourceCitation } from "./studyMaterials"
 import { useAuthStore } from "@/stores/authStore"
 
 export type VisualFormat =
@@ -170,6 +171,10 @@ export interface VisualRevisionSummary {
   provenance: string
   provider?: string | null
   model?: string | null
+  grounding_mode?: GroundingMode
+  selected_material_ids?: number[]
+  citations?: SourceCitation[]
+  grounding_warnings?: string[]
   study_purpose?: string | null
   custom_instruction?: string | null
   recommendation_reason?: string | null
@@ -205,6 +210,8 @@ export interface VisualRevisionGenerateInput {
   study_purpose?: StudyPurposeOption | null
   custom_instruction?: string | null
   include_context?: string[]
+  grounding_mode?: GroundingMode
+  selected_material_ids?: number[] | null
 }
 
 export interface VisualFormatRecommendInput {

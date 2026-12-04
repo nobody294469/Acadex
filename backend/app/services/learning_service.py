@@ -93,18 +93,51 @@ class LearningService:
         topic, unit, subject = cls.verify_topic_access(session, topic_id, student.id)
         learn_session = cls.get_or_create_session(session, topic_id, student.id, mode=request.mode)
 
-        # Check if an explanation already exists for this mode and can be retrieved directly
+        req_mode = getattr(request, "grounding_mode", "syllabus_only") or "syllabus_only"
+        req_mids = getattr(request, "selected_material_ids", None)
+        existing_mids = json.loads(learn_session.selected_material_ids_json) if getattr(learn_session, "selected_material_ids_json", None) else []
+
+        # Check if an explanation already exists for this mode and grounding configuration
         should_generate = False
         if not learn_session.explanation:
             should_generate = True
         elif request.differently:
             should_generate = True
         elif request.mode == "custom" and request.custom_instruction:
-            # Custom instructions explicitly request custom tailoring
+            should_generate = True
+        elif req_mode != getattr(learn_session, "grounding_mode", "syllabus_only"):
+            should_generate = True
+        elif req_mids is not None and sorted(req_mids) != sorted(existing_mids):
             should_generate = True
 
         if not should_generate:
-            return cls._build_session_detail_response(learn_session, topic, unit, subject)
+            return cls._build_session_detail_response(learn_session, topic, unit, subject, session=session)
+
+        from app.services.grounding_service import (
+            build_grounding_prompt_block,
+            normalize_grounding_mode,
+            retrieve_grounding_package,
+            validate_and_snapshot_citations,
+        )
+        eff_mode = normalize_grounding_mode(req_mode, req_mids)
+        pkg = retrieve_grounding_package(
+            session=session,
+            subject_id=subject.id,
+            student_id=student.id,
+            query=f"{unit.title} {topic.title}",
+            grounding_mode=eff_mode,
+            selected_material_ids=req_mids,
+            unit_id=unit.id,
+            topic_id=topic.id,
+            limit=5,
+            max_context_tokens=2800,
+        )
+        if eff_mode == "selected_sources" and not pkg.get("sufficient_evidence", False):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=pkg.get("insufficiency_reason") or "Insufficient source evidence in selected study materials for this topic.",
+            )
+        grounding_block, valid_cit_map, grounding_warnings = build_grounding_prompt_block(pkg)
 
         # Retrieve previous explanation overview if asking to explain differently
         prev_overview = ""
@@ -126,6 +159,8 @@ class LearningService:
             previous_overview=prev_overview,
             custom_instruction=request.custom_instruction
         )
+        if grounding_block:
+            prompt = f"{prompt}\n{grounding_block}"
 
         if request.differently:
             task = EducationalTaskCategory.ALTERNATIVE_EXPLANATION
@@ -148,12 +183,24 @@ class LearningService:
         )
 
         # Update and persist session
+        text_blobs = [
+            explanation_response.overview,
+            *[s.content for s in explanation_response.sections],
+            *[e.description for e in explanation_response.examples],
+        ]
+        cit_snaps, cit_warns = validate_and_snapshot_citations(text_blobs, valid_cit_map)
+        all_warns = list(dict.fromkeys([*grounding_warnings, *cit_warns]))
+
         learn_session.mode = request.mode
         learn_session.explanation = explanation_response.model_dump_json()
         prov = "mock" if getattr(meta, "provider", "") == "mock" else "ai_live"
         learn_session.provenance = prov
         learn_session.provider = getattr(meta, "provider", None)
         learn_session.model = getattr(meta, "model", None)
+        learn_session.grounding_mode = eff_mode
+        learn_session.selected_material_ids_json = json.dumps(req_mids) if req_mids is not None else None
+        learn_session.citations_json = json.dumps(cit_snaps) if cit_snaps else None
+        learn_session.grounding_warnings_json = json.dumps(all_warns) if all_warns else None
         learn_session.updated_at = datetime.now(timezone.utc)
         session.add(learn_session)
         session.commit()
@@ -171,7 +218,7 @@ class LearningService:
             mode=learn_session.mode,
         )
 
-        return cls._build_session_detail_response(learn_session, topic, unit, subject)
+        return cls._build_session_detail_response(learn_session, topic, unit, subject, session=session)
 
     @classmethod
     async def ask_follow_up(
@@ -385,7 +432,8 @@ class LearningService:
         learn_session: LearningSession,
         topic: Topic,
         unit: Unit,
-        subject: Subject
+        subject: Subject,
+        session: Optional[Session] = None,
     ) -> LearningSessionDetailRead:
         explanation_parsed = None
         if learn_session.explanation:
@@ -402,6 +450,12 @@ class LearningService:
             cls._format_check_read(c) for c in (learn_session.checks or [])
         ]
 
+        from app.services.grounding_service import enrich_citations_with_live_status, parse_json_list
+        cits = (
+            enrich_citations_with_live_status(session, getattr(learn_session, "citations_json", None))
+            if session is not None
+            else parse_json_list(getattr(learn_session, "citations_json", None))
+        )
         return LearningSessionDetailRead(
             session_id=learn_session.id,
             topic_id=topic.id,
@@ -415,6 +469,10 @@ class LearningService:
             provenance=getattr(learn_session, "provenance", "unknown"),
             provider=getattr(learn_session, "provider", None),
             model=getattr(learn_session, "model", None),
+            grounding_mode=getattr(learn_session, "grounding_mode", "syllabus_only"),
+            selected_material_ids=parse_json_list(getattr(learn_session, "selected_material_ids_json", None)),
+            citations=cits,
+            grounding_warnings=parse_json_list(getattr(learn_session, "grounding_warnings_json", None)),
             created_at=learn_session.created_at,
             updated_at=learn_session.updated_at
         )

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, List, Literal
+from typing import Any, Dict, Optional, List, Literal
 from pydantic import BaseModel, Field, ConfigDict
 
 NoteType = Literal[
@@ -58,6 +58,8 @@ class NoteGenerateRequest(BaseModel):
     topic_id: Optional[int] = None
     custom_instruction: Optional[str] = None
     force_regenerate: bool = False
+    grounding_mode: Literal["syllabus_only", "selected_sources", "syllabus_plus_selected_sources"] = "syllabus_only"
+    selected_material_ids: Optional[List[int]] = None
 
 
 class NoteUpdateRequest(BaseModel):
@@ -81,6 +83,10 @@ class NoteRead(BaseModel):
     provenance: Optional[str] = "unknown"
     provider: Optional[str] = None
     model: Optional[str] = None
+    grounding_mode: str = "syllabus_only"
+    selected_material_ids: List[int] = Field(default_factory=list)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    grounding_warnings: List[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
     unit_title: Optional[str] = None
@@ -102,6 +108,10 @@ class NoteListItem(BaseModel):
     provenance: Optional[str] = "unknown"
     provider: Optional[str] = None
     model: Optional[str] = None
+    grounding_mode: str = "syllabus_only"
+    selected_material_ids: List[int] = Field(default_factory=list)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    grounding_warnings: List[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
     unit_title: Optional[str] = None

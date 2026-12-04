@@ -2,6 +2,8 @@ import React, { useState, useMemo } from "react"
 import { useMutation } from "@tanstack/react-query"
 import type { SubjectDetail, Unit } from "@/types"
 import { testsApi } from "@/api/tests"
+import type { GroundingMode } from "@/api/studyMaterials"
+import { SourceGroundingSelector } from "@/features/study-materials/SourceGroundingSelector"
 import type {
  TestScope,
  TestDifficulty,
@@ -80,6 +82,8 @@ export const ConfigureTestForm: React.FC<ConfigureTestFormProps> = ({
  // Question Emphasis & Special Instructions (Optional)
  const [questionEmphasis, setQuestionEmphasis] = useState<QuestionEmphasis>("balanced")
  const [customInstruction, setCustomInstruction] = useState<string>("")
+ const [groundingMode, setGroundingMode] = useState<GroundingMode>("syllabus_only")
+ const [selectedMaterialIds, setSelectedMaterialIds] = useState<number[]>([])
 
  // Distribution Preview State
  const [previewPlan, setPreviewPlan] = useState<TestDistributionPlan | null>(null)
@@ -147,6 +151,8 @@ export const ConfigureTestForm: React.FC<ConfigureTestFormProps> = ({
  time_limit_mins: Number(timeLimitMins) || 0,
  question_emphasis: questionEmphasis,
  custom_instruction: customInstruction.trim() || null,
+ grounding_mode: groundingMode,
+ selected_material_ids: groundingMode === "syllabus_only" ? null : selectedMaterialIds,
  }
  }
 
@@ -505,6 +511,14 @@ export const ConfigureTestForm: React.FC<ConfigureTestFormProps> = ({
  </div>
 
  {/* Advanced Settings Toggle */}
+ <SourceGroundingSelector
+   subjectId={subject.id}
+   unitId={scope === "select_units" && selectedUnitIds.length === 1 ? selectedUnitIds[0] : null}
+   groundingMode={groundingMode}
+   onGroundingModeChange={setGroundingMode}
+   selectedMaterialIds={selectedMaterialIds}
+   onSelectedMaterialIdsChange={setSelectedMaterialIds}
+ />
  <div className="flex items-center justify-between pt-1">
  <button
  type="button"

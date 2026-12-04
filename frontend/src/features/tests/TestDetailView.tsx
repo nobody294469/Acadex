@@ -1,5 +1,6 @@
 import React from "react"
 import type { TestRead } from "@/api/tests"
+import { SourceCitationsBar } from "@/features/study-materials/SourceCitationsBar"
 import {
  ArrowLeft,
  Clock,
@@ -148,6 +149,12 @@ export const TestDetailView: React.FC<TestDetailViewProps> = ({
  )}
 
  {/* Summary KPI Cards */}
+ <SourceCitationsBar
+   subjectId={test.subject_id}
+   groundingMode={test.grounding_mode}
+   citations={test.citations}
+   groundingWarnings={test.grounding_warnings}
+ />
  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
  <div className="bg-[var(--bg-surface)] rounded-xl p-4 border border-[var(--border-hairline)] space-y-1">
  <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-medium">

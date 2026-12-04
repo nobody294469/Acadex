@@ -27,6 +27,8 @@ class StudyGuideCreateRequest(BaseModel):
     custom_instruction: Optional[str] = Field(default=None, max_length=1000)
     reuse_strategy: Literal["reuse_compatible", "generate_missing", "regenerate_all"] = "reuse_compatible"
     title: Optional[str] = Field(default=None, max_length=255)
+    grounding_mode: Literal["syllabus_only", "selected_sources", "syllabus_plus_selected_sources"] = "syllabus_only"
+    selected_material_ids: Optional[List[int]] = None
     # Deterministic offline test controls (only honored in mock mode)
     simulate_quota_after_sections: Optional[int] = Field(default=None, ge=0, le=50)
     simulate_fail_section_order: Optional[int] = Field(default=None, ge=1, le=50)
@@ -109,6 +111,10 @@ class StudyGuideSectionRead(BaseModel):
     provenance: str
     provider: Optional[str] = None
     model: Optional[str] = None
+    grounding_mode: str = "syllabus_only"
+    selected_material_ids: List[int] = Field(default_factory=list)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    grounding_warnings: List[str] = Field(default_factory=list)
     error_message: Optional[str] = None
     created_at: datetime
     updated_at: datetime
@@ -152,6 +158,10 @@ class StudyGuideSummaryRead(BaseModel):
     provenance: str
     provider: Optional[str] = None
     model: Optional[str] = None
+    grounding_mode: str = "syllabus_only"
+    selected_material_ids: List[int] = Field(default_factory=list)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    grounding_warnings: List[str] = Field(default_factory=list)
     unit_ids: List[int] = Field(default_factory=list)
     topic_ids: List[int] = Field(default_factory=list)
     created_at: datetime
@@ -197,4 +207,8 @@ class StudyGuideMessageRead(BaseModel):
     provenance: str
     provider: Optional[str] = None
     model: Optional[str] = None
+    grounding_mode: str = "syllabus_only"
+    selected_material_ids: List[int] = Field(default_factory=list)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    grounding_warnings: List[str] = Field(default_factory=list)
     created_at: datetime

@@ -274,6 +274,7 @@ def _to_guide_detail_read(session: Session, guide: StudyGuide) -> StudyGuideDeta
         .where(GenerationJob.guide_id == guide.id)
         .order_by(GenerationJob.created_at.desc())
     ).first()
+    from app.services.grounding_service import enrich_citations_with_live_status, parse_json_list
     unit_ids, topic_ids = _extract_scope_ids(guide.scope_snapshot_json)
     return StudyGuideDetailRead(
         id=guide.id,
@@ -292,6 +293,10 @@ def _to_guide_detail_read(session: Session, guide: StudyGuide) -> StudyGuideDeta
         provenance=guide.provenance,
         provider=guide.provider,
         model=guide.model,
+        grounding_mode=getattr(guide, "grounding_mode", "syllabus_only"),
+        selected_material_ids=parse_json_list(getattr(guide, "selected_material_ids_json", None)),
+        citations=enrich_citations_with_live_status(session, getattr(guide, "citations_json", None)),
+        grounding_warnings=parse_json_list(getattr(guide, "grounding_warnings_json", None)),
         unit_ids=unit_ids,
         topic_ids=topic_ids,
         created_at=guide.created_at,
@@ -374,6 +379,8 @@ class StudyGuideService:
             total_sections=len(preview.planned_sections),
             completed_sections=0,
             provenance="pending",
+            grounding_mode=getattr(request, "grounding_mode", "syllabus_only") or "syllabus_only",
+            selected_material_ids_json=json.dumps(request.selected_material_ids) if getattr(request, "selected_material_ids", None) is not None else None,
         )
         session.add(guide)
         session.flush()
@@ -547,6 +554,48 @@ class StudyGuideService:
                 custom_instruction=guide.custom_instruction,
             )
 
+            from app.services.grounding_service import (
+                build_grounding_prompt_block,
+                normalize_grounding_mode,
+                parse_json_list,
+                retrieve_grounding_package,
+                validate_and_snapshot_citations,
+            )
+            g_mode = getattr(guide, "grounding_mode", "syllabus_only") or "syllabus_only"
+            raw_mids = getattr(guide, "selected_material_ids_json", None)
+            g_mids = parse_json_list(raw_mids) if raw_mids is not None else None
+            eff_g_mode = normalize_grounding_mode(g_mode, g_mids)
+            pkg = retrieve_grounding_package(
+                session=session,
+                subject_id=guide.subject_id,
+                student_id=student.id,
+                query=f"{sec.unit_title} {' '.join(topic_titles)}",
+                grounding_mode=eff_g_mode,
+                selected_material_ids=g_mids,
+                unit_id=sec.unit_id,
+                topic_id=topic_ids[0] if len(topic_ids) == 1 else None,
+                limit=6,
+                max_context_tokens=2800,
+            )
+            if eff_g_mode == "selected_sources" and not pkg.get("sufficient_evidence", False):
+                sec.status = "failed"
+                sec.error_message = pkg.get("insufficiency_reason") or "Insufficient source evidence in selected study materials."
+                sec.updated_at = datetime.now(timezone.utc)
+                job.status = "partially_completed" if guide.completed_sections > 0 else "failed"
+                job.error_message = sec.error_message
+                guide.status = job.status
+                existing_warns = parse_json_list(getattr(guide, "grounding_warnings_json", None))
+                existing_warns.append(sec.error_message)
+                guide.grounding_warnings_json = json.dumps(list(dict.fromkeys(existing_warns)))
+                session.add(sec)
+                session.add(job)
+                session.add(guide)
+                session.commit()
+                return
+            grounding_block, valid_cit_map, grounding_warnings = build_grounding_prompt_block(pkg)
+            if grounding_block:
+                prompt = f"{prompt}\n{grounding_block}"
+
             ctx = AIOperationContext(
                 operation_id=str(uuid.uuid4()),
                 student_id=student.id,
@@ -581,6 +630,24 @@ class StudyGuideService:
                 sec.model = meta.model_id
                 sec.error_message = None
                 sec.updated_at = datetime.now(timezone.utc)
+
+                if eff_g_mode != "syllabus_only":
+                    sec_blobs = [validated.overview or ""] + [
+                        f"{tb.explanation} {' '.join(tb.examples)} {' '.join(tb.definitions)}"
+                        for tb in validated.topic_blocks
+                    ]
+                    sec_cits, sec_cit_warns = validate_and_snapshot_citations(sec_blobs, valid_cit_map)
+                    merged_cits = parse_json_list(getattr(guide, "citations_json", None))
+                    seen_cids = {c.get("citation_id") for c in merged_cits if isinstance(c, dict)}
+                    for c in sec_cits:
+                        if c["citation_id"] not in seen_cids:
+                            seen_cids.add(c["citation_id"])
+                            merged_cits.append(c)
+                    guide.citations_json = json.dumps(merged_cits) if merged_cits else None
+                    merged_warns = parse_json_list(getattr(guide, "grounding_warnings_json", None))
+                    merged_warns.extend([*grounding_warnings, *sec_cit_warns])
+                    merged_warns = list(dict.fromkeys(w for w in merged_warns if w))
+                    guide.grounding_warnings_json = json.dumps(merged_warns) if merged_warns else None
 
                 tokens_delta = (meta.usage.total_tokens if meta.usage and meta.usage.total_tokens else 500)
                 job.calls_used += 1

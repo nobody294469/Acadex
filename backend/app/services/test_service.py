@@ -522,6 +522,8 @@ class TestService:
             total_marks=plan.total_marks,
             question_emphasis=req.question_emphasis.value,
             custom_instruction=cleaned_instr,
+            grounding_mode=getattr(req, "grounding_mode", "syllabus_only") or "syllabus_only",
+            selected_material_ids_json=json.dumps(req.selected_material_ids) if getattr(req, "selected_material_ids", None) is not None else None,
             configuration_json=persisted_req.model_dump_json(),
             distribution_plan_json=plan.model_dump_json(),
         )
@@ -731,6 +733,7 @@ class TestService:
         instr_val = getattr(test_record, "custom_instruction", None)
         if instr_val is None:
             instr_val = cfg.custom_instruction
+        from app.services.grounding_service import parse_json_list
         return TestRead(
             id=test_record.id,
             student_id=test_record.student_id,
@@ -743,6 +746,10 @@ class TestService:
             time_limit_mins=test_record.time_limit_mins,
             total_questions=test_record.total_questions,
             total_marks=test_record.total_marks,
+            grounding_mode=getattr(test_record, "grounding_mode", "syllabus_only"),
+            selected_material_ids=parse_json_list(getattr(test_record, "selected_material_ids_json", None)),
+            citations=parse_json_list(getattr(test_record, "citations_json", None)),
+            grounding_warnings=parse_json_list(getattr(test_record, "grounding_warnings_json", None)),
             question_emphasis=emphasis_val,
             custom_instruction=instr_val,
             customization_warnings=warnings or [],

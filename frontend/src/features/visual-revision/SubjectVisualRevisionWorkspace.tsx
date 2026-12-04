@@ -23,6 +23,9 @@ import {
 import { VisualSheetRenderer } from "./VisualSheetRenderer"
 import { ProvenanceBadge } from "@/components/ProvenanceBadge"
 import { WorkflowPreflightBanner } from "@/components/WorkflowPreflightBanner"
+import type { GroundingMode } from "@/api/studyMaterials"
+import { SourceGroundingSelector } from "@/features/study-materials/SourceGroundingSelector"
+import { SourceCitationsBar } from "@/features/study-materials/SourceCitationsBar"
 import { useWorkflowPreflight } from "@/hooks/useWorkflowPreflight"
 import {
  Sparkles,
@@ -106,6 +109,8 @@ export const SubjectVisualRevisionWorkspace: React.FC<Props> = ({
  const [pageSize, setPageSize] = useState<PageSize>("a4_portrait")
  const [studyPurpose, setStudyPurpose] = useState<StudyPurposeOption | "">("")
  const [customInstruction, setCustomInstruction] = useState("")
+ const [groundingMode, setGroundingMode] = useState<GroundingMode>("syllabus_only")
+ const [selectedMaterialIds, setSelectedMaterialIds] = useState<number[]>([])
  const [showAdvanced, setShowAdvanced] = useState(false)
  const [mobileShowSidebar, setMobileShowSidebar] = useState(true)
 
@@ -185,6 +190,8 @@ export const SubjectVisualRevisionWorkspace: React.FC<Props> = ({
  page_size: pageSize,
  study_purpose: studyPurpose ? (studyPurpose as StudyPurposeOption) : undefined,
  custom_instruction: customInstruction.trim() || undefined,
+ grounding_mode: groundingMode,
+ selected_material_ids: groundingMode === "syllabus_only" ? undefined : selectedMaterialIds,
  }),
  onSuccess: (created) => {
  queryClient.invalidateQueries({ queryKey: ["visual-revisions", subject.id] })
@@ -493,6 +500,15 @@ export const SubjectVisualRevisionWorkspace: React.FC<Props> = ({
  </div>
  )}
 
+ <SourceGroundingSelector
+   subjectId={subject.id}
+   unitId={scopeType === "unit" ? selectedUnitId : null}
+   groundingMode={groundingMode}
+   onGroundingModeChange={setGroundingMode}
+   selectedMaterialIds={selectedMaterialIds}
+   onSelectedMaterialIdsChange={setSelectedMaterialIds}
+ />
+
  <button
  type="button"
  onClick={() => generateMutation.mutate()}
@@ -746,6 +762,13 @@ export const SubjectVisualRevisionWorkspace: React.FC<Props> = ({
  {exportStatus}
  </div>
  )}
+
+ <SourceCitationsBar
+   subjectId={subject.id}
+   groundingMode={activeRevision?.grounding_mode}
+   citations={activeRevision?.citations}
+   groundingWarnings={activeRevision?.grounding_warnings}
+ />
 
  <VisualSheetRenderer
  content={displayedContent}

@@ -1,4 +1,5 @@
 import { apiRequest } from "./client"
+import type { GroundingMode, SourceCitation } from "./studyMaterials"
 
 export type TestScope = "entire_syllabus" | "select_units" | "select_topics"
 export type TestDifficulty = "easy" | "medium" | "hard"
@@ -27,6 +28,8 @@ export interface TestConfigureRequest {
   time_limit_mins: number
   question_emphasis?: QuestionEmphasis
   custom_instruction?: string | null
+  grounding_mode?: GroundingMode
+  selected_material_ids?: number[] | null
 }
 
 export interface TypeUnitAllocation {
@@ -95,6 +98,10 @@ export interface TestRead {
   time_limit_mins: number
   total_questions: number
   total_marks: number
+  grounding_mode?: GroundingMode
+  selected_material_ids?: number[]
+  citations?: SourceCitation[]
+  grounding_warnings?: string[]
   question_emphasis?: QuestionEmphasis
   custom_instruction?: string | null
   customization_warnings?: string[]

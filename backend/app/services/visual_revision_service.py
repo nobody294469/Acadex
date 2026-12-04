@@ -328,11 +328,17 @@ class VisualRevisionService:
         return "\n".join(parts) if parts else f"Subject: {subject.name}"
 
     @staticmethod
-    def _to_summary(vr: VisualRevision) -> VisualRevisionSummary:
+    def _to_summary(vr: VisualRevision, session: Optional[Session] = None) -> VisualRevisionSummary:
+        from app.services.grounding_service import enrich_citations_with_live_status, parse_json_list
         try:
             t_ids = json.loads(vr.selected_topic_ids_json)
         except Exception:
             t_ids = []
+        cits = (
+            enrich_citations_with_live_status(session, getattr(vr, "citations_json", None))
+            if session is not None
+            else parse_json_list(getattr(vr, "citations_json", None))
+        )
         return VisualRevisionSummary(
             id=vr.id,
             subject_id=vr.subject_id,
@@ -350,6 +356,10 @@ class VisualRevisionService:
             provenance=vr.provenance,
             provider=vr.provider,
             model=vr.model,
+            grounding_mode=getattr(vr, "grounding_mode", "syllabus_only"),
+            selected_material_ids=parse_json_list(getattr(vr, "selected_material_ids_json", None)),
+            citations=cits,
+            grounding_warnings=parse_json_list(getattr(vr, "grounding_warnings_json", None)),
             study_purpose=vr.study_purpose,
             custom_instruction=vr.custom_instruction,
             recommendation_reason=vr.recommendation_reason,
@@ -402,10 +412,39 @@ class VisualRevisionService:
         recommendation_reason: Optional[str],
         pack_id: Optional[str],
         include_context: List[str],
+        grounding_mode: str = "syllabus_only",
+        selected_material_ids: Optional[List[int]] = None,
         max_tokens: Optional[int] = None,
         max_total_tokens: Optional[int] = None,
         max_retries: Optional[int] = None,
     ) -> VisualRevision:
+        from app.services.grounding_service import (
+            build_grounding_prompt_block,
+            normalize_grounding_mode,
+            retrieve_grounding_package,
+            validate_and_snapshot_citations,
+        )
+        eff_g_mode = normalize_grounding_mode(grounding_mode, selected_material_ids)
+        topic_titles = [t.title for t in selected_topics]
+        pkg = retrieve_grounding_package(
+            session=session,
+            subject_id=subject.id,
+            student_id=student_id,
+            query=f"{selected_unit.title if selected_unit else ''} {' '.join(topic_titles)}".strip(),
+            grounding_mode=eff_g_mode,
+            selected_material_ids=selected_material_ids,
+            unit_id=selected_unit.id if selected_unit else None,
+            topic_id=selected_topics[0].id if len(selected_topics) == 1 else None,
+            limit=6,
+            max_context_tokens=2800,
+        )
+        if eff_g_mode == "selected_sources" and not pkg.get("sufficient_evidence", False):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=pkg.get("insufficiency_reason") or "Insufficient source evidence in selected study materials for visual revision.",
+            )
+        grounding_block, valid_cit_map, grounding_warnings = build_grounding_prompt_block(pkg)
+
         context_bundle = cls._build_context_bundle(
             session=session,
             student_id=student_id,
@@ -413,7 +452,6 @@ class VisualRevisionService:
             topics=selected_topics,
             include_context=include_context,
         )
-        topic_titles = [t.title for t in selected_topics]
         sys_prompt = build_visual_revision_system_prompt(visual_format, detail_level)
         user_prompt = build_visual_revision_user_prompt(
             subject_name=subject.name,
@@ -425,6 +463,8 @@ class VisualRevisionService:
             study_purpose=study_purpose,
             custom_instruction=cleaned_instruction,
         )
+        if grounding_block:
+            user_prompt = f"{user_prompt}\n{grounding_block}"
 
         llm = get_llm_client()
         effective_max_tokens = (
@@ -463,6 +503,8 @@ class VisualRevisionService:
         now = datetime.now(timezone.utc)
         prov = "mock" if getattr(meta, "provider", "") == "mock" else "ai_live"
         serialized = content.model_dump_json()
+        cit_snaps, cit_warns = validate_and_snapshot_citations([serialized], valid_cit_map)
+        all_g_warns = list(dict.fromkeys([*grounding_warnings, *cit_warns]))
 
         vr = VisualRevision(
             student_id=student_id,
@@ -484,6 +526,10 @@ class VisualRevisionService:
             provenance=prov,
             provider=getattr(meta, "provider", None),
             model=getattr(meta, "model", None),
+            grounding_mode=eff_g_mode,
+            selected_material_ids_json=json.dumps(selected_material_ids) if selected_material_ids is not None else None,
+            citations_json=json.dumps(cit_snaps) if cit_snaps else None,
+            grounding_warnings_json=json.dumps(all_g_warns) if all_g_warns else None,
             study_purpose=study_purpose,
             custom_instruction=cleaned_instruction,
             recommendation_reason=recommendation_reason,
@@ -578,6 +624,8 @@ class VisualRevisionService:
                         recommendation_reason=unit_reason,
                         pack_id=pack_id,
                         include_context=req.include_context,
+                        grounding_mode=req.grounding_mode,
+                        selected_material_ids=req.selected_material_ids,
                         max_tokens=max_tokens,
                         max_total_tokens=max_total_tokens,
                         max_retries=max_retries,
@@ -614,6 +662,8 @@ class VisualRevisionService:
             recommendation_reason=rec_reason,
             pack_id=None,
             include_context=req.include_context,
+            grounding_mode=req.grounding_mode,
+            selected_material_ids=req.selected_material_ids,
             max_tokens=max_tokens,
             max_total_tokens=max_total_tokens,
             max_retries=max_retries,

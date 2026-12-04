@@ -44,7 +44,8 @@ _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 
 
 def _tokenize_query(query_text: str) -> List[str]:
-    raw_tokens = _TOKEN_RE.findall((query_text or "").lower())
+    normalized = (query_text or "").replace("\u2019", "'").replace("\u2018", "'").lower()
+    raw_tokens = _TOKEN_RE.findall(normalized)
     tokens: List[str] = []
     seen: Set[str] = set()
     for tok in raw_tokens:
@@ -55,12 +56,93 @@ def _tokenize_query(query_text: str) -> List[str]:
         if tok not in seen:
             seen.add(tok)
             tokens.append(tok)
+        # Expand possessive/plural algorithm names (e.g. prims -> prim, kruskals -> kruskal)
+        if tok.endswith("s") and len(tok) >= 5 and tok[:-1] not in seen:
+            stem = tok[:-1]
+            seen.add(stem)
+            tokens.append(stem)
     if not tokens:
         for tok in raw_tokens:
             if tok and tok not in seen:
                 seen.add(tok)
                 tokens.append(tok)
     return tokens
+
+
+def _score_passage_relevance(
+    base_score: float,
+    p: StudyMaterialPassage,
+    mat: StudyMaterial,
+    query_lower: str,
+    tokens: List[str],
+    boost_terms: Set[str],
+    unit_id: Optional[int],
+    topic_id: Optional[int],
+    has_lecture_sources: bool,
+) -> float:
+    heading_lower = (p.heading or "").lower().replace("\u2019", "'")
+    content_lower = (p.content or "").lower().replace("\u2019", "'")
+    notes_lower = (p.speaker_notes or "").lower().replace("\u2019", "'")
+    combined_lower = f"{heading_lower} {content_lower} {notes_lower}"
+
+    matched_cnt = sum(1 for tok in tokens if tok in combined_lower)
+    coverage_boost = 1.0 + (matched_cnt / max(1, len(tokens))) * 1.5
+    unit_boost = 1.25 if (unit_id is not None and p.unit_id == unit_id) else 1.0
+    topic_boost = 1.30 if (topic_id is not None and p.topic_id == topic_id) else 1.0
+
+    heading_match = bool(heading_lower and any(tok in heading_lower for tok in tokens))
+    heading_boost = 1.35 if heading_match else 1.0
+    phrase_clean = " ".join(_TOKEN_RE.findall(query_lower))
+    phrase_boost = 1.45 if (len(phrase_clean) >= 4 and phrase_clean in combined_lower) else 1.0
+    syllabus_boost = 1.10 if (boost_terms and any(bt in combined_lower for bt in boost_terms)) else 1.0
+
+    # Informativeness factor: prevent short 60-80 char stubs or bullet summaries from outranking real explanations
+    effective_len = len((p.content or "").strip())
+    if effective_len < 90:
+        info_factor = 0.35
+    elif effective_len < 200:
+        info_factor = 0.75
+    elif effective_len >= 350:
+        info_factor = 1.35
+    else:
+        info_factor = 1.20
+
+    # Penalize isolated multi-topic summary/index pages when heading does not match the query
+    list_pen = 1.0
+    if not heading_match and ("applications:" in content_lower or content_lower.count("\n") >= 3 and effective_len < 180):
+        list_pen = 0.55
+
+    # Distinguish Fractional Knapsack vs 0/1 Knapsack
+    knapsack_factor = 1.0
+    if "knapsack" in query_lower:
+        if "fractional" in query_lower and ("0/1" in combined_lower or "dynamic programming" in combined_lower) and "fractional" not in combined_lower:
+            knapsack_factor = 0.45
+        elif ("0/1" in query_lower or "zero" in query_lower) and "fractional" in combined_lower and "0/1" not in combined_lower:
+            knapsack_factor = 0.45
+
+    # Prefer lecture slides/notes/textbook over question-bank handouts when both exist
+    source_factor = 1.0
+    if has_lecture_sources and (
+        mat.resource_type in ("handout", "lab_manual")
+        or "question bank" in mat.title.lower()
+        or "question_bank" in mat.original_filename.lower()
+    ):
+        source_factor = 0.78
+
+    return round(
+        base_score
+        * coverage_boost
+        * unit_boost
+        * topic_boost
+        * heading_boost
+        * phrase_boost
+        * syllabus_boost
+        * info_factor
+        * list_pen
+        * knapsack_factor
+        * source_factor,
+        4,
+    )
 
 
 def _normalize_for_dedup(text_val: str) -> str:
@@ -492,6 +574,10 @@ class StudyMaterialService:
 
         mat_map: Dict[int, StudyMaterial] = {m.id: m for m in materials if m.id is not None}
         allowed_mids = set(mat_map.keys())
+        has_lecture_sources = any(
+            m.resource_type in ("lecture_slides", "lecture_notes", "textbook_chapter") for m in materials
+        )
+        query_lower = (query or "").replace("\u2019", "'").replace("\u2018", "'").lower()
 
         # Optional unit/topic title terms for syllabus-aware boosting
         boost_terms: Set[str] = set()
@@ -516,7 +602,7 @@ class StudyMaterialService:
                     "FROM study_material_passages_fts "
                     "WHERE subject_id = :sid AND study_material_passages_fts MATCH :q "
                     "ORDER BY rank_score ASC "
-                    "LIMIT 60"
+                    "LIMIT 80"
                 ).bindparams(sid=subject_id, q=fts_query)
             ).all()
 
@@ -530,16 +616,18 @@ class StudyMaterialService:
                         continue
                     if strict_unit_filter and unit_id is not None and p.unit_id != unit_id:
                         continue
-                    # bm25() in SQLite is negative (more negative = better match)
                     base_score = max(0.1, -pid_scores[p.id])
-                    combined_lower = f"{p.heading or ''} {p.content} {p.speaker_notes or ''}".lower()
-                    matched_cnt = sum(1 for tok in tokens if tok in combined_lower)
-                    coverage_boost = 1.0 + (matched_cnt / len(tokens)) * 1.5
-                    unit_boost = 1.25 if (unit_id is not None and p.unit_id == unit_id) else 1.0
-                    topic_boost = 1.30 if (topic_id is not None and p.topic_id == topic_id) else 1.0
-                    heading_boost = 1.20 if (p.heading and any(tok in p.heading.lower() for tok in tokens)) else 1.0
-                    syllabus_boost = 1.10 if (boost_terms and any(bt in combined_lower for bt in boost_terms)) else 1.0
-                    final_score = round(base_score * coverage_boost * unit_boost * topic_boost * heading_boost * syllabus_boost, 4)
+                    final_score = _score_passage_relevance(
+                        base_score=base_score,
+                        p=p,
+                        mat=mat_map[p.material_id],
+                        query_lower=query_lower,
+                        tokens=tokens,
+                        boost_terms=boost_terms,
+                        unit_id=unit_id,
+                        topic_id=topic_id,
+                        has_lecture_sources=has_lecture_sources,
+                    )
                     scored_candidates.append((final_score, p))
 
         if not fts_ok:
@@ -585,6 +673,22 @@ class StudyMaterialService:
             if selected_results and total_tokens + p.estimated_tokens > max_context_tokens:
                 continue
             mat = mat_map[p.material_id]
+            # Check neighboring pages/slides (+1, +2) for visual diagrams sharing the same heading
+            related_visuals: List[Dict[str, Any]] = []
+            if p.locator_number is not None and p.locator_type in ("page", "slide"):
+                neighbors = session.exec(
+                    select(StudyMaterialPassage)
+                    .where(StudyMaterialPassage.material_id == mat.id)
+                    .where(StudyMaterialPassage.locator_number.in_([p.locator_number + 1, p.locator_number + 2]))
+                    .where(StudyMaterialPassage.has_non_text_content == True)  # noqa: E712
+                ).all()
+                for nb in neighbors:
+                    if nb.heading and p.heading and nb.heading.lower() == p.heading.lower():
+                        related_visuals.append({
+                            "locator_label": nb.locator_label,
+                            "locator_number": nb.locator_number,
+                            "non_text_note": nb.non_text_note,
+                        })
             selected_results.append(
                 {
                     "citation_id": f"S{mat.id}-P{p.passage_index}",
@@ -604,6 +708,7 @@ class StudyMaterialService:
                     "speaker_notes": p.speaker_notes,
                     "has_non_text_content": p.has_non_text_content,
                     "non_text_note": p.non_text_note,
+                    "related_visual_locators": related_visuals,
                     "estimated_tokens": p.estimated_tokens,
                     "score": score,
                 }

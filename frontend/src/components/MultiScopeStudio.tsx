@@ -18,6 +18,9 @@ import { apiRequest } from "@/api/client"
 import { ProvenanceBadge } from "@/components/ProvenanceBadge"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { RichAcademicContent } from "@/components/RichAcademicContent"
+import type { GroundingMode } from "@/api/studyMaterials"
+import { SourceGroundingSelector } from "@/features/study-materials/SourceGroundingSelector"
+import { SourceCitationsBar } from "@/features/study-materials/SourceCitationsBar"
 import {
   AlertCircle,
   CheckCircle2,
@@ -131,6 +134,8 @@ export const MultiScopeStudio: React.FC<MultiScopeStudioProps> = ({
   const [customTimeText, setCustomTimeText] = useState("")
   const [customInstruction, setCustomInstruction] = useState("")
   const [reuseStrategy, setReuseStrategy] = useState<ReuseStrategy>("reuse_compatible")
+  const [groundingMode, setGroundingMode] = useState<GroundingMode>("syllabus_only")
+  const [selectedMaterialIds, setSelectedMaterialIds] = useState<number[]>([])
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [previewData, setPreviewData] = useState<GenerationPreviewResponse | null>(null)
   const [showDiagnostics, setShowDiagnostics] = useState(false)
@@ -258,6 +263,8 @@ export const MultiScopeStudio: React.FC<MultiScopeStudioProps> = ({
       study_time_minutes: resolvedTime,
       custom_instruction: customInstruction.trim() || null,
       reuse_strategy: reuseStrategy,
+      grounding_mode: groundingMode,
+      selected_material_ids: groundingMode === "syllabus_only" ? null : selectedMaterialIds,
     }
   }
 
@@ -773,6 +780,16 @@ export const MultiScopeStudio: React.FC<MultiScopeStudioProps> = ({
             </div>
           )}
 
+          {/* Source Grounding Selector */}
+          <SourceGroundingSelector
+            subjectId={subject.id}
+            unitId={scopeType === "unit" ? selectedUnitId : null}
+            groundingMode={groundingMode}
+            onGroundingModeChange={setGroundingMode}
+            selectedMaterialIds={selectedMaterialIds}
+            onSelectedMaterialIdsChange={setSelectedMaterialIds}
+          />
+
           {/* Primary Actions */}
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[var(--border-hairline)]">
             <button
@@ -976,6 +993,13 @@ export const MultiScopeStudio: React.FC<MultiScopeStudioProps> = ({
                     {activeGuide.latest_job.error_message}
                   </div>
                 )}
+
+                <SourceCitationsBar
+                  subjectId={subject.id}
+                  groundingMode={activeGuide.grounding_mode}
+                  citations={activeGuide.citations}
+                  groundingWarnings={activeGuide.grounding_warnings}
+                />
 
                 {/* Search & Collapsible Table of Contents */}
                 <div className="space-y-2.5 pt-2 border-t border-[var(--border-hairline)]">

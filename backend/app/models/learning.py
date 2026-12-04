@@ -18,6 +18,10 @@ class LearningSession(SQLModel, table=True):
     provenance: str = Field(default="unknown", nullable=False)  # ai_live, mock, unknown
     provider: Optional[str] = Field(default=None)
     model: Optional[str] = Field(default=None)
+    grounding_mode: str = Field(default="syllabus_only", nullable=False)
+    selected_material_ids_json: Optional[str] = Field(default=None)
+    citations_json: Optional[str] = Field(default=None)
+    grounding_warnings_json: Optional[str] = Field(default=None)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 

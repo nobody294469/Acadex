@@ -1,4 +1,5 @@
 import { apiRequest } from "./client"
+import type { GroundingMode, SourceCitation } from "./studyMaterials"
 import { useAuthStore } from "@/stores/authStore"
 
 const BASE_URL = import.meta.env.VITE_API_URL || "/api"
@@ -32,6 +33,8 @@ export interface StudyGuideCreateRequest {
   custom_instruction?: string | null
   reuse_strategy: ReuseStrategy
   title?: string | null
+  grounding_mode?: GroundingMode
+  selected_material_ids?: number[] | null
 }
 
 export interface TopicContentBlock {
@@ -148,6 +151,10 @@ export interface StudyGuideSummaryRead {
   provenance: string
   provider?: string | null
   model?: string | null
+  grounding_mode?: GroundingMode
+  selected_material_ids?: number[]
+  citations?: SourceCitation[]
+  grounding_warnings?: string[]
   unit_ids?: number[]
   topic_ids?: number[]
   created_at: string
