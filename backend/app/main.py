@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="Backend API for AI Study & Exam-Prep Platform",
+    description="Acadex — Your personal academic workspace. Backend API for syllabus-based learning, source-grounded studying, examination preparation, visual revision, and personalized academic intelligence.",
     version="1.0.0",
     lifespan=lifespan
 )

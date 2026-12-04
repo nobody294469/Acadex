@@ -26,4 +26,4 @@ foreach ($port in @(8000, 5173)) {
     }
 }
 
-Write-Host "ExamPrepAI local processes stopped cleanly."
+Write-Host "Acadex local processes stopped cleanly."

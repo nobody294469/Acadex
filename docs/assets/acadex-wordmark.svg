@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 72" fill="none">
+  <rect x="0" y="0" width="360" height="72" rx="16" fill="#172C29" />
+  <rect x="10" y="10" width="52" height="52" rx="12" fill="#1F3A36" />
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M36 22L48 50H42.5L40 43.8H32L29.5 50H24L36 22ZM33.7 39.2H38.3L36 32.7L33.7 39.2Z"
+    fill="#A6DFCB"
+  />
+  <path
+    d="M50.5 18L51.6 21L54.5 22.1L51.6 23.2L50.5 26.2L49.4 23.2L46.5 22.1L49.4 21L50.5 18Z"
+    fill="#F2DDAE"
+  />
+  <text
+    x="78"
+    y="36"
+    fill="#F5FBF8"
+    font-family="Figtree, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    font-size="24"
+    font-weight="700"
+    letter-spacing="-0.4"
+  >
+    Acadex
+  </text>
+  <text
+    x="78"
+    y="54"
+    fill="#A6DFCB"
+    font-family="Figtree, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    font-size="12.5"
+    font-weight="500"
+  >
+    Your personal academic workspace.
+  </text>
+</svg>

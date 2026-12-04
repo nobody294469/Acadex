@@ -48,7 +48,7 @@ def resolve_database_url(url: str | None) -> str:
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "AI Study & Exam-Prep Platform"
+    PROJECT_NAME: str = "Acadex"
     ENVIRONMENT: str = "development"  # development, testing, production
     API_V1_STR: str = "/api"
     SECRET_KEY: str = "study-platform-dev-secret-key-local-only-minimum-32-chars"

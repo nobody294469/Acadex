@@ -41,7 +41,7 @@ if (Test-Path $PidFile) {
 foreach ($port in @(8000, 5173)) {
     $inUse = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
     if ($inUse) {
-        throw "Port $port is already in use. Stop the existing process before starting ExamPrepAI."
+        throw "Port $port is already in use. Stop the existing process before starting Acadex."
     }
 }
 
@@ -124,7 +124,7 @@ if (-not $healthy) {
     Write-Warning "Backend health check did not respond within 20s. Check $backendLog"
 }
 
-Write-Host "ExamPrepAI v1.0.0-rc.1 started (Profile: $Profile | AI_MODE=$($env:AI_MODE))"
+Write-Host "Acadex v1.0.0-rc.1 started (Profile: $Profile | AI_MODE=$($env:AI_MODE))"
 try {
     $aiStat = Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/system/ai-status" -TimeoutSec 3
     Write-Host "Active AI Status: mode=$($aiStat.mode) | profile=$($aiStat.operating_profile) | providers=$($aiStat.enabled_providers -join ',')"
