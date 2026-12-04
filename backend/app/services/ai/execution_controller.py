@@ -230,9 +230,14 @@ class AIExecutionController:
 
         diagnostics["skipped_reasons"] = skipped_reasons
 
-        if not eligible and context.exclude_models and context.task == EducationalTaskCategory.QUESTION_VALIDATION and not unhealthy_reasons:
-            # In single-provider mode (e.g. only Gemini enabled), excluding the generator model leaves
-            # zero validators; fall back to independent-prompt validation on the sole eligible model.
+        excluded_only_skipped = any(
+            "excluded for independent verification" in reason
+            for reason in skipped_reasons.values()
+        )
+        if not eligible and context.exclude_models and context.task == EducationalTaskCategory.QUESTION_VALIDATION and excluded_only_skipped:
+            # When excluding the generator model leaves zero eligible validators (e.g. single-provider
+            # mode or secondary validator exhausted/restricted), fall back to independent-prompt
+            # validation on the remaining eligible model.
             fallback_ctx = context.model_copy(update={"exclude_models": []})
             fallback_eligible, fallback_diag = cls._resolve_candidates_with_diagnostics(fallback_ctx, session)
             fallback_diag["excluded_model_fallback_single_provider"] = True

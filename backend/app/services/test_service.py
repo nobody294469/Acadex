@@ -276,6 +276,21 @@ class TestService:
                 "Numerical emphasis selected without dedicated Numerical questions; calculations will be woven into the selected question types."
             )
 
+        if QuestionType.NUMERICAL in selected_types and eligible_topics_by_unit:
+            all_eligible_topics = [t for ts in eligible_topics_by_unit.values() for t in ts]
+            conceptual_markers = ("introduction", "architecture", "structure", "overview", "installation", "configuration", "gpio", "peripheral", "history", "features")
+            calc_markers = ("interrupt", "timer", "adc", "dac", "baud", "clock", "memory", "address", "scheduling", "complexity", "knapsack", "matrix", "graph", "probability", "cache", "paging", "circuit", "voltage", "current", "numerical")
+            conceptual_only = [
+                t.title for t in all_eligible_topics
+                if any(m in t.title.lower() for m in conceptual_markers)
+                and not any(m in t.title.lower() for m in calc_markers)
+            ]
+            if all_eligible_topics and len(conceptual_only) > len(all_eligible_topics) / 2:
+                warnings.append(
+                    f"Numerical format selected for primarily conceptual/programming topic(s) ({', '.join(conceptual_only[:3])}); "
+                    "consider Short/Long Answer or register/programming exercises if fewer natural calculations exist."
+                )
+
         if eligible_topics_by_unit:
             total_topics = sum(len(v) for v in eligible_topics_by_unit.values())
             total_q = sum(qt.question_count for qt in req.question_types)

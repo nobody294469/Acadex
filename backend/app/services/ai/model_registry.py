@@ -389,6 +389,7 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
         restricted_domains=[
             AcademicDomain.CMOS_CIRCUITS.value,
             AcademicDomain.DIGITAL_ELECTRONICS.value,
+            AcademicDomain.EMBEDDED_SYSTEMS.value,
         ],
         allowed_domains=[
             AcademicDomain.ALGORITHMS.value,
@@ -414,7 +415,11 @@ _MODEL_CATALOGUE: Dict[str, ModelInfo] = {
                 evidence_summary="Passed ODE/Bellman-Ford/Grading (5.0, 3.0, 5.0 alt); FAILED QUAL-CMOS-005 (NMOS series error).",
                 dev_authorized=True,
                 prod_qualified=False,
-                restricted_domains=[AcademicDomain.CMOS_CIRCUITS.value, AcademicDomain.DIGITAL_ELECTRONICS.value],
+                restricted_domains=[
+                    AcademicDomain.CMOS_CIRCUITS.value,
+                    AcademicDomain.DIGITAL_ELECTRONICS.value,
+                    AcademicDomain.EMBEDDED_SYSTEMS.value,
+                ],
             ),
         },
     ),

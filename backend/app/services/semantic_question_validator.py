@@ -17,7 +17,7 @@ from app.schemas.question import (
     QuestionValidationResult,
 )
 from app.services.question_validator import QuestionValidator
-from app.services.ai.errors import AIRateLimitError
+from app.services.ai.errors import AIRateLimitError, AIUnavailableError, ProviderNotConfiguredError
 from app.services.ai.types import (
     AIOperationContext,
     EducationalTaskCategory,
@@ -161,6 +161,8 @@ class SemanticQuestionValidator:
 
             return val_result
 
+        except (AIRateLimitError, AIUnavailableError, ProviderNotConfiguredError):
+            raise
         except Exception as exc:
             logger.warning(
                 "Semantic AI validation call failed (%s). Failing closed to prevent unverified questions.",
@@ -293,6 +295,8 @@ class SemanticQuestionValidator:
             return results_map
 
         except AIRateLimitError:
+            raise
+        except (AIRateLimitError, AIUnavailableError, ProviderNotConfiguredError):
             raise
         except Exception as exc:
             logger.warning(

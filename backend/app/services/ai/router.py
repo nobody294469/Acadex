@@ -115,7 +115,11 @@ class AIRouter:
             return AcademicDomain.CMOS_CIRCUITS
         if any(k in combined for k in ("digital electronics", "digital logic", "logic gate", "flip-flop", "combinational", "sequential circuit", "circuit")):
             return AcademicDomain.DIGITAL_ELECTRONICS
-        if any(k in combined for k in ("embedded", "cortex-m", "microcontroller", "interrupt", "rtos", "isr")):
+        if any(k in combined for k in (
+            "embedded", "cortex-m", "arm cortex", "cortex", "arm7", "lpc2148",
+            "stm32", "cmsis", "microcontroller", "interrupt", "nvic", "gpio",
+            "peripheral", "rtos", "isr", "uart", "spi", "i2c", "pwm", "adc", "dac",
+        )):
             return AcademicDomain.EMBEDDED_SYSTEMS
         if any(k in combined for k in ("math", "calculus", "differential", "algebra", "eigen", "integral", "probability", "statistics")):
             return AcademicDomain.MATHEMATICS

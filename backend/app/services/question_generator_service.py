@@ -28,7 +28,13 @@ from app.services.question_validator import QuestionValidator
 from app.services.semantic_question_validator import SemanticQuestionValidator
 from app.services.ai.types import EducationalTaskCategory, AIOperationContext
 from app.services.ai.router import AIRouter, AIMode
-from app.services.ai.errors import AIError, InvalidStructuredOutputError
+from app.services.ai.errors import (
+    AIError,
+    AIRateLimitError,
+    AIUnavailableError,
+    InvalidStructuredOutputError,
+    ProviderNotConfiguredError,
+)
 from app.prompts.generate_questions import (
     QUESTION_GENERATION_SYSTEM_PROMPT,
     QUESTION_VALIDATION_SYSTEM_PROMPT,
@@ -146,6 +152,7 @@ class QuestionGeneratorService:
         num_batches: int,
         num_questions: int,
         operation_context: Optional[AIOperationContext] = None,
+        rehydrate_prior_ops: bool = True,
     ) -> AIOperationContext:
         """Creates or seeds a persistent cumulative operation budget across batches, validation, and repairs."""
         if operation_context is None:
@@ -169,19 +176,24 @@ class QuestionGeneratorService:
             op_ctx = operation_context
 
         # Rehydrate persisted consumption if this test or operation_id already recorded child calls in DB
-        op_prefix = f"exam-gen-{test.id}-" if operation_context is None else f"{op_ctx.operation_id}-"
-        prior_ops = session.exec(
-            select(AIOperation).where(AIOperation.operation_id.like(f"{op_prefix}%"))
-        ).all()
-        if prior_ops:
-            persisted_calls = len(prior_ops)
-            persisted_tokens = sum((op.total_tokens or 0) for op in prior_ops)
-            if persisted_calls > op_ctx.calls_made:
-                op_ctx.calls_made = persisted_calls
-            if persisted_tokens > op_ctx.tokens_consumed:
-                op_ctx.tokens_consumed = persisted_tokens
-                if op_ctx.max_tokens is not None:
-                    op_ctx.remaining_token_budget = max(0, op_ctx.max_tokens - op_ctx.tokens_consumed)
+        if rehydrate_prior_ops or operation_context is not None:
+            op_prefix = f"exam-gen-{test.id}-" if operation_context is None else f"{op_ctx.operation_id}-"
+            stmt = select(AIOperation).where(AIOperation.operation_id.like(f"{op_prefix}%"))
+            if operation_context is None and getattr(test, "created_at", None) is not None:
+                test_created = test.created_at
+                if getattr(test_created, "tzinfo", None) is None:
+                    test_created = test_created.replace(tzinfo=timezone.utc)
+                stmt = stmt.where(AIOperation.created_at >= test_created)
+            prior_ops = session.exec(stmt).all()
+            if prior_ops:
+                persisted_calls = len(prior_ops)
+                persisted_tokens = sum((op.total_tokens or 0) for op in prior_ops)
+                if persisted_calls > op_ctx.calls_made:
+                    op_ctx.calls_made = persisted_calls
+                if persisted_tokens > op_ctx.tokens_consumed:
+                    op_ctx.tokens_consumed = persisted_tokens
+                    if op_ctx.max_tokens is not None:
+                        op_ctx.remaining_token_budget = max(0, op_ctx.max_tokens - op_ctx.tokens_consumed)
         return op_ctx
 
     @staticmethod
@@ -268,6 +280,12 @@ class QuestionGeneratorService:
         session.commit()
         session.refresh(test)
 
+        blueprint: List[BlueprintItem] = []
+        approved_questions: Dict[int, GeneratedQuestionItem] = {}
+        approved_texts: List[str] = []
+        slot_provenance: Dict[int, Tuple[str, Optional[str], Optional[str]]] = {}
+        repairs_count = 0
+
         try:
             subject = session.get(Subject, test.subject_id)
             subject_name = subject.name if subject else "Subject"
@@ -275,6 +293,33 @@ class QuestionGeneratorService:
             # 3. Construct deterministic blueprint
             blueprint = cls.construct_blueprint(session, test)
             logger.info(f"Constructed blueprint of {len(blueprint)} questions for Test ID {test.id}")
+
+            if force_regenerate:
+                for old_q in session.exec(select(Question).where(Question.test_id == test.id)).all():
+                    session.delete(old_q)
+                session.commit()
+            else:
+                blueprint_by_slot = {b.slot_index: b for b in blueprint}
+                for existing_q in session.exec(
+                    select(Question)
+                    .where(Question.test_id == test.id)
+                    .where(Question.validation_status == "approved")
+                    .order_by(Question.slot_index)
+                ).all():
+                    b_match = blueprint_by_slot.get(existing_q.slot_index)
+                    if (
+                        b_match
+                        and existing_q.unit_id == b_match.unit_id
+                        and existing_q.question_type == b_match.question_type.value
+                        and existing_q.marks == b_match.marks
+                    ):
+                        approved_questions[b_match.slot_index] = cls._question_to_item(existing_q)
+                        approved_texts.append(existing_q.question_text)
+                        slot_provenance[b_match.slot_index] = (
+                            existing_q.provenance or "ai_live",
+                            existing_q.provider,
+                            existing_q.model,
+                        )
 
             # Pre-fetch unit topics lookup (respecting explicit topic selection when configured)
             plan_obj = TestDistributionPlan.model_validate(json.loads(test.distribution_plan_json))
@@ -292,25 +337,28 @@ class QuestionGeneratorService:
                     unit_topics_cache[b.unit_id] = [(t.id, t.title) for t in topics]
                     unit_topic_ids_cache[b.unit_id] = {t.id for t in topics}
 
-            # 4. Group blueprint items into sensible batches
-            batches = cls._group_into_batches(blueprint, MAX_BATCH_SIZE)
-            logger.info(f"Grouped blueprint into {len(batches)} batches for Test ID {test.id}")
+            # 4. Group pending blueprint items into sensible batches
+            pending_blueprint = [b for b in blueprint if b.slot_index not in approved_questions]
+            batches = cls._group_into_batches(pending_blueprint, MAX_BATCH_SIZE) if pending_blueprint else []
+            logger.info(
+                f"Grouped {len(pending_blueprint)}/{len(blueprint)} pending slots into {len(batches)} batches for Test ID {test.id}"
+            )
 
             op_ctx = cls._init_operation_context(
                 session=session,
                 test=test,
                 student_id=student_id,
                 subject_name=subject_name,
-                num_batches=len(batches),
-                num_questions=len(blueprint),
+                num_batches=max(1, len(batches)),
+                num_questions=len(pending_blueprint) if pending_blueprint else len(blueprint),
                 operation_context=operation_context,
+                rehydrate_prior_ops=not force_regenerate,
             )
+            if blueprint and op_ctx.academic_domain.value in ("unknown", "general"):
+                combined_units = " ".join(dict.fromkeys(b.unit_title for b in blueprint if b.unit_title))
+                op_ctx.academic_domain = AIRouter.infer_academic_domain(subject_name, combined_units, "")
 
             llm_client = get_llm_client()
-            approved_questions: Dict[int, GeneratedQuestionItem] = {}
-            approved_texts: List[str] = []
-            slot_provenance: Dict[int, Tuple[str, Optional[str], Optional[str]]] = {}
-            repairs_count = 0
 
             # 5. Execute batch generation
             for batch_idx, batch in enumerate(batches):
@@ -605,6 +653,18 @@ class QuestionGeneratorService:
             session.rollback()
             err_msg = str(e)
             logger.error(f"Test generation failed for Test ID {test.id}: {err_msg}")
+            if (
+                blueprint
+                and approved_questions
+                and isinstance(e, (AIRateLimitError, AIUnavailableError, ProviderNotConfiguredError))
+            ):
+                cls._persist_partial_approved_questions(
+                    session=session,
+                    test=test,
+                    blueprint=blueprint,
+                    approved_questions=approved_questions,
+                    slot_provenance=slot_provenance,
+                )
             test.generation_status = "failed"
             test.generation_error = err_msg
             session.add(test)
@@ -629,6 +689,88 @@ class QuestionGeneratorService:
 
         return [cls._to_read_question(q, session) for q in questions]
 
+    @staticmethod
+    def _question_to_item(q: Question) -> GeneratedQuestionItem:
+        num_data = json.loads(q.numerical_data_json) if q.numerical_data_json else {}
+        rubric_data = json.loads(q.rubric_json) if q.rubric_json else None
+        q_type = QuestionType(q.question_type)
+        return GeneratedQuestionItem(
+            slot_index=q.slot_index,
+            question_type=q_type,
+            difficulty=TestDifficulty(q.difficulty),
+            marks=q.marks,
+            primary_topic_id=q.primary_topic_id or 0,
+            secondary_topic_ids=json.loads(q.secondary_topic_ids_json) if q.secondary_topic_ids_json else [],
+            question_text=q.question_text,
+            options=json.loads(q.options_json) if q.options_json else None,
+            correct_answer=q.correct_answer,
+            final_answer=q.correct_answer if q_type == QuestionType.NUMERICAL else None,
+            explanation=q.explanation,
+            reference_answer=q.explanation if q_type in (QuestionType.SHORT_ANSWER, QuestionType.LONG_ANSWER) else None,
+            solution_steps=json.loads(q.solution_steps_json) if q.solution_steps_json else None,
+            rubric=rubric_data if isinstance(rubric_data, list) else None,
+            key_points=rubric_data if isinstance(rubric_data, list) else None,
+            given_data=num_data.get("given") if isinstance(num_data, dict) else None,
+            units=num_data.get("units") if isinstance(num_data, dict) else None,
+        )
+
+    @staticmethod
+    def _item_to_question(
+        test_id: int,
+        b_item: BlueprintItem,
+        q_item: GeneratedQuestionItem,
+        prov_info: Tuple[str, Optional[str], Optional[str]],
+    ) -> Question:
+        return Question(
+            test_id=test_id,
+            unit_id=b_item.unit_id,
+            primary_topic_id=q_item.primary_topic_id,
+            secondary_topic_ids_json=json.dumps(q_item.secondary_topic_ids),
+            slot_index=b_item.slot_index,
+            question_type=q_item.question_type.value,
+            difficulty=q_item.difficulty.value,
+            marks=q_item.marks,
+            question_text=q_item.question_text,
+            options_json=json.dumps(q_item.options) if q_item.options else None,
+            correct_answer=q_item.correct_answer or (
+                str(q_item.final_answer).strip() if q_item.question_type == QuestionType.NUMERICAL and q_item.final_answer else None
+            ),
+            explanation=q_item.explanation or (
+                q_item.reference_answer if q_item.question_type in (QuestionType.SHORT_ANSWER, QuestionType.LONG_ANSWER) else None
+            ),
+            solution_steps_json=json.dumps(q_item.solution_steps) if q_item.solution_steps else None,
+            rubric_json=json.dumps(q_item.rubric) if q_item.rubric else (
+                json.dumps(q_item.key_points) if q_item.key_points else None
+            ),
+            numerical_data_json=json.dumps({"given": q_item.given_data, "units": q_item.units}) if (
+                q_item.given_data or q_item.units
+            ) else None,
+            validation_status="approved",
+            generation_attempt=1,
+            provenance=prov_info[0],
+            provider=prov_info[1],
+            model=prov_info[2],
+        )
+
+    @classmethod
+    def _persist_partial_approved_questions(
+        cls,
+        session: Session,
+        test: Test,
+        blueprint: List[BlueprintItem],
+        approved_questions: Dict[int, GeneratedQuestionItem],
+        slot_provenance: Dict[int, Tuple[str, Optional[str], Optional[str]]],
+    ) -> None:
+        """Preserves already-approved slots when a later batch or validation is blocked."""
+        for old_q in session.exec(select(Question).where(Question.test_id == test.id)).all():
+            session.delete(old_q)
+        for b_item in blueprint:
+            q_item = approved_questions.get(b_item.slot_index)
+            if q_item is None:
+                continue
+            prov_info = slot_provenance.get(b_item.slot_index, ("ai_live", None, None))
+            session.add(cls._item_to_question(test.id, b_item, q_item, prov_info))
+
     @classmethod
     def _persist_approved_questions(
         cls,
@@ -649,36 +791,7 @@ class QuestionGeneratorService:
         for b_item in blueprint:
             q_item = approved_questions[b_item.slot_index]
             prov_info = slot_provenance.get(b_item.slot_index, ("ai_live", None, None))
-            db_question = Question(
-                test_id=test.id,
-                unit_id=b_item.unit_id,
-                primary_topic_id=q_item.primary_topic_id,
-                secondary_topic_ids_json=json.dumps(q_item.secondary_topic_ids),
-                slot_index=b_item.slot_index,
-                question_type=q_item.question_type.value,
-                difficulty=q_item.difficulty.value,
-                marks=q_item.marks,
-                question_text=q_item.question_text,
-                options_json=json.dumps(q_item.options) if q_item.options else None,
-                correct_answer=q_item.correct_answer or (
-                    str(q_item.final_answer).strip() if q_item.question_type == QuestionType.NUMERICAL and q_item.final_answer else None
-                ),
-                explanation=q_item.explanation or (
-                    q_item.reference_answer if q_item.question_type in (QuestionType.SHORT_ANSWER, QuestionType.LONG_ANSWER) else None
-                ),
-                solution_steps_json=json.dumps(q_item.solution_steps) if q_item.solution_steps else None,
-                rubric_json=json.dumps(q_item.rubric) if q_item.rubric else (
-                    json.dumps(q_item.key_points) if q_item.key_points else None
-                ),
-                numerical_data_json=json.dumps({"given": q_item.given_data, "units": q_item.units}) if (
-                    q_item.given_data or q_item.units
-                ) else None,
-                validation_status="approved",
-                generation_attempt=1,
-                provenance=prov_info[0],
-                provider=prov_info[1],
-                model=prov_info[2],
-            )
+            db_question = cls._item_to_question(test.id, b_item, q_item, prov_info)
             session.add(db_question)
             persisted_questions.append(db_question)
 
