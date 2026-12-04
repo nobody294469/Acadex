@@ -62,11 +62,20 @@ class Settings(BaseSettings):
 
     # Database: default anchored absolutely to backend/study.db
     DATABASE_URL: str = DEFAULT_DATABASE_URL
+    MIGRATION_DATABASE_URL: str | None = None
+    SKIP_STARTUP_MIGRATIONS: bool = False
+    DATABASE_SSL_MODE: str | None = None
+    DATABASE_SSL_ROOT_CERT: str | None = None
 
     @field_validator("DATABASE_URL", mode="after")
     @classmethod
     def validate_database_url(cls, v: str) -> str:
         return resolve_database_url(v)
+
+    @field_validator("MIGRATION_DATABASE_URL", mode="after")
+    @classmethod
+    def validate_migration_database_url(cls, v: str | None) -> str | None:
+        return resolve_database_url(v) if (v and v.strip()) else None
 
     # CORS
     BACKEND_CORS_ORIGINS: list[str] = [

@@ -3,9 +3,12 @@ services:
     name: acadex-backend
     runtime: python
     plan: free
+    region: singapore
+    branch: feature/hosted-beta
     rootDir: backend
+    autoDeploy: false
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /api/health
     envVars:
       - key: ENVIRONMENT
@@ -14,10 +17,34 @@ services:
         value: hosted_beta
       - key: STORAGE_BACKEND
         value: supabase
+      - key: SUPABASE_STORAGE_BUCKET
+        value: acadex-materials
+      - key: SKIP_STARTUP_MIGRATIONS
+        value: "true"
+      - key: AI_MODE
+        value: unavailable
       - key: AI_FREE_ONLY
         value: "true"
       - key: AI_MAX_RETRIES
         value: "0"
+      - key: HOSTED_INVITE_ONLY
+        value: "true"
+      - key: HOSTED_REGISTRATION_ENABLED
+        value: "false"
+      - key: HOSTED_REQUIRE_AGE_18_PLUS
+        value: "true"
+      - key: HOSTED_SHARED_AI_ENABLED
+        value: "false"
+      - key: HOSTED_BYOK_ENABLED
+        value: "false"
+      - key: GEMINI_ENABLED
+        value: "false"
+      - key: GROQ_ENABLED
+        value: "false"
+      - key: OPENROUTER_ENABLED
+        value: "false"
+      - key: CLOUDFLARE_ENABLED
+        value: "false"
       - key: SECRET_KEY
         sync: false
       - key: DATABASE_URL

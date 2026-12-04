@@ -74,15 +74,23 @@ def run_migrations_online() -> None:
             context.run_migrations()
         return
 
-    url = config.get_main_option("sqlalchemy.url") or settings.DATABASE_URL
+    url = settings.MIGRATION_DATABASE_URL or config.get_main_option("sqlalchemy.url") or settings.DATABASE_URL
     configuration = config.get_section(config.config_ini_section, {})
     configuration["sqlalchemy.url"] = url
+
+    connect_args = {"check_same_thread": False} if str(url).startswith("sqlite") else {}
+    if not str(url).startswith("sqlite"):
+        url_lower = str(url).lower()
+        if "sslmode=" not in url_lower and "localhost" not in url_lower and "127.0.0.1" not in url_lower:
+            connect_args["sslmode"] = (settings.DATABASE_SSL_MODE or "require").strip()
+        if settings.DATABASE_SSL_ROOT_CERT and os.path.exists(settings.DATABASE_SSL_ROOT_CERT):
+            connect_args["sslrootcert"] = settings.DATABASE_SSL_ROOT_CERT
 
     connectable = engine_from_config(
         configuration,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        connect_args={"check_same_thread": False} if str(url).startswith("sqlite") else {},
+        connect_args=connect_args,
     )
 
     with connectable.connect() as connection:

@@ -31,7 +31,9 @@ else:
         and "localhost" not in db_url_lower
         and "127.0.0.1" not in db_url_lower
     ):
-        pg_connect_args["sslmode"] = "require"
+        pg_connect_args["sslmode"] = (settings.DATABASE_SSL_MODE or "require").strip()
+    if settings.DATABASE_SSL_ROOT_CERT and os.path.exists(settings.DATABASE_SSL_ROOT_CERT):
+        pg_connect_args["sslrootcert"] = settings.DATABASE_SSL_ROOT_CERT
     engine = create_engine(
         settings.DATABASE_URL,
         echo=False,
@@ -43,8 +45,22 @@ else:
 
 
 def run_migrations(custom_engine: Engine | None = None) -> None:
-    """Run all pending Alembic migrations up to head."""
-    target_engine = custom_engine or engine
+    """Run all pending Alembic migrations up to head using migration credentials when configured."""
+    disposable_engine: Engine | None = None
+    if custom_engine is not None:
+        target_engine = custom_engine
+    elif settings.MIGRATION_DATABASE_URL:
+        mig_args: dict[str, str] = {}
+        mig_lower = settings.MIGRATION_DATABASE_URL.lower()
+        if "sslmode=" not in mig_lower and "localhost" not in mig_lower and "127.0.0.1" not in mig_lower:
+            mig_args["sslmode"] = (settings.DATABASE_SSL_MODE or "require").strip()
+        if settings.DATABASE_SSL_ROOT_CERT and os.path.exists(settings.DATABASE_SSL_ROOT_CERT):
+            mig_args["sslrootcert"] = settings.DATABASE_SSL_ROOT_CERT
+        disposable_engine = create_engine(settings.MIGRATION_DATABASE_URL, echo=False, connect_args=mig_args)
+        target_engine = disposable_engine
+    else:
+        target_engine = engine
+
     backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     alembic_ini_path = os.path.join(backend_dir, "alembic.ini")
     alembic_dir_path = os.path.join(backend_dir, "alembic")
@@ -53,19 +69,21 @@ def run_migrations(custom_engine: Engine | None = None) -> None:
     alembic_cfg.set_main_option("script_location", alembic_dir_path)
     alembic_cfg.set_main_option("sqlalchemy.url", str(target_engine.url))
 
-    with target_engine.connect() as connection:
-        alembic_cfg.attributes["connection"] = connection
-        command.upgrade(alembic_cfg, "head")
-        connection.commit()
+    try:
+        with target_engine.connect() as connection:
+            alembic_cfg.attributes["connection"] = connection
+            command.upgrade(alembic_cfg, "head")
+            connection.commit()
+    finally:
+        if disposable_engine is not None:
+            disposable_engine.dispose()
 
 
 def init_db(target_engine: Engine | None = None) -> None:
-    """Initialize database by running Alembic migrations.
-
-    This ensures that fresh databases get all tables created via the baseline migration,
-    and existing databases receive all incremental schema updates without duplicate
-    table creation or conflicts.
-    """
+    """Initialize database by running Alembic migrations unless skipped for least-privilege runtime."""
+    if target_engine is None and settings.SKIP_STARTUP_MIGRATIONS:
+        logger.info("SKIP_STARTUP_MIGRATIONS=true: skipping runtime DDL migrations.")
+        return
     eng = target_engine or engine
     if ":memory:" in str(eng.url):
         SQLModel.metadata.create_all(eng)
