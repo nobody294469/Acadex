@@ -161,6 +161,44 @@ def _check_scope_coherence(content: VisualRevisionContent, expected_scope_text: 
     return errors
 
 
+def _check_technical_accuracy(content: VisualRevisionContent) -> Tuple[List[str], List[str]]:
+    """Reusable technical accuracy checks for architecture/device claims, optional hardware
+    features, numerical cycle/latency assertions, and register-level completeness.
+    """
+    errors: List[str] = []
+    warnings: List[str] = []
+    full_low = content.model_dump_json().lower()
+
+    # 1. Impossible zero-cycle / zero-latency hardware interrupt claims
+    if any(p in full_low for p in ("zero cycles", "0 cycles", "zero-cycle", "zero latency", "0 latency", "zero-latency")):
+        if any(k in full_low for k in ("tail-chain", "tail chain", "interrupt", "nvic", "cortex-m", "exception")):
+            errors.append(
+                "Inaccurate interrupt timing claim: Cortex-M interrupt entry (~12 cycles) and tail-chaining (~6 cycles) are low-latency, never zero cycles or zero latency."
+            )
+
+    # 2. Optional hardware extension (MPU) falsely claimed mandatory / controlling privilege
+    if any(p in full_low for p in ("mpu is built into every", "always includes an mpu", "privilege levels depend on the mpu")):
+        errors.append(
+            "Inaccurate ARMv7-M privilege/MPU claim: the MPU is optional, and Thread/Handler privilege is controlled by CONTROL.nPRIV."
+        )
+
+    # 3. Register-level GPIO completeness check (e.g. STM32 MODER/OTYPER specifying no pull-up/down without PUPDR)
+    for page in content.pages:
+        for block in page.blocks:
+            if isinstance(block, WorkedExampleBlock):
+                prob_low = (block.problem_statement or "").lower()
+                steps_blob = " ".join(
+                    f"{st.description} {st.expression or ''} {st.intermediate_result or ''}"
+                    for st in block.steps
+                ).lower()
+                if ("no pull-up" in prob_low or "pull-down" in prob_low) and "moder" in steps_blob and "pupdr" not in steps_blob:
+                    errors.append(
+                        f"Incomplete GPIO register example '{block.id}': problem specifies pull-up/pull-down configuration, but PUPDR register is not configured."
+                    )
+
+    return errors, warnings
+
+
 def validate_visual_revision_content(
     content: VisualRevisionContent,
     expected_scope_text: str | None = None,
@@ -300,6 +338,14 @@ def validate_visual_revision_content(
             errors.extend(scope_errors)
         else:
             checks["scope_coherent"] = True
+
+    tech_errors, tech_warnings = _check_technical_accuracy(content)
+    if tech_errors:
+        checks["technical_accuracy"] = False
+        errors.extend(tech_errors)
+    else:
+        checks["technical_accuracy"] = True
+    warnings.extend(tech_warnings)
 
     if errors:
         status = "invalid"

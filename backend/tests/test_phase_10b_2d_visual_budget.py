@@ -68,7 +68,7 @@ def test_visual_revision_max_tokens_rejected_not_saved_and_accounts_usage(sessio
                             detail_level="standard",
                         ),
                         max_tokens=2500,
-                        max_total_tokens=4200,
+                        max_total_tokens=4800,
                         max_retries=0,
                     )
                 )

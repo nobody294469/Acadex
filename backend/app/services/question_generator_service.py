@@ -153,7 +153,7 @@ class QuestionGeneratorService:
                 5,
                 num_batches * 2 + (num_questions * MAX_REPAIR_ATTEMPTS_PER_SLOT),
             )
-            default_max_tokens = max(12000, default_max_calls * 2500)
+            default_max_tokens = max(16000, default_max_calls * 3500)
             op_ctx = AIOperationContext(
                 operation_id=f"exam-gen-{test.id}-{uuid.uuid4().hex[:8]}",
                 student_id=student_id,
@@ -163,7 +163,7 @@ class QuestionGeneratorService:
                 call_budget=default_max_calls,
                 max_calls=default_max_calls,
                 max_tokens=default_max_tokens,
-                output_token_budget=2500,
+                output_token_budget=4000,
             )
         else:
             op_ctx = operation_context

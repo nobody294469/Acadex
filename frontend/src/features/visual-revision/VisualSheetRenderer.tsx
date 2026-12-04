@@ -85,6 +85,31 @@ interface VisualSheetRendererProps {
   onDeleteBlock?: (pageIdx: number, blockIdx: number) => void
 }
 
+function isCodeLikeExpression(expr: string): boolean {
+  const s = (expr || "").trim()
+  if (!s) return false
+  const markers = ["->", "|=", "&=", "^=", "<<", ">>", ";", "#include", "void ", "uint32_t", "uint16_t", "uint8_t", "GPIO", "RCC", "NVIC_", "SysTick", "def ", "return "]
+  return markers.some((m) => s.includes(m))
+}
+
+const LIGHT_SHEET_VARS: React.CSSProperties = {
+  ["--text-primary" as string]: "#0f172a",
+  ["--text-secondary" as string]: "#334155",
+  ["--text-muted" as string]: "#475569",
+  ["--bg-surface" as string]: "#ffffff",
+  ["--bg-subtle" as string]: "#f8fafc",
+  ["--border-hairline" as string]: "#cbd5e1",
+}
+
+const DARK_SHEET_VARS: React.CSSProperties = {
+  ["--text-primary" as string]: "#f1f5f9",
+  ["--text-secondary" as string]: "#cbd5e1",
+  ["--text-muted" as string]: "#94a3b8",
+  ["--bg-surface" as string]: "#0f172a",
+  ["--bg-subtle" as string]: "#1e293b",
+  ["--border-hairline" as string]: "#334155",
+}
+
 export const VisualSheetRenderer: React.FC<VisualSheetRendererProps> = ({
   content,
   theme,
@@ -351,9 +376,15 @@ export const VisualSheetRenderer: React.FC<VisualSheetRendererProps> = ({
                 <li key={idx}>
                   <div>{st.description}</div>
                   {st.expression && (
-                    <div className="my-1 overflow-x-auto">
-                      <MathText tex={st.expression} displayMode />
-                    </div>
+                    isCodeLikeExpression(st.expression) ? (
+                      <pre className="my-1 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-xs font-mono whitespace-pre-wrap break-words">
+                        <code>{st.expression}</code>
+                      </pre>
+                    ) : (
+                      <div className="my-1 overflow-x-auto">
+                        <MathText tex={st.expression} displayMode />
+                      </div>
+                    )
                   )}
                   {st.intermediate_result && (
                     <div className="text-[11px] opacity-75">Result: {st.intermediate_result}</div>
@@ -479,8 +510,12 @@ export const VisualSheetRenderer: React.FC<VisualSheetRendererProps> = ({
   return (
     <div className={`rounded-xl p-4 overflow-x-auto ${styles.outer}`}>
       <div
-        className={`mx-auto rounded-xl border p-6 shadow-sm space-y-3 transition-all ${styles.page} ${PAGE_WIDTH_CLASS[pageSize]}`}
-        style={{ transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined, transformOrigin: "top center" }}
+        className={`mx-auto rounded-xl border p-5 sm:p-6 shadow-sm space-y-3 transition-all ${styles.page} ${PAGE_WIDTH_CLASS[pageSize]}`}
+        style={{
+          ...(theme === "dark_study" ? DARK_SHEET_VARS : LIGHT_SHEET_VARS),
+          transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
+          transformOrigin: "top center",
+        }}
       >
         {activePageIndex === 0 ? (
           <div className={`border-b-2 pb-3 ${styles.heading.split(" ")[1]}`}>

@@ -400,6 +400,15 @@ def _block_span_class(block: VisualBlock, layout_mode: str) -> str:
     return "span-2"
 
 
+def _is_code_like_expression(expr: str) -> bool:
+    """Detects C/embedded/programming statements so they render as code rather than LaTeX math."""
+    s = (expr or "").strip()
+    if not s:
+        return False
+    code_markers = ("->", "|=", "&=", "^=", "<<", ">>", ";", "#include", "void ", "uint32_t", "uint16_t", "uint8_t", "GPIO", "RCC", "NVIC_", "SysTick", "def ", "return ")
+    return any(m in s for m in code_markers)
+
+
 def _render_block_html(block: VisualBlock, layout_mode: str = "single_column") -> str:
     span = _block_span_class(block, layout_mode)
     if isinstance(block, HeadingBlock):
@@ -448,7 +457,11 @@ def _render_block_html(block: VisualBlock, layout_mode: str = "single_column") -
         given_str = ", ".join(block.given) if block.given else "See problem statement"
         steps_html = "".join(
             f'<li><div>{_esc_math_prose(st.description)}</div>'
-            + (f'<div class="math-block" data-tex="{_esc(st.expression)}">{_esc(st.expression)}</div>' if st.expression else "")
+            + (
+                f'<pre class="code-block"><code>{_esc(st.expression)}</code></pre>'
+                if st.expression and _is_code_like_expression(st.expression)
+                else (f'<div class="math-block" data-tex="{_esc(st.expression)}">{_esc(st.expression)}</div>' if st.expression else "")
+            )
             + (f'<div class="muted">Result: {_esc_math_prose(st.intermediate_result)}</div>' if st.intermediate_result else "")
             + "</li>"
             for st in block.steps
@@ -579,6 +592,7 @@ body {{ margin: 0; padding: 14px; background: var(--bg); color: var(--text); fon
 .warn-card {{ background: var(--warn-bg); border-color: var(--warn-border); }}
 .blk-title {{ font-weight: 700; font-size: 12.5px; margin-bottom: 5px; color: var(--text); }}
 .math-block {{ padding: 7px 10px; background: var(--page-bg); border: 1px solid var(--border); border-radius: 6px; margin: 5px 0; overflow-x: visible; overflow-wrap: break-word; font-family: Cambria, 'Times New Roman', serif; }}
+.code-block {{ padding: 8px 10px; background: var(--formula-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; margin: 5px 0; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }}
 .math-block .katex-display {{ max-width: 100%; margin: 0.2em 0; }}
 .math-block .katex-display > .katex, .math-block .katex-display > .katex > .katex-html, .math-block .katex {{ white-space: normal !important; max-width: 100%; overflow-wrap: break-word; }}
 .summary-strip {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: var(--accent-soft); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin: 8px 0; font-size: 11.5px; }}

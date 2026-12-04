@@ -15,6 +15,7 @@ from app.services.ai.errors import (
     InvalidCredentialsError,
     ProviderUnavailableError,
     AITimeoutError,
+    InvalidStructuredOutputError,
 )
 
 
@@ -113,6 +114,10 @@ class AIHealthTracker:
             elif isinstance(error, ProviderUnavailableError):
                 info.status = ProviderHealthStatus.UNAVAILABLE
                 info.cooldown_until = now + timedelta(seconds=20)
+            elif isinstance(error, InvalidStructuredOutputError):
+                # Local schema/JSON/max-token validation error does not indicate provider outage;
+                # do not lock out the provider with a global cooldown.
+                return
             elif isinstance(error, AITimeoutError):
                 info.status = ProviderHealthStatus.COOLING_DOWN
                 info.cooldown_until = now + timedelta(seconds=15)

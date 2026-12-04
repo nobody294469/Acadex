@@ -296,7 +296,12 @@ class PYQService:
             fp = fingerprint_question_text(orig_txt)
             cg_obj = group_map.get(qd.get("choice_group_label") or "")
 
-            m_status, m_items = align_question_to_syllabus(orig_txt, units, topics)
+            m_status, m_items = align_question_to_syllabus(
+                orig_txt,
+                units,
+                topics,
+                unit_hint=qd.get("choice_group_label"),
+            )
             pq = PYQQuestion(
                 paper_id=paper.id,
                 student_id=paper.student_id,

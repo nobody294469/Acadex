@@ -164,25 +164,122 @@ def test_single_inflight_op_plus_reservation_counts_as_one_concurrent(session: S
         operation_id="conc-op-1",
         student_id=student.id,
         task_category="visual_revision_generation",
-        execution_mode="restricted_dev_live",
+        execution_mode="mock",
         status="in_progress",
     )
-    res = AIQuotaReservation(
-        reservation_id="conc-res-1",
-        student_id=student.id,
-        provider_id="gemini",
-        model_id="gemini-3.5-flash-lite",
-        task_category="visual_revision_generation",
-        reserved_tokens=2000,
-        status="active",
-        expires_at=datetime.now(timezone.utc),
-    )
     session.add(op)
-    session.add(res)
     session.commit()
 
+    res = AIQuotaManager.reserve_quota(
+        session=session,
+        student_id=student.id,
+        provider_id="mock",
+        model_id="mock-academic-engine",
+        task_category="visual_revision_generation",
+        estimated_tokens=2000,
+        exclude_operation_id="conc-op-1",
+    )
+    assert res is not None
     snap = AIQuotaManager.get_student_quota_snapshot(session, student.id)
     assert snap["active_concurrent"] == 1
+
+    # An unlinked second reservation must count as a second distinct concurrent slot (2, not 1)
+    res2 = AIQuotaReservation(
+        reservation_id="conc-res-unlinked",
+        student_id=student.id,
+        provider_id="mock",
+        model_id="mock-academic-engine",
+        task_category="visual_revision_generation",
+        reserved_tokens=1000,
+        status="active",
+        expires_at=datetime.now(timezone.utc) + __import__("datetime").timedelta(minutes=5),
+    )
+    session.add(res2)
+    session.commit()
+    snap2 = AIQuotaManager.get_student_quota_snapshot(session, student.id)
+    assert snap2["active_concurrent"] == 2
+
+
+def test_cortex_m_diagram_code_rendering_and_accuracy_validation():
+    from app.services.visual_revision_primitives import render_verified_primitive_svg
+    from app.services.visual_revision_renderer import render_visual_revision_html
+    from app.schemas.visual_revision import VisualRevisionContent
+    from app.services.visual_revision_validator import validate_visual_revision_content
+
+    svg = render_verified_primitive_svg("cortex_m_interrupt_flow")
+    assert "ARM CORTEX-M EXCEPTION" in svg
+    assert "Auto-Stacking" in svg
+    assert "T(n)" not in svg
+
+    accurate_sheet = VisualRevisionContent.model_validate({
+        "schema_version": "1.0",
+        "title": "ARM Cortex-M4 Architecture",
+        "subtitle": "NVIC and STM32F4 GPIO",
+        "visual_format": "quick_infographic",
+        "detail_level": "standard",
+        "learning_objective": "Cortex-M4 NVIC and STM32F4 GPIO",
+        "pages": [{
+            "page_number": 1,
+            "page_title": "Interrupts & GPIO",
+            "layout_mode": "infographic_grid",
+            "blocks": [
+                {
+                    "block_type": "verified_diagram",
+                    "id": "d1",
+                    "primitive_id": "cortex_m_interrupt_flow",
+                    "title": "Interrupt Flow",
+                },
+                {
+                    "block_type": "worked_example",
+                    "id": "w1",
+                    "title": "STM32F4 GPIO PA5 Init",
+                    "problem_statement": "Configure PA5 as push-pull output with no pull-up/pull-down.",
+                    "given": ["STM32F4 GPIOA"],
+                    "required": "C code",
+                    "method": "MODER, OTYPER, PUPDR",
+                    "steps": [
+                        {"description": "Set output mode", "expression": "GPIOA->MODER |= (1UL << 10);", "intermediate_result": "Output"},
+                        {"description": "No pull-up/pull-down", "expression": "GPIOA->PUPDR &= ~(3UL << 10);", "intermediate_result": "Floating"},
+                    ],
+                    "final_answer": "PA5 configured",
+                },
+            ],
+        }],
+    })
+    st, rep = validate_visual_revision_content(accurate_sheet, expected_scope_text="ARM Cortex-M4 GPIO")
+    assert st in ("valid", "valid_with_warnings")
+    html_out = render_visual_revision_html(accurate_sheet)
+    assert 'class="code-block"' in html_out
+    assert "GPIOA-&gt;MODER" in html_out
+
+    bad_timing = accurate_sheet.model_copy(deep=True)
+    bad_timing.pages[0].blocks[1].final_answer = "Tail-chaining takes zero cycles with zero latency."
+    st_bad, rep_bad = validate_visual_revision_content(bad_timing)
+    assert st_bad == "invalid"
+    assert any("zero cycles" in e.lower() for e in rep_bad["errors"])
+
+
+def test_question_bank_q2_maps_to_techno_commercial_metrics_and_structured_error_no_cooldown():
+    from app.services.pyq_mapping_service import align_question_to_syllabus
+    from app.services.ai.errors import InvalidStructuredOutputError
+    from app.services.ai.health_tracker import AIHealthTracker
+
+    u1 = Unit(id=1, subject_id=1, title="Unit 1: Introduction to Embedded Systems", order=1)
+    u2 = Unit(id=2, subject_id=1, title="Unit 2: Embedded Memory", order=2)
+    t1 = Topic(id=10, unit_id=1, title="Techno-commercial design metrics", order=1)
+    t2 = Topic(id=20, unit_id=2, title="Embedded Memory", order=1)
+    status_m, mappings = align_question_to_syllabus(
+        "Analysis of the trade-offs among cost, performance, power consumption, reliability, and time-to-market for different embedded applications.",
+        [u1, u2],
+        [t1, t2],
+        unit_hint="UNIT 1: Introduction to ES",
+    )
+    assert status_m != "unmapped"
+    assert mappings[0]["topic_id"] == 10
+
+    AIHealthTracker.record_success("gemini")
+    AIHealthTracker.record_failure("gemini", InvalidStructuredOutputError("max_output_tokens"))
+    assert AIHealthTracker.is_healthy("gemini") is True
 
 
 def test_visual_revision_budget_prevents_low_truncation():

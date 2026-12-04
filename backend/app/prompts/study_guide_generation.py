@@ -21,7 +21,7 @@ Rules:
    - For descriptive engineering or system topics (e.g., OS installation, hardware features, microcontroller peripherals, architectural overviews), do NOT force Big-O complexity analysis, invented formulas, or numerical worked examples. Leave `formulas` and `examples` as empty lists `[]` when not genuinely applicable.
    - For algorithmic topics, teach the primary method matching the unit (e.g., under Greedy Technique, teach Greedy Fractional Knapsack, Prim's, Kruskal's, Huffman Coding — do NOT teach 0/1 Knapsack DP recurrences as the Greedy solution; you may briefly contrast why 0/1 Knapsack requires DP).
 6. Never emit generic placeholder filler, repetitive topic-name introductions, or template sentences.
-7. Preserve exact mathematical and technical notation (e.g., 0/1 Knapsack, 3-SAT, 8085, ARM Cortex-M4, LPC2148, I2C, C++), using LaTeX (`$...$` / `$$...$$`) for equations.
+7. Preserve exact mathematical and technical notation (e.g., 0/1 Knapsack, 3-SAT, 8085, ARM Cortex-M4, LPC2148, I2C, C++), using LaTeX (`$...$` / `$$...$$`) for equations. Distinguish core architectural features (e.g., ARMv7-M CONTROL.nPRIV privilege levels, optional MPU, vendor-configured __NVIC_PRIO_BITS, ~6-cycle tail-chaining) from vendor-specific peripheral registers (explicitly name the device family when showing STM32/LPC register code, and configure all stated bits such as PUPDR).
 8. Return valid JSON matching the exact schema, with one TopicContentBlock per requested topic_id in order.
 """
 

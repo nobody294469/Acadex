@@ -156,6 +156,42 @@ def render_verified_primitive_svg(primitive_id: str) -> str:
   <line x1="400" y1="185" x2="460" y2="185" stroke="var(--accent)" stroke-width="2"/>
 </svg>"""
 
+    if primitive_id == "cortex_m_interrupt_flow":
+        return """<svg viewBox="0 0 680 280" width="100%" style="max-height:280px;display:block;" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8" y="8" width="664" height="264" rx="10" fill="var(--page-bg)" stroke="var(--border)" stroke-width="1"/>
+  <text x="20" y="28" font-size="10.5" font-weight="700" fill="var(--muted)">ARM CORTEX-M EXCEPTION / INTERRUPT LIFECYCLE (NVIC)</text>
+  <defs><marker id="cm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/></marker></defs>
+  <rect x="24" y="48" width="136" height="58" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+  <text x="92" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">1. IRQ Asserted</text>
+  <text x="92" y="89" text-anchor="middle" font-size="9.5" fill="var(--muted)">Pending in NVIC</text>
+  <line x1="160" y1="77" x2="188" y2="77" stroke="var(--accent)" stroke-width="2" marker-end="url(#cm-arrow)"/>
+  <rect x="190" y="48" width="144" height="58" rx="8" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.6"/>
+  <text x="262" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">2. Priority Check</text>
+  <text x="262" y="89" text-anchor="middle" font-size="9.5" fill="var(--muted)">Preempt vs Tail-Chain</text>
+  <line x1="334" y1="77" x2="362" y2="77" stroke="var(--accent)" stroke-width="2" marker-end="url(#cm-arrow)"/>
+  <rect x="364" y="48" width="146" height="58" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+  <text x="437" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">3. Auto-Stacking</text>
+  <text x="437" y="89" text-anchor="middle" font-size="9.5" fill="var(--muted)">R0-R3,R12,LR,PC,xPSR</text>
+  <line x1="510" y1="77" x2="536" y2="77" stroke="var(--accent)" stroke-width="2" marker-end="url(#cm-arrow)"/>
+  <rect x="538" y="48" width="120" height="58" rx="8" fill="var(--accent)" />
+  <text x="598" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">4. Vector Fetch</text>
+  <text x="598" y="89" text-anchor="middle" font-size="9.5" fill="#e2e8f0">VTOR + 4*(16+N)</text>
+  <line x1="598" y1="106" x2="598" y2="146" stroke="var(--accent)" stroke-width="2" marker-end="url(#cm-arrow)"/>
+  <rect x="448" y="148" width="210" height="58" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+  <text x="553" y="172" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text)">5. Execute ISR (Handler Mode)</text>
+  <text x="553" y="189" text-anchor="middle" font-size="9.5" fill="var(--muted)">Uses MSP; clear peripheral IRQ flag</text>
+  <line x1="448" y1="177" x2="366" y2="177" stroke="var(--accent)" stroke-width="2" marker-end="url(#cm-arrow)"/>
+  <rect x="190" y="148" width="174" height="58" rx="8" fill="var(--formula-bg)" stroke="var(--border)" stroke-width="1.6"/>
+  <text x="277" y="172" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">6. EXC_RETURN</text>
+  <text x="277" y="189" text-anchor="middle" font-size="9.5" fill="var(--muted)">0xFFFFFFF9/D unstacks or tail-chains</text>
+  <line x1="190" y1="177" x2="162" y2="177" stroke="var(--accent)" stroke-width="2" marker-end="url(#cm-arrow)"/>
+  <rect x="24" y="148" width="136" height="58" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+  <text x="92" y="172" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">7. Thread Mode</text>
+  <text x="92" y="189" text-anchor="middle" font-size="9.5" fill="var(--muted)">Resume MSP / PSP</text>
+  <rect x="24" y="222" width="634" height="36" rx="6" fill="var(--formula-bg)" stroke="var(--border)" stroke-width="1"/>
+  <text x="341" y="244" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text)">Tail-chaining skips unstack+restack between back-to-back ISRs (~6 cycles); hardware stacking is ~12 cycles on Cortex-M4.</text>
+</svg>"""
+
     # Default fallback / binary_recursion_tree
     return """<svg viewBox="0 0 640 240" width="100%" style="max-height:240px;display:block;" xmlns="http://www.w3.org/2000/svg">
   <rect x="8" y="8" width="624" height="224" rx="10" fill="var(--page-bg)" stroke="var(--border)" stroke-width="1"/>

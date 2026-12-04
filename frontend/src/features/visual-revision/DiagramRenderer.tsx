@@ -96,11 +96,153 @@ export const VerifiedPrimitiveSvg: React.FC<{ primitiveId: VerifiedPrimitiveID }
       </svg>
     )
   }
+  if (primitiveId === "cmos_nor_2") {
+    return (
+      <svg viewBox="0 0 640 320" className="w-full max-h-[320px] block">
+        <rect x="8" y="8" width="624" height="304" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.16" />
+        <text x="20" y="28" fontSize="10.5" fontWeight="700" fill="currentColor" opacity="0.65">
+          CONCEPTUAL 2-INPUT CMOS NOR: Y = (A + B)&apos;
+        </text>
+        <line x1="215" y1="50" x2="325" y2="50" stroke="#2563eb" strokeWidth="2.5" />
+        <text x="270" y="43" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2563eb">VDD</text>
+        <line x1="270" y1="50" x2="270" y2="66" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="205" y="66" width="130" height="44" rx="7" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.6" />
+        <text x="270" y="86" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">PMOS (Gate A)</text>
+        <text x="270" y="101" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.7">Series Pull-Up</text>
+        <line x1="270" y1="110" x2="270" y2="124" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="205" y="124" width="130" height="44" rx="7" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.6" />
+        <text x="270" y="144" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">PMOS (Gate B)</text>
+        <text x="270" y="159" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.7">Series Pull-Up</text>
+        <line x1="270" y1="168" x2="270" y2="190" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="270" cy="190" r="4.5" fill="#2563eb" />
+        <line x1="270" y1="190" x2="435" y2="190" stroke="#2563eb" strokeWidth="2.2" />
+        <rect x="435" y="172" width="145" height="36" rx="6" fill="#2563eb" />
+        <text x="507" y="194" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#ffffff">Output Y = (A+B)&apos;</text>
+        <line x1="190" y1="190" x2="350" y2="190" stroke="currentColor" strokeWidth="2" />
+        <line x1="190" y1="190" x2="190" y2="212" stroke="currentColor" strokeWidth="1.8" />
+        <line x1="350" y1="190" x2="350" y2="212" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="135" y="212" width="110" height="48" rx="7" fill="rgba(245,158,11,0.12)" stroke="#d97706" strokeWidth="1.6" />
+        <text x="190" y="234" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">NMOS (Gate A)</text>
+        <text x="190" y="250" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.7">Parallel Pull-Down</text>
+        <rect x="295" y="212" width="110" height="48" rx="7" fill="rgba(245,158,11,0.12)" stroke="#d97706" strokeWidth="1.6" />
+        <text x="350" y="234" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">NMOS (Gate B)</text>
+        <text x="350" y="250" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.7">Parallel Pull-Down</text>
+        <line x1="190" y1="260" x2="190" y2="288" stroke="currentColor" strokeWidth="1.8" />
+        <line x1="350" y1="260" x2="350" y2="288" stroke="currentColor" strokeWidth="1.8" />
+        <line x1="150" y1="288" x2="390" y2="288" stroke="currentColor" strokeWidth="2.5" />
+        <text x="270" y="305" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">GND</text>
+      </svg>
+    )
+  }
+  if (primitiveId === "processor_memory_bus") {
+    return (
+      <svg viewBox="0 0 680 240" className="w-full max-h-[260px] block">
+        <rect x="8" y="8" width="664" height="224" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.16" />
+        <rect x="24" y="30" width="180" height="72" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.8" />
+        <text x="114" y="60" textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">ARM Cortex-M Core</text>
+        <text x="114" y="78" textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.7">R0-R15, ALU, Thumb-2</text>
+        <rect x="24" y="138" width="180" height="62" rx="8" fill="rgba(245,158,11,0.12)" stroke="#d97706" strokeWidth="1.8" />
+        <text x="114" y="165" textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">NVIC Controller</text>
+        <text x="114" y="182" textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.7">Vector Table &amp; Priorities</text>
+        <rect x="260" y="40" width="140" height="150" rx="8" fill="rgba(100,116,139,0.10)" stroke="#2563eb" strokeWidth="1.8" />
+        <text x="330" y="110" textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">AHB-Lite /</text>
+        <text x="330" y="128" textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">Bus Matrix</text>
+        <rect x="460" y="28" width="190" height="50" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.5" />
+        <text x="555" y="50" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="currentColor">Flash (Code Bus)</text>
+        <text x="555" y="66" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.7">0x0000_0000</text>
+        <rect x="460" y="94" width="190" height="50" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.5" />
+        <text x="555" y="116" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="currentColor">SRAM (System Bus)</text>
+        <text x="555" y="132" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.7">0x2000_0000</text>
+        <rect x="460" y="160" width="190" height="50" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.5" />
+        <text x="555" y="182" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="currentColor">Peripherals (APB)</text>
+        <text x="555" y="198" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.7">UART, SPI, I2C, Timers</text>
+        <line x1="204" y1="66" x2="260" y2="66" stroke="#2563eb" strokeWidth="2" />
+        <line x1="204" y1="169" x2="260" y2="169" stroke="#2563eb" strokeWidth="2" />
+        <line x1="114" y1="102" x2="114" y2="138" stroke="#d97706" strokeWidth="1.8" />
+        <line x1="400" y1="53" x2="460" y2="53" stroke="#2563eb" strokeWidth="2" />
+        <line x1="400" y1="119" x2="460" y2="119" stroke="#2563eb" strokeWidth="2" />
+        <line x1="400" y1="185" x2="460" y2="185" stroke="#2563eb" strokeWidth="2" />
+      </svg>
+    )
+  }
+  if (primitiveId === "cortex_m_interrupt_flow") {
+    return (
+      <svg viewBox="0 0 680 280" className="w-full max-h-[290px] block">
+        <defs>
+          <marker id="cm-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+          </marker>
+        </defs>
+        <rect x="8" y="8" width="664" height="264" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.16" />
+        <text x="20" y="28" fontSize="10.5" fontWeight="700" fill="currentColor" opacity="0.65">
+          ARM CORTEX-M EXCEPTION / INTERRUPT LIFECYCLE (NVIC)
+        </text>
+        <rect x="24" y="48" width="136" height="58" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.6" />
+        <text x="92" y="72" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">1. IRQ Asserted</text>
+        <text x="92" y="89" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.72">Pending in NVIC</text>
+        <line x1="160" y1="77" x2="188" y2="77" stroke="#2563eb" strokeWidth="2" markerEnd="url(#cm-flow-arrow)" />
+        <rect x="190" y="48" width="144" height="58" rx="8" fill="rgba(245,158,11,0.12)" stroke="#d97706" strokeWidth="1.6" />
+        <text x="262" y="72" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">2. Priority Check</text>
+        <text x="262" y="89" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.72">Preempt vs Tail-Chain</text>
+        <line x1="334" y1="77" x2="362" y2="77" stroke="#2563eb" strokeWidth="2" markerEnd="url(#cm-flow-arrow)" />
+        <rect x="364" y="48" width="146" height="58" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.6" />
+        <text x="437" y="72" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">3. Auto-Stacking</text>
+        <text x="437" y="89" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.72">R0-R3,R12,LR,PC,xPSR</text>
+        <line x1="510" y1="77" x2="536" y2="77" stroke="#2563eb" strokeWidth="2" markerEnd="url(#cm-flow-arrow)" />
+        <rect x="538" y="48" width="120" height="58" rx="8" fill="#2563eb" />
+        <text x="598" y="72" textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff">4. Vector Fetch</text>
+        <text x="598" y="89" textAnchor="middle" fontSize="9.5" fill="#e2e8f0">VTOR + 4*(16+N)</text>
+        <line x1="598" y1="106" x2="598" y2="146" stroke="#2563eb" strokeWidth="2" markerEnd="url(#cm-flow-arrow)" />
+        <rect x="448" y="148" width="210" height="58" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.8" />
+        <text x="553" y="172" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="currentColor">5. Execute ISR (Handler Mode)</text>
+        <text x="553" y="189" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.72">Uses MSP; clear peripheral flag</text>
+        <line x1="448" y1="177" x2="366" y2="177" stroke="#2563eb" strokeWidth="2" markerEnd="url(#cm-flow-arrow)" />
+        <rect x="190" y="148" width="174" height="58" rx="8" fill="rgba(100,116,139,0.10)" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.6" />
+        <text x="277" y="172" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">6. EXC_RETURN</text>
+        <text x="277" y="189" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.72">0xFFFFFFF9/D unstacks</text>
+        <line x1="190" y1="177" x2="162" y2="177" stroke="#2563eb" strokeWidth="2" markerEnd="url(#cm-flow-arrow)" />
+        <rect x="24" y="148" width="136" height="58" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" strokeWidth="1.6" />
+        <text x="92" y="172" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">7. Thread Mode</text>
+        <text x="92" y="189" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.72">Resume MSP / PSP</text>
+        <rect x="24" y="222" width="634" height="36" rx="6" fill="rgba(100,116,139,0.08)" stroke="currentColor" strokeOpacity="0.2" />
+        <text x="341" y="244" textAnchor="middle" fontSize="10" fontWeight="600" fill="currentColor">
+          Tail-chaining skips unstack+restack between back-to-back ISRs (~6 cycles); hardware stacking is ~12 cycles on Cortex-M4.
+        </text>
+      </svg>
+    )
+  }
+  if (primitiveId === "binary_recursion_tree") {
+    return (
+      <svg viewBox="0 0 640 240" className="w-full max-h-[250px] block">
+        <rect x="8" y="8" width="624" height="224" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.16" />
+        <line x1="320" y1="54" x2="180" y2="112" stroke="#2563eb" strokeWidth="1.8" />
+        <line x1="320" y1="54" x2="460" y2="112" stroke="#2563eb" strokeWidth="1.8" />
+        <line x1="180" y1="138" x2="110" y2="188" stroke="#2563eb" strokeWidth="1.6" />
+        <line x1="180" y1="138" x2="250" y2="188" stroke="#2563eb" strokeWidth="1.6" />
+        <line x1="460" y1="138" x2="390" y2="188" stroke="#2563eb" strokeWidth="1.6" />
+        <line x1="460" y1="138" x2="530" y2="188" stroke="#2563eb" strokeWidth="1.6" />
+        <rect x="255" y="24" width="130" height="32" rx="8" fill="#2563eb" />
+        <text x="320" y="44" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#ffffff">T(n) — cost cn</text>
+        <rect x="120" y="106" width="120" height="32" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" />
+        <text x="180" y="126" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">T(n/2)</text>
+        <rect x="400" y="106" width="120" height="32" rx="8" fill="rgba(37,99,235,0.12)" stroke="#2563eb" />
+        <text x="460" y="126" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">T(n/2)</text>
+        <rect x="65" y="182" width="90" height="30" rx="6" fill="rgba(100,116,139,0.08)" stroke="currentColor" strokeOpacity="0.25" />
+        <text x="110" y="201" textAnchor="middle" fontSize="10.5" fill="currentColor">T(n/4)</text>
+        <rect x="205" y="182" width="90" height="30" rx="6" fill="rgba(100,116,139,0.08)" stroke="currentColor" strokeOpacity="0.25" />
+        <text x="250" y="201" textAnchor="middle" fontSize="10.5" fill="currentColor">T(n/4)</text>
+        <rect x="345" y="182" width="90" height="30" rx="6" fill="rgba(100,116,139,0.08)" stroke="currentColor" strokeOpacity="0.25" />
+        <text x="390" y="201" textAnchor="middle" fontSize="10.5" fill="currentColor">T(n/4)</text>
+        <rect x="485" y="182" width="90" height="30" rx="6" fill="rgba(100,116,139,0.08)" stroke="currentColor" strokeOpacity="0.25" />
+        <text x="530" y="201" textAnchor="middle" fontSize="10.5" fill="currentColor">T(n/4)</text>
+      </svg>
+    )
+  }
   return (
-    <svg viewBox="0 0 640 240" className="w-full max-h-[240px] block">
-      <rect x="8" y="8" width="624" height="224" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.2" />
-      <text x="320" y="125" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">
-        Verified Educational Diagram: {primitiveId.replace(/_/g, " ")}
+    <svg viewBox="0 0 640 160" className="w-full max-h-[160px] block">
+      <rect x="8" y="8" width="624" height="144" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.2" />
+      <text x="320" y="85" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">
+        Diagram unavailable for primitive: {String(primitiveId).replace(/_/g, " ")}
       </text>
     </svg>
   )

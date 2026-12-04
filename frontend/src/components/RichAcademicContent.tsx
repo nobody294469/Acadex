@@ -144,7 +144,7 @@ function renderTextBlocks(blockText: string, keyPrefix: string): React.ReactNode
       nodes.push(
         <pre
           key={`${keyPrefix}-code-${i}`}
-          className="my-2 p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-x-auto max-w-full text-[0.86em] font-mono text-[var(--text-primary)]"
+          className="my-2 p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)] overflow-x-auto whitespace-pre-wrap break-words max-w-full text-[0.86em] font-mono text-[var(--text-primary)]"
         >
           <code>{codeLines.join("\n")}</code>
         </pre>

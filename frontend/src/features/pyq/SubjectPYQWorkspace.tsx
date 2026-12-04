@@ -482,7 +482,10 @@ export const SubjectPYQWorkspace: React.FC<Props> = ({
  <div>
  <h3 className="text-base font-bold text-[var(--text-primary)]">{paperDetail.title}</h3>
  <p className="text-xs text-[var(--text-muted)]">
- {RESOURCE_TYPE_LABELS[paperDetail.resource_type as ResourceType] ?? paperDetail.resource_type} • Status: {paperDetail.extraction_status} • Offered: {paperDetail.total_offered_marks ?? "—"} • Attainable: {paperDetail.max_attainable_marks ?? "—"}
+ {RESOURCE_TYPE_LABELS[paperDetail.resource_type as ResourceType] ?? paperDetail.resource_type} • Status: {paperDetail.extraction_status}
+ {(paperDetail.resource_type === "previous_year_paper" || paperDetail.resource_type === "model_paper") && (
+ <> • Offered: {paperDetail.total_offered_marks ?? "—"} • Attainable: {paperDetail.max_attainable_marks ?? "—"}</>
+ )}
  </p>
  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
  <span className="px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium">
@@ -568,28 +571,30 @@ export const SubjectPYQWorkspace: React.FC<Props> = ({
 
  <div className="space-y-3">
  {paperDetail.questions.map((q) => (
- <div key={q.id} className="p-3 rounded-lg border border-[var(--border-hairline)] space-y-2">
- <div className="flex items-center justify-between gap-2">
- <div className="flex items-center gap-2 text-xs">
+ <div key={q.id} className="p-3 rounded-lg border border-[var(--border-hairline)] space-y-2 overflow-hidden">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
  <span className="font-bold text-[var(--accent-primary)]">{q.question_number}</span>
  {q.marks !== null && q.marks !== undefined && (
  <span className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] font-semibold">{q.marks}m</span>
  )}
  <span className="text-[11px] text-[var(--text-muted)]">Page {q.source_page ?? 1}</span>
+ {(paperDetail.resource_type === "previous_year_paper" || paperDetail.resource_type === "model_paper") && (
  <span className={`text-[10px] px-1.5 py-0.5 rounded ${q.is_compulsory ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]" : "bg-purple-50 text-purple-700"}`}>
  {q.is_compulsory ? "Compulsory" : "Optional"}
  </span>
+ )}
  {q.has_diagram_dependency && (
  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">
  Missing Context
  </span>
  )}
  </div>
- <div className="flex items-center gap-1.5">
+ <div className="flex items-center gap-1.5 min-w-0 max-w-full">
  <button
  type="button"
  onClick={() => flagMissingMutation.mutate({ qId: q.id, hasDiag: !q.has_diagram_dependency })}
- className="text-[10px] px-2 py-0.5 rounded border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)]"
+ className="text-[10px] px-2 py-0.5 rounded border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)] shrink-0"
  >
  {q.has_diagram_dependency ? "Clear Missing Flag" : "Flag Missing Data"}
  </button>
@@ -601,7 +606,7 @@ export const SubjectPYQWorkspace: React.FC<Props> = ({
  if (val === "oos") mapMutation.mutate({ qId: q.id, outOfSyllabus: true })
  else if (val) mapMutation.mutate({ qId: q.id, topicId: Number(val), outOfSyllabus: false })
  }}
- className="rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-[11px]"
+ className="rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] max-w-[220px] min-w-0 truncate"
  >
  <option value="">Unmapped</option>
  {allTopics.map((t) => (
@@ -692,6 +697,11 @@ export const SubjectPYQWorkspace: React.FC<Props> = ({
  {/* Sub-Tab 3: Historical Question Bank */}
  {subTab === "bank" && (
  <div className="space-y-3">
+ {(bankData?.total ?? 0) === 0 && papers.some((p) => p.review_status !== "confirmed") && (
+ <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-[var(--text-primary)]">
+ Question Bank only lists questions from <strong>confirmed</strong> resources. Open your uploaded resource under <strong>Papers &amp; Resources</strong> and click <strong>Confirm Paper</strong> to publish its extracted questions here.
+ </div>
+ )}
  <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center gap-2">
  <div className="relative flex-1 min-w-[180px]">
  <Search className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-2.5 top-2" />

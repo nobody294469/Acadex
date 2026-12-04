@@ -24,15 +24,33 @@ _METHOD_GROUPS = {
 }
 
 
+_SEMANTIC_CLUSTERS = [
+    ({"techno", "commercial", "metrics", "design"}, {"cost", "power", "consumption", "reliability", "time", "market", "performance", "trade", "offs"}),
+]
+
+
 def _tokens(text: str) -> set[str]:
     words = re.findall(r"[a-z0-9]+", text.lower())
     return {w for w in words if len(w) > 1 and w not in STOPWORDS}
+
+
+def _unit_hint_matches(unit_hint: Optional[str], unit_obj: Optional[Unit]) -> bool:
+    if not unit_hint or not unit_obj:
+        return False
+    h_num = re.search(r"\b(?:unit|module|chapter)\s*[-:]?\s*(\d+|[ivxlcdm]+)\b", unit_hint, re.IGNORECASE)
+    u_num = re.search(r"\b(?:unit|module|chapter)\s*[-:]?\s*(\d+|[ivxlcdm]+)\b", unit_obj.title, re.IGNORECASE)
+    if h_num and u_num and h_num.group(1).lower() == u_num.group(1).lower():
+        return True
+    h_toks = _tokens(unit_hint) - {"unit", "module", "chapter"}
+    u_toks = _tokens(unit_obj.title) - {"unit", "module", "chapter"}
+    return bool(h_toks and u_toks and len(h_toks & u_toks) >= 1)
 
 
 def align_question_to_syllabus(
     question_text: str,
     units: List[Unit],
     topics: List[Topic],
+    unit_hint: Optional[str] = None,
 ) -> Tuple[str, List[dict]]:
     """Deterministically maps a historical question to confirmed syllabus topics.
 
@@ -77,7 +95,15 @@ def align_question_to_syllabus(
         else:
             t_toks = _tokens(top.title)
             if t_toks and q_toks:
-                overlap = len(t_toks & q_toks) / len(t_toks)
+                common = t_toks & q_toks
+                overlap = len(common) / len(t_toks)
+                # Semantic cluster support (e.g. techno-commercial metrics <-> cost/power/reliability/time-to-market)
+                for c_topic, c_question in _SEMANTIC_CLUSTERS:
+                    if (t_toks & c_topic) and len(q_toks & c_question) >= 3:
+                        overlap = max(overlap, 0.72)
+                # Prevent single generic adjective like 'embedded' alone from matching 'Embedded Memory'
+                if len(common) == 1 and next(iter(common)) in {"embedded", "system", "systems", "introduction", "overview", "architecture"} and len(t_toks) >= 2:
+                    overlap = min(overlap, 0.25)
                 if has_knapsack_cue and "knapsack" in t_lower:
                     overlap = max(overlap, 0.75)
                 if overlap >= 0.65:
@@ -91,6 +117,10 @@ def align_question_to_syllabus(
 
         if base_score <= 0.0:
             continue
+
+        if _unit_hint_matches(unit_hint, unit_obj):
+            base_score += 0.25
+            base_reason += " Matches question's source unit heading."
 
         # Conservative method-alignment adjustment
         if requested_methods:

@@ -199,9 +199,18 @@ class AIExecutionController:
             # 4. Health tracker check
             if not AIHealthTracker.is_healthy(pid):
                 info = AIHealthTracker.get_info(pid)
-                reason = f"{pid} ({info.status.value})"
+                retry_hint = ""
+                if info.cooldown_until:
+                    rem = max(1, int((info.cooldown_until - datetime.now(timezone.utc)).total_seconds()))
+                    retry_hint = f", retry in {rem}s (at {info.cooldown_until.strftime('%H:%M:%S UTC')})"
+                elif info.quota_reset_at:
+                    retry_hint = f", resets at {info.quota_reset_at.strftime('%H:%M:%S UTC')}"
+                kind = "provider rate-limit" if info.status.value == "temporarily_rate_limited" else (
+                    "local cooldown" if info.status.value == "cooling_down" else info.status.value
+                )
+                reason = f"{pid} ({kind}{retry_hint})"
                 unhealthy_reasons.append(reason)
-                skipped_reasons[f"{pid}:{mid}"] = f"unhealthy: {info.status.value}"
+                skipped_reasons[f"{pid}:{mid}"] = f"unhealthy: {info.status.value}{retry_hint}"
                 continue
 
             # 5. Quota and rate-limit check

@@ -5,7 +5,7 @@ conditions/examples, branching decision flowcharts, and layout hints without
 generic filler or untrusted HTML/JS/SVG.
 """
 
-VISUAL_REVISION_PROMPT_VERSION = "v1.3"
+VISUAL_REVISION_PROMPT_VERSION = "v1.4"
 
 
 def build_visual_revision_system_prompt(visual_format: str, detail_level: str) -> str:
@@ -28,6 +28,11 @@ CRITICAL SECURITY & ACADEMIC RULES:
    processor_memory_bus, cortex_m_interrupt_flow, binary_recursion_tree), you may emit a
    VerifiedDiagramBlock with the exact primitive_id rather than inventing ad-hoc gate topology.
 7. Never claim a question is likely to appear on an exam without historical evidence.
+8. Technical & Architecture Accuracy (ARM/Embedded/Systems):
+   - Distinguish core architecture (e.g., ARMv7-M core, NVIC, CONTROL.nPRIV privilege levels, optional MPU) from vendor-specific peripherals (explicitly label STM32F4 registers like GPIOx->MODER/OTYPER/PUPDR or NXP LPC registers with their device family).
+   - Never claim "zero cycles" or "zero latency" for interrupt entry or tail-chaining (state accurate behavior: e.g., ~12 cycles hardware stacking, ~6 cycles tail-chaining on Cortex-M4).
+   - State that NVIC implements vendor-configured priority bits (__NVIC_PRIO_BITS, typically 3-8 MSBs) rather than assuming all 8 bits are implemented.
+   - Ensure register-level code examples configure EVERY stated requirement (e.g., if "no pull-up/pull-down" is specified, configure PUPDR explicitly).
 
 TARGET VISUAL FORMAT: {visual_format}
 DETAIL LEVEL: {detail_level}

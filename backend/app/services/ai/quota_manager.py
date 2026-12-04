@@ -133,6 +133,10 @@ MODEL_SPECIFIC_LIMITS: Dict[str, Dict[str, int]] = {
 class AIQuotaManager:
     """Manages persistent AI usage queries, pre-flight checks, and atomic quota reservations."""
 
+    # Maps active operation_id -> reservation_id so an operation and its own reservation
+    # are counted as 1 concurrent slot, while distinct operations/reservations count separately.
+    _op_to_reservation: Dict[str, str] = {}
+
     @classmethod
     def get_effective_student_limits(cls) -> Tuple[int, int, int, int]:
         """Returns (hourly_ops, daily_ops, daily_tokens, max_concurrent) from backend settings."""
@@ -211,25 +215,27 @@ class AIQuotaManager:
             AIOperation.unknown_tokens_count > 0,
         )
 
-        active_ops_count = session.exec(
+        active_op_ids = session.exec(
             _op_mode_filter(
-                select(func.count(AIOperation.id)).where(
+                select(AIOperation.operation_id).where(
                     AIOperation.student_id == student_id,
                     AIOperation.status == "in_progress",
                     AIOperation.created_at >= (now - timedelta(minutes=5)),
                 )
             )
-        ).one()
+        ).all()
+        active_ops_count = len(active_op_ids)
 
-        active_res_count = session.exec(
+        active_res_ids = session.exec(
             _res_mode_filter(
-                select(func.count(AIQuotaReservation.id)).where(
+                select(AIQuotaReservation.reservation_id).where(
                     AIQuotaReservation.student_id == student_id,
                     AIQuotaReservation.status == "active",
                     AIQuotaReservation.expires_at > now,
                 )
             )
-        ).one()
+        ).all()
+        active_res_count = len(active_res_ids)
 
         hourly_ops_count = session.exec(
             _op_mode_filter(
@@ -298,9 +304,15 @@ class AIQuotaManager:
         daily_ops_used = int(daily_ops_count + active_res_count)
         daily_tokens_used_int = int(daily_tokens_used)
         active_res_tokens_int = int(active_res_tokens)
-        # An in-flight operation holds both an in_progress AIOperation and an active AIQuotaReservation;
-        # take max() rather than summing so a single live call is counted as 1, not 2.
-        active_concurrent = int(max(active_ops_count, active_res_count))
+        # Identity-aware concurrency: a reservation linked to an active operation_id is the same
+        # logical execution; unlinked active reservations count as separate concurrent slots.
+        linked_res_ids = {
+            cls._op_to_reservation[op_id]
+            for op_id in active_op_ids
+            if op_id in cls._op_to_reservation
+        }
+        unlinked_res_ids = [rid for rid in active_res_ids if rid not in linked_res_ids]
+        active_concurrent = int(len(active_op_ids) + len(unlinked_res_ids))
 
         next_dt: Optional[datetime] = None
         if daily_ops_used >= daily_ops_limit or (daily_tokens_used_int + active_res_tokens_int) >= daily_token_limit:
@@ -660,6 +672,8 @@ class AIQuotaManager:
             session.add(reservation)
             session.commit()
             session.refresh(reservation)
+            if exclude_operation_id:
+                cls._op_to_reservation[exclude_operation_id] = reservation.reservation_id
             _ACTIVE_RESERVATIONS.add(reservation.reservation_id)
         return reservation
 
