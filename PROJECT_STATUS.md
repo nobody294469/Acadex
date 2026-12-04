@@ -4,7 +4,7 @@
 **Last Updated:** 2026-12-03
 
 ## Verified Baseline
-- **Backend Tests:** `377 passed` offline (`pytest backend/tests -q`, zero external AI inference).
+- **Backend Tests:** `383 passed` offline (`pytest backend/tests -q`, zero external AI inference).
 - **Frontend Build:** `oxlint` (`0 warnings, 0 errors`), `tsc -b`, `vite build` passing.
 - **Database:** SQLite (`backend/study.db`), Alembic head `0012_unified_exam_resources` (fresh DB migration verified `0001` → `0012`).
 - **Active Live Profile:** `restricted_multi_provider_live` (`AI_MODE=restricted_dev_live`, `AI_FREE_ONLY=true`, `AI_MAX_RETRIES=0`, `30` ops/hr, `100` ops/day, `250,000` tokens/day, `1` concurrent op) with `gemini-3.5-flash-lite` primary, `groq:openai/gpt-oss-120b` secondary (non-CMOS `algorithms`/`mathematics`/`computer_science` + validation), `openrouter:nvidia/nemotron-3-ultra-550b-a55b:free` async-only specialist, and `CLOUDFLARE_ENABLED=false`. Rollback profiles: `restricted_dev_live` (Gemini-only) and `safe_mock`.

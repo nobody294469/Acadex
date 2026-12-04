@@ -298,7 +298,9 @@ class AIQuotaManager:
         daily_ops_used = int(daily_ops_count + active_res_count)
         daily_tokens_used_int = int(daily_tokens_used)
         active_res_tokens_int = int(active_res_tokens)
-        active_concurrent = int(active_ops_count + active_res_count)
+        # An in-flight operation holds both an in_progress AIOperation and an active AIQuotaReservation;
+        # take max() rather than summing so a single live call is counted as 1, not 2.
+        active_concurrent = int(max(active_ops_count, active_res_count))
 
         next_dt: Optional[datetime] = None
         if daily_ops_used >= daily_ops_limit or (daily_tokens_used_int + active_res_tokens_int) >= daily_token_limit:

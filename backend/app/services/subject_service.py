@@ -172,51 +172,116 @@ def delete_subject(
     subject_id: int,
     student_id: int,
 ) -> bool:
+    from app.models.ai_usage import AIOperation
+    from app.models.attempt import AttemptAnswer, ExamAttempt
+    from app.models.evaluation import EvaluationResult, QuestionEvaluation
+    from app.models.learning import LearningMessage, LearningSession, UnderstandingCheck
+    from app.models.mistake import Mistake
     from app.models.note import Note
-    from app.models.learning import LearningSession
     from app.models.progress import StudentActivity, TopicProgress
-    from app.models.visual_revision import VisualRevision
     from app.models.pyq import PYQPaper, PYQChoiceGroup, PYQQuestion, PYQTopicMapping, PYQReviewRecord
-    from app.models.study_guide import StudyGuide, GenerationJob, StudyGuideMessage
+    from app.models.question import Question
+    from app.models.revision import (
+        RevisionPracticeAnswer,
+        RevisionPracticeAttempt,
+        RevisionPracticeQuestion,
+        RevisionSection,
+        RevisionSession,
+        RevisionUnderstandingCheck,
+    )
+    from app.models.study_guide import StudyGuide, GenerationJob, StudyGuideMessage, StudyGuideSection
+    from app.models.test import Test
+    from app.models.visual_revision import VisualRevision
 
     subject = get_subject_by_id_for_student(session, subject_id, student_id)
 
-    for gj in session.exec(select(GenerationJob).where(GenerationJob.subject_id == subject_id)).all():
-        session.delete(gj)
-    for sg in session.exec(select(StudyGuide).where(StudyGuide.subject_id == subject_id)).all():
-        for msg in session.exec(select(StudyGuideMessage).where(StudyGuideMessage.guide_id == sg.id)).all():
-            session.delete(msg)
-        session.delete(sg)
+    try:
+        # 1. Preserve AI quota history while detaching subject FK
+        for op in session.exec(select(AIOperation).where(AIOperation.subject_id == subject_id)).all():
+            op.subject_id = None
+            session.add(op)
 
-    for pq in session.exec(select(PYQQuestion).where(PYQQuestion.subject_id == subject_id)).all():
-        for tm in session.exec(select(PYQTopicMapping).where(PYQTopicMapping.pyq_question_id == pq.id)).all():
-            session.delete(tm)
-        session.delete(pq)
-    for pp in session.exec(select(PYQPaper).where(PYQPaper.subject_id == subject_id)).all():
-        for cg in session.exec(select(PYQChoiceGroup).where(PYQChoiceGroup.paper_id == pp.id)).all():
-            session.delete(cg)
-        for rr in session.exec(select(PYQReviewRecord).where(PYQReviewRecord.paper_id == pp.id)).all():
-            session.delete(rr)
-        session.delete(pp)
-    for vr in session.exec(select(VisualRevision).where(VisualRevision.subject_id == subject_id)).all():
-        session.delete(vr)
-    for tp in session.exec(select(TopicProgress).where(TopicProgress.subject_id == subject_id)).all():
-        session.delete(tp)
-    for act in session.exec(select(StudentActivity).where(StudentActivity.subject_id == subject_id)).all():
-        session.delete(act)
+        # 2. Study Guides & Generation Jobs (messages -> sections -> jobs -> guides)
+        for gj in session.exec(select(GenerationJob).where(GenerationJob.subject_id == subject_id)).all():
+            session.delete(gj)
+        for sg in session.exec(select(StudyGuide).where(StudyGuide.subject_id == subject_id)).all():
+            for msg in session.exec(select(StudyGuideMessage).where(StudyGuideMessage.guide_id == sg.id)).all():
+                session.delete(msg)
+            for sec in session.exec(select(StudyGuideSection).where(StudyGuideSection.guide_id == sg.id)).all():
+                session.delete(sec)
+            session.delete(sg)
 
-    notes_stmt = select(Note).where(Note.subject_id == subject_id)
-    for note in session.exec(notes_stmt).all():
-        session.delete(note)
+        # 3. Revision sessions (depends on mistakes, topics, units, subject)
+        for rs in session.exec(select(RevisionSession).where(RevisionSession.subject_id == subject_id)).all():
+            for ruc in session.exec(select(RevisionUnderstandingCheck).where(RevisionUnderstandingCheck.revision_session_id == rs.id)).all():
+                session.delete(ruc)
+            for rsec in session.exec(select(RevisionSection).where(RevisionSection.revision_session_id == rs.id)).all():
+                session.delete(rsec)
+            for rpa in session.exec(select(RevisionPracticeAttempt).where(RevisionPracticeAttempt.revision_session_id == rs.id)).all():
+                for ans in session.exec(select(RevisionPracticeAnswer).where(RevisionPracticeAnswer.practice_attempt_id == rpa.id)).all():
+                    session.delete(ans)
+                for rpq in session.exec(select(RevisionPracticeQuestion).where(RevisionPracticeQuestion.practice_attempt_id == rpa.id)).all():
+                    session.delete(rpq)
+                session.delete(rpa)
+            session.delete(rs)
 
-    for unit in subject.units:
-        for topic in unit.topics:
-            sessions_stmt = select(LearningSession).where(LearningSession.topic_id == topic.id)
-            for ls in session.exec(sessions_stmt).all():
-                session.delete(ls)
+        # 4. Mistakes & Practice Tests (mistakes -> question_evaluations -> evaluation_results -> attempt_answers -> attempts -> questions -> tests)
+        for m in session.exec(select(Mistake).where(Mistake.subject_id == subject_id)).all():
+            session.delete(m)
+        for t in session.exec(select(Test).where(Test.subject_id == subject_id)).all():
+            for er in session.exec(select(EvaluationResult).where(EvaluationResult.test_id == t.id)).all():
+                for qe in session.exec(select(QuestionEvaluation).where(QuestionEvaluation.evaluation_result_id == er.id)).all():
+                    session.delete(qe)
+                session.delete(er)
+            for att in session.exec(select(ExamAttempt).where(ExamAttempt.test_id == t.id)).all():
+                for aa in session.exec(select(AttemptAnswer).where(AttemptAnswer.attempt_id == att.id)).all():
+                    session.delete(aa)
+                session.delete(att)
+            for q in session.exec(select(Question).where(Question.test_id == t.id)).all():
+                session.delete(q)
+            session.delete(t)
 
-    session.delete(subject)
-    session.commit()
+        # 5. PYQ Exam Resources
+        for pq in session.exec(select(PYQQuestion).where(PYQQuestion.subject_id == subject_id)).all():
+            for tm in session.exec(select(PYQTopicMapping).where(PYQTopicMapping.pyq_question_id == pq.id)).all():
+                session.delete(tm)
+            session.delete(pq)
+        for pp in session.exec(select(PYQPaper).where(PYQPaper.subject_id == subject_id)).all():
+            for cg in session.exec(select(PYQChoiceGroup).where(PYQChoiceGroup.paper_id == pp.id)).all():
+                session.delete(cg)
+            for rr in session.exec(select(PYQReviewRecord).where(PYQReviewRecord.paper_id == pp.id)).all():
+                session.delete(rr)
+            session.delete(pp)
+
+        # 6. Visual revisions, progress, activities, notes
+        for vr in session.exec(select(VisualRevision).where(VisualRevision.subject_id == subject_id)).all():
+            session.delete(vr)
+        for tp in session.exec(select(TopicProgress).where(TopicProgress.subject_id == subject_id)).all():
+            session.delete(tp)
+        for act in session.exec(select(StudentActivity).where(StudentActivity.subject_id == subject_id)).all():
+            session.delete(act)
+        for note in session.exec(select(Note).where(Note.subject_id == subject_id)).all():
+            session.delete(note)
+
+        # 7. Learning sessions (understanding_checks -> learning_messages -> learning_sessions)
+        for unit in subject.units:
+            for topic in unit.topics:
+                for ls in session.exec(select(LearningSession).where(LearningSession.topic_id == topic.id)).all():
+                    for uc in session.exec(select(UnderstandingCheck).where(UnderstandingCheck.session_id == ls.id)).all():
+                        session.delete(uc)
+                    for lm in session.exec(select(LearningMessage).where(LearningMessage.session_id == ls.id)).all():
+                        session.delete(lm)
+                    session.delete(ls)
+
+        session.flush()
+        session.delete(subject)
+        session.commit()
+    except Exception as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete course and its dependent records: {exc}",
+        ) from exc
 
     storage = get_storage()
     storage.delete_subject_directory(student_id=student_id, subject_id=subject_id)

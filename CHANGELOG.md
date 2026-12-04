@@ -10,6 +10,12 @@ All notable engineering milestones leading up to the initial private repository 
 - `PrivacyClassification` routing foundation separating data-retention and model-training policies and requiring explicit consent for user-provided/private material.
 
 ### Fixed
+- **Phase 12C.3 Live Acceptance Corrections & Academic Quality:**
+  - Fixed `delete_subject` (`subject_service.py`) to cascade cleanly across `StudyGuideSection`, `Test`/`Question`/`ExamAttempt`/`EvaluationResult`/`Mistake`, `RevisionSession`, `LearningSession`, and `PYQPaper` while detaching `AIOperation.subject_id` to preserve quota history.
+  - Fixed `syllabus_service.py` to merge deterministic `seg.supplementary_sections` (Objectives, Outcomes, Textbooks, References, Tutorials) with LLM-extracted sections instead of skipping them when `Prerequisites` is present, and deduplicated redundant paradigm headers (`Greedy Method` + `General strategy`) + split paired problems (`Closest-Pair and Convex-Hull Problems`).
+  - Refined `study_guide_service.py` Knapsack validation to allow legitimate Greedy vs. DP comparisons while still rejecting DP-only teaching in Greedy units, updated `STUDY_GUIDE_SYSTEM_PROMPT` (`v1.2`) for tutor-style structured Learn and concise exam-oriented Notes, and added actionable `503 UNAVAILABLE` recovery messages.
+  - Fixed `AIQuotaManager.get_student_quota_snapshot` concurrency double-counting (`max(active_ops_count, active_res_count)` instead of summing), and raised `compute_visual_output_budget` (`visual_revision_service.py`) to prevent `VisualRevisionContent` JSON truncation.
+  - Added `UNIT`-grouped unnumbered Question Bank extraction in `pyq_choice_parser.py` (extracting all 46 questions from `ESD_question_bank.docx`), auto-inferred `teacher_question_bank`, marked 0-question extractions as `no_questions_extracted`, and blocked confirming 0-question resources (`409 Conflict`).
 - **Phase 12C.1 Personal Acceptance Recovery, Academic Quality & Assessment Integrity:**
   - Fixed `scripts/start_local_v1.ps1` silent `safe_mock` override when `.env` specifies a live profile, added `restricted_multi_provider_live` profile support, and ensured `/api/system/ai-status` reports `safe_mock` when `AI_MODE=mock`.
   - Improved `syllabus_preprocessor.py` and `syllabus_service.py` to split `Category: a, b, c` and semicolon-delimited items into distinct teachable topics, strip trailing sentence punctuation, and render wrapping multi-line topic editors with `Combined topic` / `Fragment?` badges in `CreateSubjectSyllabusPage.tsx`.

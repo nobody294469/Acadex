@@ -63,10 +63,21 @@ async def extract_syllabus_from_text(
     if not result.teaching_hours and seg.teaching_hours:
         result.teaching_hours = seg.teaching_hours
 
-    if seg.supplementary_sections and not result.supplementary_sections:
-        result.supplementary_sections = [
-            SupplementarySection.model_validate(s) for s in seg.supplementary_sections
-        ]
+    if seg.supplementary_sections:
+        merged_supp: list[SupplementarySection] = []
+        seen_supp: set[tuple[str, str]] = set()
+        for s in (result.supplementary_sections or []):
+            key = (s.section_type.strip().lower(), s.title.strip().lower())
+            if key not in seen_supp:
+                seen_supp.add(key)
+                merged_supp.append(s)
+        for s_dict in seg.supplementary_sections:
+            s_obj = SupplementarySection.model_validate(s_dict)
+            key = (s_obj.section_type.strip().lower(), s_obj.title.strip().lower())
+            if key not in seen_supp:
+                seen_supp.add(key)
+                merged_supp.append(s_obj)
+        result.supplementary_sections = merged_supp
     if seg.detected_subjects and not result.detected_subjects:
         result.detected_subjects = [
             DetectedSubjectSection.model_validate(d) for d in seg.detected_subjects
@@ -90,16 +101,75 @@ _CONTAINER_PREFIXES = (
 )
 
 
+def _expand_paired_topic_title(title: str) -> list[str]:
+    """Splits paired plural topic phrases like 'Closest-Pair and Convex-Hull Problems'
+    into ['Closest-Pair Problem', 'Convex-Hull Problem'] without touching single concepts.
+    """
+    import re
+    m = re.match(
+        r"^([A-Za-z0-9\-]+(?:\s+[A-Za-z0-9\-]+)?)\s+and\s+([A-Za-z0-9\-]+(?:\s+[A-Za-z0-9\-]+)?)\s+(Problems|Algorithms)$",
+        title.strip(),
+    )
+    if m:
+        singular = "Problem" if m.group(3).lower() == "problems" else "Algorithm"
+        return [f"{m.group(1).strip()} {singular}", f"{m.group(2).strip()} {singular}"]
+    return [title]
+
+
+def _is_redundant_paradigm_parent(parent_title: str, first_sub: str, unit_title: str) -> bool:
+    """True when parent_title is just a bare paradigm header (e.g. 'Greedy Method',
+    'Dynamic Programming Strategy', 'Backtracking Strategy') and first_sub is 'General strategy'
+    or repeats the paradigm name.
+    """
+    p_low = parent_title.lower().strip()
+    s_low = first_sub.lower().strip()
+    u_low = unit_title.lower().strip()
+    if "general strategy" in s_low:
+        return True
+    bare_headers = {
+        "greedy method",
+        "greedy technique",
+        "dynamic programming",
+        "dynamic programming strategy",
+        "backtracking",
+        "backtracking strategy",
+        "branch and bound",
+        "branch and bound strategy",
+        "divide and conquer",
+        "brute force",
+    }
+    return p_low in bare_headers or p_low in u_low
+
+
 def normalize_extraction_subtopics(result: SyllabusExtractionResult) -> SyllabusExtractionResult:
     """Deterministically promotes multi-item or strategy-container subtopics into unit-scoped
     topics so individual algorithms (e.g. 0/1 Knapsack, Floyd's, Prim's, Master's theorem)
     can be selected independently in Learn, Notes, Tests, and TopicProgress without merging
-    across units.
+    across units or emitting redundant paradigm headers.
     """
     for u_idx, unit in enumerate(result.units):
         unit.order = u_idx + 1
         unit.title = unit.title.strip()
         normalized: list[TopicExtraction] = []
+        seen_titles: set[str] = set()
+
+        def _append_topic(t_title: str, desc: Optional[str], src_page: Optional[int], src_excerpt: Optional[str], uncertain: bool) -> None:
+            for expanded in _expand_paired_topic_title(t_title):
+                key = expanded.strip().lower()
+                if key and key not in seen_titles:
+                    seen_titles.add(key)
+                    normalized.append(
+                        TopicExtraction(
+                            title=expanded,
+                            order=len(normalized) + 1,
+                            description=desc,
+                            subtopics=[],
+                            source_page=src_page,
+                            source_excerpt=src_excerpt,
+                            uncertain=uncertain,
+                        )
+                    )
+
         for topic in unit.topics:
             topic.title = normalize_topic_title(topic.title)
             subs = [normalize_topic_title(s) for s in (topic.subtopics or []) if s and s.strip()]
@@ -108,47 +178,52 @@ def normalize_extraction_subtopics(result: SyllabusExtractionResult) -> Syllabus
                 split_items = split_comma_separated_topics(topic.title)
                 if len(split_items) > 1:
                     for item in split_items:
-                        normalized.append(
-                            TopicExtraction(
-                                title=item,
-                                order=len(normalized) + 1,
-                                description=topic.description,
-                                subtopics=[],
-                                source_page=topic.source_page,
-                                source_excerpt=topic.source_excerpt or topic.title[:240],
-                                uncertain=topic.uncertain,
-                            )
-                        )
+                        _append_topic(item, topic.description, topic.source_page, topic.source_excerpt or topic.title[:240], topic.uncertain)
                     continue
             if len(subs) >= 2 or (len(subs) == 1 and is_container):
+                if _is_redundant_paradigm_parent(topic.title, subs[0], unit.title):
+                    first_sub = subs[0]
+                    if topic.title.split()[0].lower() not in first_sub.lower():
+                        first_sub = f"{topic.title}: {first_sub}"
+                    _append_topic(first_sub, topic.description, topic.source_page, topic.source_excerpt, topic.uncertain)
+                    for sub in subs[1:]:
+                        _append_topic(sub, f"Part of {topic.title}", topic.source_page, topic.source_excerpt, topic.uncertain)
+                    continue
                 parent_desc = topic.description or f"Subtopics: {', '.join(subs)}"
-                normalized.append(
-                    TopicExtraction(
-                        title=topic.title,
-                        order=len(normalized) + 1,
-                        description=parent_desc,
-                        subtopics=[],
-                        source_page=topic.source_page,
-                        source_excerpt=topic.source_excerpt,
-                        uncertain=topic.uncertain,
-                    )
-                )
+                _append_topic(topic.title, parent_desc, topic.source_page, topic.source_excerpt, topic.uncertain)
                 for sub in subs:
-                    normalized.append(
+                    _append_topic(sub, f"Part of {topic.title}", topic.source_page, topic.source_excerpt, topic.uncertain)
+            else:
+                desc = topic.description or (f"Subtopics: {', '.join(subs)}" if subs else None)
+                _append_topic(topic.title, desc, topic.source_page, topic.source_excerpt, topic.uncertain)
+
+        deduped: list[TopicExtraction] = []
+        i = 0
+        while i < len(normalized):
+            curr = normalized[i]
+            if i + 1 < len(normalized):
+                nxt = normalized[i + 1]
+                if _is_redundant_paradigm_parent(curr.title, nxt.title, unit.title) and "general strategy" in nxt.title.lower():
+                    merged_title = (
+                        nxt.title
+                        if curr.title.split()[0].lower() in nxt.title.lower()
+                        else f"{curr.title}: {nxt.title}"
+                    )
+                    deduped.append(
                         TopicExtraction(
-                            title=sub,
-                            order=len(normalized) + 1,
-                            description=f"Part of {topic.title}",
+                            title=merged_title,
+                            order=len(deduped) + 1,
+                            description=nxt.description or curr.description,
                             subtopics=[],
-                            source_page=topic.source_page,
-                            source_excerpt=topic.source_excerpt,
-                            uncertain=topic.uncertain,
+                            source_page=nxt.source_page or curr.source_page,
+                            source_excerpt=nxt.source_excerpt or curr.source_excerpt,
+                            uncertain=curr.uncertain or nxt.uncertain,
                         )
                     )
-            else:
-                if subs and not topic.description:
-                    topic.description = f"Subtopics: {', '.join(subs)}"
-                topic.order = len(normalized) + 1
-                normalized.append(topic)
-        unit.topics = normalized
+                    i += 2
+                    continue
+            curr.order = len(deduped) + 1
+            deduped.append(curr)
+            i += 1
+        unit.topics = deduped
     return result

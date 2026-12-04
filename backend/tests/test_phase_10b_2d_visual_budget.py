@@ -20,7 +20,7 @@ def test_format_aware_visual_output_budget_policy():
     solved_det = compute_visual_output_budget("solved_example", "detailed", 1)
     multi_comp = compute_visual_output_budget("comparison_sheet", "standard", 3)
 
-    assert 1400 <= quick_concise < formula_std < solved_det <= 3500
+    assert 1400 <= quick_concise < formula_std < solved_det <= 6000
     assert multi_comp > compute_visual_output_budget("comparison_sheet", "standard", 1)
 
 

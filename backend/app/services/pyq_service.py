@@ -354,11 +354,16 @@ class PYQService:
             paper.extraction_completeness = "reconciliation_conflict"
             paper.review_status = "needs_review"
         else:
-            paper.extraction_status = "extracted" if persisted_questions else "partial"
-            if extra_gaps:
-                paper.extraction_completeness = "partial_chunk_failed"
+            if not persisted_questions:
+                paper.extraction_status = "failed"
+                paper.extraction_completeness = "no_questions_extracted"
+                paper.review_status = "needs_review"
             else:
-                paper.extraction_completeness = "complete"
+                paper.extraction_status = "extracted"
+                if extra_gaps:
+                    paper.extraction_completeness = "partial_chunk_failed"
+                else:
+                    paper.extraction_completeness = "complete"
 
         gaps_json = serialize_reconciliation_gaps(extra_gaps or [], reconciliation)
         if gaps_json:
@@ -408,11 +413,16 @@ class PYQService:
 
         now = datetime.now(timezone.utc)
         joined_excerpt = "\n".join(t for _, t in pages if t)[:2000]
+        inferred_rt = str(meta.get("resource_type") or "previous_year_paper")
+        name_blob = f"{safe_name} {title}".lower()
+        if inferred_rt == "previous_year_paper" and ("question bank" in name_blob or "question_bank" in name_blob):
+            inferred_rt = "teacher_question_bank"
+
         paper = PYQPaper(
             student_id=student_id,
             subject_id=subject_id,
             title=title.strip() or safe_name,
-            resource_type=str(meta.get("resource_type") or "previous_year_paper"),
+            resource_type=inferred_rt,
             source_description=meta.get("source_description"),
             teacher_or_source=meta.get("teacher_or_source"),
             original_filename=safe_name,
@@ -847,6 +857,11 @@ class PYQService:
                 detail=f"Cannot confirm paper while extraction completeness is '{p.extraction_completeness}'. Resolve extraction/reconciliation issues first.",
             )
         questions = session.exec(select(PYQQuestion).where(PYQQuestion.paper_id == p.id)).all()
+        if len(questions) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Cannot confirm an exam resource with 0 extracted questions. Add questions manually or re-run extraction first.",
+            )
         now = datetime.now(timezone.utc)
         for q in questions:
             q.student_confirmed = True

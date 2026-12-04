@@ -54,14 +54,14 @@ logger = logging.getLogger("studiy.visual_revision")
 MAX_SUBJECT_PACK_UNITS = 10
 
 _FORMAT_BASE_OUTPUT_BUDGETS: dict[str, int] = {
-    "quick_infographic": 1800,
-    "handwritten_sheet": 1800,
-    "mind_map": 2000,
-    "flowchart": 2000,
-    "formula_sheet": 2400,
-    "comparison_sheet": 2400,
-    "solved_example": 2600,
-    "exam_ready_sheet": 2600,
+    "quick_infographic": 3600,
+    "handwritten_sheet": 3600,
+    "mind_map": 3800,
+    "flowchart": 3800,
+    "formula_sheet": 4200,
+    "comparison_sheet": 4200,
+    "solved_example": 4400,
+    "exam_ready_sheet": 4400,
 }
 
 
@@ -71,14 +71,14 @@ def compute_visual_output_budget(
     topic_count: int = 1,
 ) -> int:
     """Deterministic format- and scope-aware output token budget for Visual Revision."""
-    base = _FORMAT_BASE_OUTPUT_BUDGETS.get(visual_format, 2200)
+    base = _FORMAT_BASE_OUTPUT_BUDGETS.get(visual_format, 3800)
     if detail_level == "concise":
-        base -= 300
+        base -= 400
     elif detail_level == "detailed":
-        base += 400
+        base += 600
     if topic_count > 1:
-        base += min(400, (topic_count - 1) * 150)
-    return max(1400, min(3500, base))
+        base += min(1200, (topic_count - 1) * 200)
+    return max(2400, min(6000, base))
 
 
 def recommend_visual_format_deterministic(

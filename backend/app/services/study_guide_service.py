@@ -204,9 +204,16 @@ def _validate_section_content(
             *blk.common_mistakes,
             *blk.key_points,
         ]).lower()
+        primary_text = " ".join([
+            blk.explanation or "",
+            *blk.formulas,
+            *blk.examples,
+        ]).lower()
         if not is_mock and "[mock placeholder]" in blk_text:
             raise ValueError(f"Generated live content for '{blk.topic_title}' contained placeholder text.")
-        if is_greedy_unit and "0/1" not in blk.topic_title.lower() and ("dp[i][w]" in blk_text or "o(nw)" in blk_text):
+        has_dp_signature = "dp[i][w]" in primary_text or "o(nw)" in primary_text
+        has_greedy_knapsack = any(k in primary_text for k in ("fractional", "profit-to-weight", "value-to-weight", "p_i / w_i", "p_i/w_i", "greedy"))
+        if is_greedy_unit and "0/1" not in blk.topic_title.lower() and has_dp_signature and not has_greedy_knapsack:
             raise ValueError(
                 f"Cross-method contamination detected in '{blk.topic_title}': Dynamic Programming 0/1 Knapsack recurrence found inside a Greedy unit."
             )
@@ -610,12 +617,21 @@ class StudyGuideService:
                 session.commit()
                 return
             except (AIError, ValueError, Exception) as exc:
+                raw_msg = str(exc)
+                low_msg = raw_msg.lower()
+                if "503" in low_msg or "unavailable" in low_msg or "high demand" in low_msg:
+                    friendly_msg = (
+                        "Temporary AI provider unavailability (503 / high demand). "
+                        "Completed sections are saved — use Resume to retry remaining section(s) without regenerating finished parts."
+                    )
+                else:
+                    friendly_msg = raw_msg
                 sec.status = "failed"
-                sec.error_message = str(exc)
+                sec.error_message = friendly_msg
                 sec.updated_at = datetime.now(timezone.utc)
                 job.calls_used += 1
                 job.status = "partially_completed" if guide.completed_sections > 0 else "failed"
-                job.error_message = str(exc)
+                job.error_message = friendly_msg
                 guide.status = job.status
                 session.add(sec)
                 session.add(job)

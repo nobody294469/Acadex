@@ -215,4 +215,54 @@ def parse_deterministic_questions_from_pages(
                         questions[-1]["marks"] = float(m_cont.group(1))
                         questions[-1]["extraction_confidence"] = "high"
 
+    if not questions:
+        # Question Bank fallback: extract unnumbered lines under UNIT/Module/Topic headings
+        unit_heading_re = re.compile(r"^(?:unit|module|chapter)\s*[-:]?\s*(\d+|[ivxlcdm]+)\b[:\-\s]*(.*)$", re.IGNORECASE)
+        meta_skip_re = re.compile(
+            r"^(?:page\s+\d+|course\s+(?:code|name|title)|subject|semester|total\s+marks|time\s*:|note\s*:|instructions?\s*:|question\s+bank)\b",
+            re.IGNORECASE,
+        )
+        current_unit_hint: Optional[str] = None
+        saw_unit_heading = False
+        candidate_lines: List[Tuple[int, str, Optional[str]]] = []
+        for page_num, text in pages:
+            for raw_line in text.splitlines():
+                line = raw_line.strip()
+                if not line or injection_re.search(line):
+                    continue
+                if line.startswith("--- BEGIN UNTRUSTED") or line.startswith("--- END UNTRUSTED") or line.startswith("Subject:") or line.startswith("Resource Type:"):
+                    continue
+                um = unit_heading_re.match(line)
+                if um:
+                    saw_unit_heading = True
+                    current_unit_hint = line
+                    continue
+                if meta_skip_re.match(line) or len(line) < 15:
+                    continue
+                candidate_lines.append((page_num, line, current_unit_hint))
+
+        if saw_unit_heading and candidate_lines:
+            for idx, (page_num, line, u_hint) in enumerate(candidate_lines, 1):
+                m_marks = marks_re.search(line)
+                marks = float(m_marks.group(1)) if m_marks else None
+                q_lower = line.lower()
+                q_type = "numerical" if any(k in q_lower for k in ("calculate", "compute", "find the value", "weights", "capacity", "recurrence", "solve")) else (
+                    "comparison" if ("compare" in q_lower or "differentiate" in q_lower or " vs " in q_lower) else (
+                        "long_answer" if (marks is not None and marks >= 8) else "short_answer"
+                    )
+                )
+                questions.append({
+                    "question_number": f"Q{idx}",
+                    "parent_question_number": None,
+                    "original_text": line,
+                    "marks": marks,
+                    "source_page": page_num,
+                    "source_excerpt": line[:240],
+                    "question_type": q_type,
+                    "is_compulsory": True,
+                    "choice_group_label": u_hint[:80] if u_hint else None,
+                    "has_diagram_dependency": any(k in q_lower for k in diag_kw),
+                    "extraction_confidence": "high" if marks is not None else "medium",
+                })
+
     return choice_groups, questions
