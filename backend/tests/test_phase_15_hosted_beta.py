@@ -338,3 +338,20 @@ def test_byok_encryption_isolation_and_disabled_shared_ai(monkeypatch):
                         session=session,
                     )
                 )
+
+
+def test_pg_strict_ssl_cannot_be_overridden_by_url_query(tmp_path, monkeypatch):
+    from app.core.database import build_pg_url_and_connect_args
+
+    ca_file = tmp_path / "prod-ca-2021.crt"
+    ca_file.write_text("DUMMY-CA", encoding="utf-8")
+
+    monkeypatch.setattr(settings, "DATABASE_SSL_MODE", "verify-full")
+    monkeypatch.setattr(settings, "DATABASE_SSL_ROOT_CERT", str(ca_file))
+
+    clean_url, cargs = build_pg_url_and_connect_args(
+        "postgresql+psycopg://acadex_app:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    )
+    assert "sslmode=" not in clean_url.lower()
+    assert cargs["sslmode"] == "verify-full"
+    assert cargs["sslrootcert"] == str(ca_file)
