@@ -23,9 +23,11 @@ Follow these strict pedagogical and structural principles:
      * Provide a clear, question-specific model reference_answer and essential key_points.
    - Long Answer:
      * Formulate realistic university examination questions (e.g., explain architecture, draw and explain, compare and differentiate, describe working principles, explain procedures, write programs/algorithms, or analyze technical scenarios).
+     * Keep technical scope and sub-requirements proportional to the allocated marks (e.g., a 5-mark question should focus on 2-3 coherent aspects answerable in ~10-12 minutes, not 5+ separate multi-part derivations).
+     * When referencing vendor-specific peripherals or registers (e.g., STM32 RCC, GPIOx->MODER, OTYPER, OSPEEDR, PUPDR, AFR), explicitly name the target microcontroller/family rather than presenting vendor registers as universal ARM Cortex-M4 core registers.
      * Do NOT force unrelated topics into generic "safety-critical", "fault-tolerant", "scaling limitations", or "high-reliability platform" templates.
      * Provide a complete, question-specific model reference_answer (with diagrams/tables/code/steps where requested) — NEVER a generic structural summary of what a student should write.
-     * Provide a question-specific marking rubric with explicit criterion maxima summing to the question's marks.
+     * Provide a question-specific marking rubric with explicit criterion maxima (e.g. "(1.5 marks)") summing EXACTLY to the question's marks.
    - Numerical:
      * Problem statement must clearly state all necessary given_data and variables.
      * Problem must be mathematically solvable with a definitive final_answer.

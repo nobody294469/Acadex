@@ -30,9 +30,9 @@ from app.schemas.test import (
     QuestionEmphasis,
     QuestionType,
     QuestionTypeConfig,
-    TestConfigureRequest,
+    TestConfigureRequest as ConfigureTestRequest,
     TestDifficulty,
-    TestScope,
+    TestScope as ExamScope,
 )
 from app.services.ai.errors import AIRateLimitError
 from app.services.ai.execution_controller import AIExecutionController
@@ -230,9 +230,9 @@ def test_four_long_answer_generation_efficiency_and_partial_resume_on_rate_limit
         engine = _make_engine()
         with Session(engine) as session:
             student, subj, u4, topics = _seed_esd_unit4(session)
-            req = TestConfigureRequest(
+            req = ConfigureTestRequest(
                 title="ESD Unit 4 Long Answer",
-                scope=TestScope.SELECT_UNITS,
+                scope=ExamScope.SELECT_UNITS,
                 selected_unit_ids=[u4.id],
                 difficulty=TestDifficulty.HARD,
                 question_types=[
@@ -348,9 +348,9 @@ def test_numerical_format_suitability_warning_preserves_user_selection():
     engine = _make_engine()
     with Session(engine) as session:
         student, subj, u4, _ = _seed_esd_unit4(session)
-        req = TestConfigureRequest(
+        req = ConfigureTestRequest(
             title="ESD Numerical Suitability",
-            scope=TestScope.SELECT_UNITS,
+            scope=ExamScope.SELECT_UNITS,
             selected_unit_ids=[u4.id],
             difficulty=TestDifficulty.HARD,
             question_types=[
@@ -367,3 +367,121 @@ def test_numerical_format_suitability_warning_preserves_user_selection():
         assert plan.total_questions == 6
         assert plan.by_question_type[0].question_type == QuestionType.NUMERICAL
         assert any("Numerical format selected" in w for w in plan.warnings)
+
+
+def test_rubric_integrity_parsing_full_marks_and_malformed_rejection():
+    import json
+    from app.models.question import Question
+    from app.schemas.evaluation import LongAnswerEvaluationOutput, RubricCriterionResult
+    from app.schemas.question import BlueprintItem
+    from app.services.evaluation_service import EvaluationError, evaluate_long_answer, parse_and_validate_rubric_criteria
+    from app.services.question_validator import QuestionValidator
+
+    # 1. Explicit fractional rubric weights sum to 5.0 (not floor-divided to 1+1+1=3)
+    parsed = parse_and_validate_rubric_criteria(
+        [
+            "Explains Harvard architecture (1.5 marks)",
+            "Details 3-stage pipeline (1.5 marks)",
+            "Analyzes Bus Matrix determinism (2.0 marks)",
+        ],
+        5.0,
+    )
+    assert [c["marks"] for c in parsed] == [1.5, 1.5, 2.0]
+    assert sum(c["marks"] for c in parsed) == 5.0
+
+    # 2. Plain-text rubric without numbers distributes 5.0 evenly with exact sum
+    plain = parse_and_validate_rubric_criteria(["Point A", "Point B", "Point C"], 5.0)
+    assert round(sum(c["marks"] for c in plain), 2) == 5.0
+
+    # 3. Malformed explicit rubric (1+1+1=3 != 5) is rejected (never silently normalized)
+    with pytest.raises(EvaluationError, match="Malformed rubric"):
+        parse_and_validate_rubric_criteria(
+            ["Criterion A (1.0 mark)", "Criterion B (1.0 mark)", "Criterion C (1.0 mark)"],
+            5.0,
+        )
+
+    bp = BlueprintItem(
+        test_id=1,
+        slot_index=1,
+        unit_id=1,
+        unit_title="Unit 4: ARM cortex",
+        target_topic_id=1,
+        target_topic_title="Interrupt Structure",
+        question_type=QuestionType.LONG_ANSWER,
+        difficulty=TestDifficulty.HARD,
+        marks=5,
+    )
+    bad_q = GeneratedQuestionItem(
+        slot_index=1,
+        question_type=QuestionType.LONG_ANSWER,
+        difficulty=TestDifficulty.HARD,
+        marks=5,
+        primary_topic_id=1,
+        question_text="Explain NVIC interrupt priority management and tail-chaining.",
+        reference_answer="Complete model answer covering NVIC priority, stacking, and ~6-cycle tail-chaining.",
+        rubric=["Part A (1.0 mark)", "Part B (1.0 mark)", "Part C (1.0 mark)"],
+    )
+    ok_gen, err_gen = QuestionValidator.validate_candidate(bad_q, bp, {1}, [])
+    assert ok_gen is False
+    assert "does not match allocated question marks" in err_gen
+
+    # 4. Full-marks evaluation (5.0/5.0) succeeds; out-of-bounds criterion (2.0 > 1.5) fails
+    q_db = Question(
+        id=99,
+        test_id=1,
+        unit_id=1,
+        primary_topic_id=1,
+        slot_index=1,
+        question_type="long_answer",
+        difficulty="hard",
+        marks=5,
+        question_text="Explain Harvard architecture and bus matrix in Cortex-M4.",
+        correct_answer="Model reference answer.",
+        rubric_json=json.dumps([
+            "Explains Harvard architecture (1.5 marks)",
+            "Details 3-stage pipeline (1.5 marks)",
+            "Analyzes Bus Matrix determinism (2.0 marks)",
+        ]),
+    )
+
+    class _EvalFakeLLM:
+        def __init__(self, out):
+            self._out = out
+
+        async def generate_structured_with_meta(self, **kwargs):
+            return self._out, AIResponseMetadata(
+                provider_id="mock",
+                model_id="mock-academic-engine",
+                execution_mode="mock",
+                correlation_id="eval-test",
+                usage=AIUsageMetadata(input_tokens=100, output_tokens=50, total_tokens=150),
+            )
+
+    full_out = LongAnswerEvaluationOutput(
+        awarded_marks=5.0,
+        feedback="Complete and accurate explanation across all criteria.",
+        missing_points=[],
+        rubric_results=[
+            RubricCriterionResult(criterion="Harvard", satisfied=True, marks_awarded=1.5, evidence="Accurate."),
+            RubricCriterionResult(criterion="Pipeline", satisfied=True, marks_awarded=1.5, evidence="Accurate."),
+            RubricCriterionResult(criterion="Bus Matrix", satisfied=True, marks_awarded=2.0, evidence="Accurate."),
+        ],
+    )
+    with patch("app.services.evaluation_service.get_llm_client", return_value=_EvalFakeLLM(full_out)):
+        awarded, outcome, *_ = asyncio.run(evaluate_long_answer(q_db, "Complete student answer."))
+        assert awarded == 5.0
+        assert outcome == "correct"
+
+    bad_crit_out = LongAnswerEvaluationOutput(
+        awarded_marks=5.0,
+        feedback="Partial coverage.",
+        missing_points=[],
+        rubric_results=[
+            RubricCriterionResult(criterion="Harvard", satisfied=True, marks_awarded=2.0, evidence="Exceeds 1.5 max."),
+            RubricCriterionResult(criterion="Pipeline", satisfied=True, marks_awarded=1.5, evidence="Ok."),
+            RubricCriterionResult(criterion="Bus Matrix", satisfied=True, marks_awarded=1.5, evidence="Ok."),
+        ],
+    )
+    with patch("app.services.evaluation_service.get_llm_client", return_value=_EvalFakeLLM(bad_crit_out)):
+        with pytest.raises(EvaluationError, match="exceeds criterion max"):
+            asyncio.run(evaluate_long_answer(q_db, "Student answer."))

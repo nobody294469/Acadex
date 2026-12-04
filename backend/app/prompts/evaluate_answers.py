@@ -79,7 +79,10 @@ CRITICAL INSTRUCTIONS:
    - The criterion marks awarded must be >= 0 and <= the criterion's individual allocated marks.
    - The total 'awarded_marks' MUST EXACTLY EQUAL the sum of marks_awarded across all rubric_results.
    - The total 'awarded_marks' MUST satisfy: 0 <= awarded_marks <= max_marks.
-4. Partial Credit: Recognize partially demonstrated concepts according to rubric weights, and penalize conceptual/factual errors.
+4. Partial Credit & Technical Accuracy:
+   - Distinguish clearly between correct, partially correct, missing, and explicitly incorrect technical claims.
+   - Explicitly incorrect technical claims (e.g., claiming ARM Cortex-M4 tail-chaining or interrupt handling takes "zero cycles" or has "zero latency" instead of ~6-cycle tail-chaining / ~12-cycle stacking) MUST NOT be marked satisfied and MUST NOT receive credit for that claim.
+   - If a rubric criterion requires a specific numerical value, calculation, or justification and the student's answer omits both the value and justification, award 0.0 marks for that criterion — NEVER award partial credit while noting the requirement is missing.
 5. Feedback & Missing Points:
    - Provide detailed, constructive feedback on strengths, errors, and omissions. Never describe a partial or zero-credit answer as "outstanding" or "fully satisfying".
    - Clearly state missing points and misconceptions in 'missing_points'.
@@ -99,10 +102,10 @@ def build_long_answer_eval_prompt(
         for idx, rc in enumerate(rubric_criteria, 1):
             if isinstance(rc, dict):
                 criterion_text = rc.get("criterion", "Criterion")
-                criterion_marks = rc.get("marks", max(1, max_marks // len(rubric_criteria)))
+                criterion_marks = rc.get("marks", round(max_marks / len(rubric_criteria), 2))
             else:
                 criterion_text = str(rc)
-                criterion_marks = max(1, max_marks // len(rubric_criteria))
+                criterion_marks = round(max_marks / len(rubric_criteria), 2)
             rubric_formatted += f"{idx}. {criterion_text} (Max {criterion_marks} marks)\n"
     else:
         rubric_formatted = f"General Rubric: Complete and accurate technical explanation ({max_marks} marks)\n"

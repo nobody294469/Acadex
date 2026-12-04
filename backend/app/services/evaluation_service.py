@@ -336,6 +336,73 @@ async def evaluate_short_answer(
     raise EvaluationError(f"Short answer evaluation failed after retry: {last_err}")
 
 
+_RUBRIC_MARKS_RE = re.compile(
+    r"(?:\(|\[|—|-|:)\s*(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)\s*(?:\)|\])?",
+    re.IGNORECASE,
+)
+
+
+def parse_and_validate_rubric_criteria(raw_rubric: Any, question_max_marks: float) -> List[dict]:
+    """Parses rubric criteria and enforces deterministic mark-sum integrity."""
+    if not isinstance(raw_rubric, list) or len(raw_rubric) == 0:
+        return []
+
+    parsed: List[dict] = []
+    explicit_flags: List[bool] = []
+    for item in raw_rubric:
+        if isinstance(item, dict):
+            criterion_text = str(item.get("criterion", "Criterion")).strip()
+            if "marks" in item and item["marks"] is not None:
+                c_marks = round(float(item["marks"]), 2)
+                if c_marks <= 0:
+                    raise EvaluationError(f"Malformed rubric criterion '{criterion_text}': marks must be > 0.")
+                parsed.append({"criterion": criterion_text, "marks": c_marks})
+                explicit_flags.append(True)
+            else:
+                parsed.append({"criterion": criterion_text, "marks": None})
+                explicit_flags.append(False)
+        elif isinstance(item, str):
+            criterion_text = item.strip()
+            matches = _RUBRIC_MARKS_RE.findall(criterion_text)
+            if matches:
+                c_marks = round(float(matches[-1]), 2)
+                if c_marks <= 0:
+                    raise EvaluationError(f"Malformed rubric criterion '{criterion_text}': marks must be > 0.")
+                parsed.append({"criterion": criterion_text, "marks": c_marks})
+                explicit_flags.append(True)
+            else:
+                parsed.append({"criterion": criterion_text, "marks": None})
+                explicit_flags.append(False)
+
+    if not parsed:
+        return []
+
+    if all(explicit_flags):
+        total_alloc = round(sum(float(c["marks"]) for c in parsed), 2)
+        if abs(total_alloc - float(question_max_marks)) > 0.05:
+            raise EvaluationError(
+                f"Malformed rubric: criterion maxima sum to {total_alloc}, expected {float(question_max_marks)}."
+            )
+        return parsed
+
+    if any(explicit_flags):
+        raise EvaluationError(
+            "Malformed rubric: some criteria specify mark allocations while others do not."
+        )
+
+    # Plain-text criteria without explicit weights: distribute question_max_marks evenly (exact sum)
+    n = len(parsed)
+    base = round(float(question_max_marks) / n, 2)
+    running = 0.0
+    for idx, c in enumerate(parsed):
+        if idx < n - 1:
+            c["marks"] = base
+            running = round(running + base, 2)
+        else:
+            c["marks"] = round(float(question_max_marks) - running, 2)
+    return parsed
+
+
 async def evaluate_long_answer(
     question: Question,
     student_answer: Optional[str],
@@ -355,18 +422,8 @@ async def evaluate_long_answer(
 
     rubric_criteria: List[dict] = []
     if question.rubric_json:
-        try:
-            raw = json.loads(question.rubric_json)
-            if isinstance(raw, list):
-                num_items = max(1, len(raw))
-                marks_per_item = max(1, question.marks // num_items)
-                for item in raw:
-                    if isinstance(item, dict):
-                        rubric_criteria.append(item)
-                    elif isinstance(item, str):
-                        rubric_criteria.append({"criterion": item, "marks": marks_per_item})
-        except Exception:
-            rubric_criteria = []
+        raw = json.loads(question.rubric_json)
+        rubric_criteria = parse_and_validate_rubric_criteria(raw, max_marks)
 
     llm = get_llm_client()
     user_prompt = build_long_answer_eval_prompt(

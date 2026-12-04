@@ -88,6 +88,18 @@ class QuestionValidator:
                 return False, "Long answer reference_answer uses a generic banned template."
             if not candidate.rubric or len(candidate.rubric) < 2:
                 return False, "Long answer question must provide at least 2 structured rubric evaluation points."
+            import re as _re
+            _mark_re = _re.compile(r"(?:\(|\[|—|-|:)\s*(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)\s*(?:\)|\])?", _re.IGNORECASE)
+            parsed_marks: List[float] = []
+            for item in candidate.rubric:
+                m = _mark_re.findall(str(item))
+                if m:
+                    parsed_marks.append(float(m[-1]))
+            if len(parsed_marks) == len(candidate.rubric) and abs(sum(parsed_marks) - float(candidate.marks)) > 0.05:
+                return False, (
+                    f"Long answer rubric criterion maxima sum to {round(sum(parsed_marks), 2)}, "
+                    f"which does not match allocated question marks ({candidate.marks})."
+                )
 
         elif q_type == QuestionType.NUMERICAL:
             ans = candidate.correct_answer or candidate.final_answer
