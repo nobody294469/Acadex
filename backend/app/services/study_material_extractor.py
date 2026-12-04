@@ -606,8 +606,47 @@ def extract_study_material(filename: str, content: bytes) -> ExtractionResult:
     raise StudyMaterialExtractionError(f"Unsupported file extension: {ext}")
 
 
-def extract_pdf_page_images(content: bytes, page_number: int) -> List[Dict[str, Any]]:
-    """Extracts non-logo embedded images from a specific 1-based PDF page locally."""
+def render_pdf_page_png(content: bytes, page_number: int, scale: float = 1.5) -> Optional[Dict[str, Any]]:
+    """Bounded local rendering of a single PDF page (for vector diagrams) via pypdfium2."""
+    try:
+        import pypdfium2 as pdfium
+    except ImportError:
+        return None
+    try:
+        pdf = pdfium.PdfDocument(content)
+        if page_number < 1 or page_number > len(pdf):
+            pdf.close()
+            return None
+        page = pdf[page_number - 1]
+        bitmap = page.render(scale=scale)
+        pil_image = bitmap.to_pil()
+        buf = io.BytesIO()
+        pil_image.save(buf, format="PNG", optimize=True)
+        png_bytes = buf.getvalue()
+        page.close()
+        pdf.close()
+        if not png_bytes or len(png_bytes) > 1_500_000:
+            return None
+        return {
+            "index": 0,
+            "name": f"page_{page_number}_render.png",
+            "mime_type": "image/png",
+            "data": png_bytes,
+            "source_kind": "rendered_page",
+        }
+    except Exception:
+        return None
+
+
+def extract_pdf_page_images(
+    content: bytes,
+    page_number: int,
+    allow_page_render: bool = True,
+) -> List[Dict[str, Any]]:
+    """Extracts non-logo embedded images from a specific 1-based PDF page locally.
+    Falls back to bounded single-page PNG rendering when a page has no extractable
+    raster images (e.g. vector-graphics diagrams) and allow_page_render is True.
+    """
     reader = PdfReader(io.BytesIO(content))
     if page_number < 1 or page_number > len(reader.pages):
         return []
@@ -628,7 +667,7 @@ def extract_pdf_page_images(content: bytes, page_number: int) -> List[Dict[str, 
     try:
         page_images = list(page.images)
     except Exception:
-        return []
+        page_images = []
     for idx, img in enumerate(page_images):
         data = getattr(img, "data", b"") or b""
         if len(data) < 400:
@@ -636,6 +675,27 @@ def extract_pdf_page_images(content: bytes, page_number: int) -> List[Dict[str, 
         if total_pages >= 4 and name_counts.get(img.name, 0) >= max(3, int(total_pages * 0.4)) and len(data) < 12000:
             continue
         ext = (Path(img.name).suffix or ".png").lower()
-        mime = "image/jpeg" if ext in (".jpg", ".jpeg") else ("image/png" if ext == ".png" else "application/octet-stream")
-        out.append({"index": idx, "name": img.name, "mime_type": mime, "data": data})
+        if ext in (".jpg", ".jpeg"):
+            mime = "image/jpeg"
+        elif ext == ".png":
+            mime = "image/png"
+        elif ext == ".webp":
+            mime = "image/webp"
+        else:
+            # Convert JP2/TIFF/BMP etc. to PNG via Pillow so multimodal providers accept it
+            try:
+                from PIL import Image
+                with Image.open(io.BytesIO(data)) as pil_im:
+                    buf = io.BytesIO()
+                    pil_im.convert("RGB").save(buf, format="PNG", optimize=True)
+                    data = buf.getvalue()
+                mime = "image/png"
+            except Exception:
+                continue
+        out.append({"index": idx, "name": img.name, "mime_type": mime, "data": data, "source_kind": "embedded_image"})
+
+    if not out and allow_page_render:
+        rendered = render_pdf_page_png(content, page_number)
+        if rendered:
+            out.append(rendered)
     return out

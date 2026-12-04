@@ -19,6 +19,10 @@ export interface TopicProgressItem {
   mistake_count: number
   is_weak: boolean
   revised_since_weak_eval: boolean
+  evidence_level?: "unassessed" | "insufficient_evidence" | "assessed" | string
+  revision_due?: boolean
+  revision_due_reason?: string | null
+  improvement_status?: string
   last_revised_at: string | null
   last_activity_at: string | null
 }
@@ -57,8 +61,13 @@ export interface SubjectProgressSummary {
   completed_tests_count: number
   weak_topics_count: number
   open_mistakes_count: number
+  assessed_topics_count?: number
+  unassessed_topics_count?: number
+  topics_due_for_revision_count?: number
+  incomplete_resources_count?: number
   last_activity_at: string | null
   units: UnitProgressSummary[]
+  recommendations?: StudyRecommendationItem[]
 }
 
 export interface ContinueLearningItem {

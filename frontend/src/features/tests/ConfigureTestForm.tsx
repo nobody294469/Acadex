@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import type { SubjectDetail, Unit } from "@/types"
 import { testsApi } from "@/api/tests"
 import type { GroundingMode } from "@/api/studyMaterials"
@@ -89,6 +89,27 @@ export const ConfigureTestForm: React.FC<ConfigureTestFormProps> = ({
  const [previewPlan, setPreviewPlan] = useState<TestDistributionPlan | null>(null)
  const [formError, setFormError] = useState<string | null>(null)
  const [showAdvanced, setShowAdvanced] = useState(false)
+ const [activeFocusKey, setActiveFocusKey] = useState<string | null>(null)
+
+ const { data: practiceTargets } = useQuery({
+  queryKey: ["targeted-practice-targets", subject.id],
+  queryFn: () => testsApi.getTargetedPracticeTargets(subject.id),
+ })
+
+ const applyTargetPreset = (
+  key: "weak" | "mistakes" | "unassessed" | "revision",
+  topicIds: number[],
+  defaultTitle: string
+ ) => {
+  if (topicIds.length === 0) return
+  setScope("select_topics")
+  setSelectedTopicIds(topicIds)
+  setActiveFocusKey(key)
+  setPreviewPlan(null)
+  if (!title.trim()) {
+   setTitle(defaultTitle)
+  }
+ }
 
  // Toggle unit selection
  const handleToggleUnit = (unitId: number) => {
@@ -268,9 +289,92 @@ export const ConfigureTestForm: React.FC<ConfigureTestFormProps> = ({
  1. Syllabus Scope
  </h3>
  <p className="text-xs text-[var(--text-muted)] mt-0.5">
- Choose whether questions are distributed across the entire syllabus or specific confirmed units.
+ Choose whether questions are distributed across the entire syllabus, specific units, or targeted study priorities.
  </p>
  </div>
+
+ {/* Phase 14 Targeted Practice Presets */}
+ {practiceTargets && (
+  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3 space-y-2">
+   <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+    Targeted Practice Focus (auto-selects matching topics):
+   </div>
+   <div className="flex flex-wrap gap-2">
+    <button
+     type="button"
+     disabled={practiceTargets.weak_topic_ids.length === 0}
+     onClick={() =>
+      applyTargetPreset(
+       "weak",
+       practiceTargets.weak_topic_ids,
+       `${subject.name} — Weak Topics Practice`
+      )
+     }
+     className={`px-2.5 py-1 rounded-full text-xs font-medium border transition disabled:opacity-40 ${
+      activeFocusKey === "weak"
+       ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+       : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+     }`}
+    >
+     Weak Topics ({practiceTargets.weak_topic_ids.length})
+    </button>
+    <button
+     type="button"
+     disabled={practiceTargets.mistake_topic_ids.length === 0}
+     onClick={() =>
+      applyTargetPreset(
+       "mistakes",
+       practiceTargets.mistake_topic_ids,
+       `${subject.name} — Mistake Recovery Practice`
+      )
+     }
+     className={`px-2.5 py-1 rounded-full text-xs font-medium border transition disabled:opacity-40 ${
+      activeFocusKey === "mistakes"
+       ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+       : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+     }`}
+    >
+     Mistake Topics ({practiceTargets.mistake_topic_ids.length})
+    </button>
+    <button
+     type="button"
+     disabled={practiceTargets.unassessed_topic_ids.length === 0}
+     onClick={() =>
+      applyTargetPreset(
+       "unassessed",
+       practiceTargets.unassessed_topic_ids,
+       `${subject.name} — Unassessed Topics Check`
+      )
+     }
+     className={`px-2.5 py-1 rounded-full text-xs font-medium border transition disabled:opacity-40 ${
+      activeFocusKey === "unassessed"
+       ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+       : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+     }`}
+    >
+     Unassessed Topics ({practiceTargets.unassessed_topic_ids.length})
+    </button>
+    <button
+     type="button"
+     disabled={practiceTargets.revision_due_topic_ids.length === 0}
+     onClick={() =>
+      applyTargetPreset(
+       "revision",
+       practiceTargets.revision_due_topic_ids,
+       `${subject.name} — Revision Due Practice`
+      )
+     }
+     className={`px-2.5 py-1 rounded-full text-xs font-medium border transition disabled:opacity-40 ${
+      activeFocusKey === "revision"
+       ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+       : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+     }`}
+    >
+     Due for Revision ({practiceTargets.revision_due_topic_ids.length})
+    </button>
+   </div>
+  </div>
+ )}
 
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
  <label

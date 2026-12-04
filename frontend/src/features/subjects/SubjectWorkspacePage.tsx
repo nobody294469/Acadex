@@ -704,6 +704,81 @@ const COURSE_TABS: {
             </div>
           )}
 
+          {/* Personalized Course Insights (Phase 14) */}
+          {subjectProgress && subjectProgress.total_topics > 0 && (
+            <div className="ep-panel p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Personalized Course Profile
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    {subjectProgress.has_assessments && subjectProgress.assessment_proficiency_percentage !== null
+                      ? `Assessment proficiency: ${subjectProgress.assessment_proficiency_percentage}% (${subjectProgress.completed_tests_count} completed ${subjectProgress.completed_tests_count === 1 ? "test" : "tests"})`
+                      : "Unassessed — take a Practice test to establish verified topic mastery."}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                    Assessed: <strong>{subjectProgress.assessed_topics_count ?? 0}</strong>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+                    Unassessed: <strong>{subjectProgress.unassessed_topics_count ?? subjectProgress.total_topics}</strong>
+                  </span>
+                  {(subjectProgress.topics_due_for_revision_count ?? 0) > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300">
+                      Due for Revision: <strong>{subjectProgress.topics_due_for_revision_count}</strong>
+                    </span>
+                  )}
+                  {subjectProgress.weak_topics_count > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300">
+                      Weak Areas: <strong>{subjectProgress.weak_topics_count}</strong>
+                    </span>
+                  )}
+                  {(subjectProgress.incomplete_resources_count ?? 0) > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-muted)]">
+                      Incomplete Resources: <strong>{subjectProgress.incomplete_resources_count}</strong>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {subjectProgress.recommendations && subjectProgress.recommendations.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+                  {subjectProgress.recommendations.slice(0, 3).map((rec) => (
+                    <div
+                      key={rec.recommendation_id}
+                      className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3 flex flex-col justify-between gap-2"
+                    >
+                      <div>
+                        <div className="text-xs font-semibold text-[var(--text-primary)]">
+                          {rec.title}
+                        </div>
+                        <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 line-clamp-2">
+                          {rec.reason}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const t = (rec.target_tab || "overview") as WorkspaceTab
+                          selectTab(
+                            VALID_TABS.includes(t) ? t : "overview",
+                            rec.unit_id ?? undefined,
+                            rec.topic_id ?? undefined
+                          )
+                        }}
+                        className="self-start text-[11px] font-semibold text-[var(--accent-primary)] hover:underline"
+                      >
+                        {rec.cta_label} →
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Syllabus Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
             <span>
@@ -1580,6 +1655,7 @@ const COURSE_TABS: {
             subject={subject}
             initialUnitId={effectiveUnitId}
             initialTopicId={selectedTopicId}
+            initialPrompt={searchParams.get("prompt")}
           />
         </Suspense>
       )}
@@ -1629,6 +1705,22 @@ const COURSE_TABS: {
                 onReviewTopicInLearn={(topicId) => {
                   setSelectedTopicId(topicId)
                   selectTab("learn")
+                }}
+                onAskAssistant={(topicId, prompt) => {
+                  setSelectedTopicId(topicId)
+                  const next = new URLSearchParams(searchParams)
+                  next.set("tab", "assistant")
+                  next.set("topicId", String(topicId))
+                  next.set("prompt", prompt)
+                  setActiveTab("assistant")
+                  setSearchParams(next)
+                }}
+                onPracticeMistakeTopic={() => {
+                  const next = new URLSearchParams(searchParams)
+                  next.set("tab", "tests")
+                  next.set("focus", "mistakes")
+                  setActiveTab("tests")
+                  setSearchParams(next)
                 }}
               />
             </Suspense>

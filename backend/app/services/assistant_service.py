@@ -175,6 +175,84 @@ class AssistantService:
         return [cls._to_conv_read(c) for c in rows]
 
     @classmethod
+    def _build_compact_learning_profile_context(
+        cls,
+        session: Session,
+        student_id: int,
+        subject_id: int,
+        unit_id: Optional[int],
+        topic_id: Optional[int],
+        message_text: str,
+    ) -> Optional[str]:
+        """Builds a compact, verified learning-profile snippet for this course only."""
+        try:
+            from app.services.dashboard_service import DashboardService
+            summary = DashboardService.get_subject_progress(session, subject_id, student_id)
+        except Exception:
+            return None
+
+        weak_items = []
+        due_items = []
+        unassessed_cnt = 0
+        scoped_topic = None
+        for u in summary.units:
+            if unit_id is not None and u.unit_id != unit_id:
+                continue
+            for t in u.topics:
+                if topic_id is not None and t.topic_id == topic_id:
+                    scoped_topic = t
+                if t.is_weak:
+                    weak_items.append(f"{t.title} ({t.score_percentage if t.score_percentage is not None else 'low'}%, {t.mistake_count} mistakes)")
+                elif t.revision_due:
+                    due_items.append(t.title)
+                if t.evidence_level == "unassessed":
+                    unassessed_cnt += 1
+
+        lines: List[str] = []
+        if scoped_topic:
+            lines.append(
+                f"Scoped Topic Status: {scoped_topic.title} — {scoped_topic.learning_status}, evidence={scoped_topic.evidence_level}"
+                + (f", score={scoped_topic.score_percentage}%, mistakes={scoped_topic.mistake_count}" if scoped_topic.has_assessments else "")
+            )
+        if weak_items:
+            lines.append("Verified Weak Topics: " + "; ".join(weak_items[:4]))
+        if due_items:
+            lines.append("Topics Due for Revision: " + "; ".join(due_items[:3]))
+        if unassessed_cnt > 0:
+            lines.append(f"Unassessed Topics in Scope: {unassessed_cnt}")
+
+        # Include up to 2 recent genuine mistake summaries if the student asks about mistakes/weaknesses/revision
+        q_low = message_text.lower()
+        if any(k in q_low for k in ("weak", "wrong", "mistake", "revise", "revision", "quiz", "improve", "score")):
+            try:
+                from app.models.mistake import Mistake
+                from app.models.evaluation import EvaluationResult
+                invalid_attempts = {
+                    er.attempt_id for er in session.exec(
+                        select(EvaluationResult).where(EvaluationResult.provenance.in_(["mock", "invalid"]))
+                    ).all()
+                }
+                q = select(Mistake).where(Mistake.student_id == student_id, Mistake.subject_id == subject_id)
+                if topic_id is not None:
+                    q = q.where(Mistake.primary_topic_id == topic_id)
+                elif unit_id is not None:
+                    q = q.where(Mistake.unit_id == unit_id)
+                mistakes = [
+                    m for m in session.exec(q.order_by(Mistake.created_at.desc()).limit(6)).all()
+                    if m.attempt_id not in invalid_attempts
+                ][:2]
+                from app.models.question import Question
+                for m in mistakes:
+                    q_obj = session.get(Question, m.question_id) if m.question_id else None
+                    q_snip = (q_obj.question_text if q_obj else "").strip().replace("\n", " ")[:110]
+                    if q_snip:
+                        lines.append(f"Recent Mistake ({m.mistake_type}): {q_snip}")
+            except Exception:
+                pass
+
+        return "\n".join(lines)[:550] if lines else None
+
+    @classmethod
     def get_conversation_detail(
         cls,
         session: Session,
@@ -513,6 +591,15 @@ class AssistantService:
                     "No specific PDF page/diagram was targeted for visual analysis; answered from text context."
                 )
 
+        student_profile_context = cls._build_compact_learning_profile_context(
+            session=session,
+            student_id=student.id,
+            subject_id=subject.id,
+            unit_id=eff_unit_id,
+            topic_id=eff_topic_id,
+            message_text=message_text,
+        )
+
         user_prompt = build_assistant_user_prompt(
             subject_name=subject.name,
             unit_title=unit_title,
@@ -523,6 +610,7 @@ class AssistantService:
             current_question=message_text.strip(),
             grounding_block=grounding_block,
             visual_note=visual_note,
+            student_profile_context=student_profile_context,
         )
 
         # In mock mode, do not require live vision capability if mock engine doesn't advertise it

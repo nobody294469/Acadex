@@ -26,6 +26,10 @@ class TopicProgressItem(BaseModel):
     mistake_count: int = 0
     is_weak: bool = False
     revised_since_weak_eval: bool = False
+    evidence_level: str = "unassessed"  # unassessed | insufficient_evidence | assessed
+    revision_due: bool = False
+    revision_due_reason: Optional[str] = None
+    improvement_status: str = "not_applicable"  # not_applicable | needs_revision | needs_retest | improved | stable
     last_revised_at: Optional[datetime] = None
     last_activity_at: Optional[datetime] = None
 
@@ -64,8 +68,13 @@ class SubjectProgressSummary(BaseModel):
     completed_tests_count: int = 0
     weak_topics_count: int = 0
     open_mistakes_count: int = 0
+    assessed_topics_count: int = 0
+    unassessed_topics_count: int = 0
+    topics_due_for_revision_count: int = 0
+    incomplete_resources_count: int = 0
     last_activity_at: Optional[datetime] = None
     units: List[UnitProgressSummary] = []
+    recommendations: List["StudyRecommendationItem"] = []
 
 
 class ContinueLearningItem(BaseModel):

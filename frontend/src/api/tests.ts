@@ -230,6 +230,22 @@ export const testsApi = {
     })
   },
 
+  getTargetedPracticeTargets: async (subjectId: number): Promise<{
+    subject_id: number
+    weak_topic_ids: number[]
+    weak_topics: { topic_id: number; title: string; unit_id: number; score_percentage: number | null; mistake_count: number }[]
+    mistake_topic_ids: number[]
+    mistake_topics: { topic_id: number; title: string; unit_id: number; mistake_count: number }[]
+    unassessed_topic_ids: number[]
+    unassessed_topics: { topic_id: number; title: string; unit_id: number }[]
+    revision_due_topic_ids: number[]
+    revision_due_topics: { topic_id: number; title: string; unit_id: number; revision_due_reason: string | null }[]
+  }> => {
+    return apiRequest(`/subjects/${subjectId}/practice/targets`, {
+      method: "GET",
+    })
+  },
+
   listTestHistory: async (subjectId: number): Promise<TestHistoryItem[]> => {
     return apiRequest<TestHistoryItem[]>(`/subjects/${subjectId}/tests/history`, {
       method: "GET",

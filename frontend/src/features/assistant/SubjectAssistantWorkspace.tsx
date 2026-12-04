@@ -40,6 +40,7 @@ interface SubjectAssistantWorkspaceProps {
   subject: AssistantSubjectProp
   initialUnitId?: number | null
   initialTopicId?: number | null
+  initialPrompt?: string | null
 }
 
 const STARTER_PROMPTS = [
@@ -53,6 +54,7 @@ export const SubjectAssistantWorkspace: React.FC<SubjectAssistantWorkspaceProps>
   subject,
   initialUnitId = null,
   initialTopicId = null,
+  initialPrompt = null,
 }) => {
   const queryClient = useQueryClient()
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
@@ -68,7 +70,7 @@ export const SubjectAssistantWorkspace: React.FC<SubjectAssistantWorkspaceProps>
   const [targetLocatorInput, setTargetLocatorInput] = useState("")
   const [includeVisualAnalysis, setIncludeVisualAnalysis] = useState(false)
 
-  const [inputText, setInputText] = useState("")
+  const [inputText, setInputText] = useState(initialPrompt || "")
   const [askError, setAskError] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<number | null>(null)
   const [renameDraft, setRenameDraft] = useState("")

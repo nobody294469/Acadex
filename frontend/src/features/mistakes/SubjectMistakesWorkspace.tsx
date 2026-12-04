@@ -26,6 +26,8 @@ interface SubjectMistakesWorkspaceProps {
  initialSubTab?: "bank" | "weak_areas"
  onReviseTopic?: (topicId: number, sourceType: "weak_area" | "mistake", mistakeId?: number) => void
  onReviewTopicInLearn?: (topicId: number) => void
+ onAskAssistant?: (topicId: number, prompt: string) => void
+ onPracticeMistakeTopic?: () => void
 }
 
 export const SubjectMistakesWorkspace: React.FC<SubjectMistakesWorkspaceProps> = ({
@@ -33,6 +35,8 @@ export const SubjectMistakesWorkspace: React.FC<SubjectMistakesWorkspaceProps> =
  initialSubTab = "bank",
  onReviseTopic,
  onReviewTopicInLearn,
+ onAskAssistant,
+ onPracticeMistakeTopic,
 }) => {
  const [activeTab, setActiveTab] = useState<"bank" | "weak_areas">(initialSubTab)
  const [selectedTopicId, setSelectedTopicId] = useState<number | null>(null)
@@ -566,7 +570,35 @@ export const SubjectMistakesWorkspace: React.FC<SubjectMistakesWorkspaceProps> =
  </div>
  )}
 
- <div className="flex justify-end pt-2">
+ <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+ {onAskAssistant && activeDetail.primary_topic_id && (
+ <button
+ type="button"
+ onClick={() => {
+  const qSnippet = (activeDetail.question_text || "").slice(0, 180)
+  onAskAssistant(
+   activeDetail.primary_topic_id,
+   `Explain why my answer to this question was wrong and walk me through the correct solution:\n${qSnippet}`
+  )
+  setInspectingMistakeId(null)
+ }}
+ className="px-3 py-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-ink)] text-xs font-semibold hover:bg-[var(--accent-hover)]"
+ >
+ Ask Assistant Why
+ </button>
+ )}
+ {onPracticeMistakeTopic && (
+ <button
+ type="button"
+ onClick={() => {
+  onPracticeMistakeTopic()
+  setInspectingMistakeId(null)
+ }}
+ className="px-3 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold hover:bg-[var(--bg-hover)]"
+ >
+ Practice Mistake Topics
+ </button>
+ )}
  <button
  onClick={() => setInspectingMistakeId(null)}
  className="px-4 py-2 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-primary)] text-xs font-semibold hover:bg-slate-200"

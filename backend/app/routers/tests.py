@@ -31,8 +31,66 @@ from app.services.exam_service import ExamService
 from app.schemas.evaluation import EvaluationResultRead, QuestionEvaluationItem
 from app.services.evaluation_service import evaluate_attempt, get_attempt_results
 from app.services.mistake_service import MistakeService
+from app.services.dashboard_service import DashboardService
 
 router = APIRouter(tags=["Tests"])
+
+
+@router.get("/subjects/{subject_id}/practice/targets")
+def get_targeted_practice_options(
+    subject_id: int,
+    session: Session = Depends(get_session),
+    current_student: Student = Depends(get_current_student),
+):
+    """Returns evidence-based targeted practice topic buckets for this subject."""
+    summary = DashboardService.get_subject_progress(session, subject_id, current_student.id)
+    weak_topics = []
+    mistake_topics = []
+    unassessed_topics = []
+    revision_due_topics = []
+
+    for unit in summary.units:
+        for t in unit.topics:
+            if t.is_weak:
+                weak_topics.append({
+                    "topic_id": t.topic_id,
+                    "title": t.title,
+                    "unit_id": t.unit_id,
+                    "score_percentage": t.score_percentage,
+                    "mistake_count": t.mistake_count,
+                })
+            if t.mistake_count > 0:
+                mistake_topics.append({
+                    "topic_id": t.topic_id,
+                    "title": t.title,
+                    "unit_id": t.unit_id,
+                    "mistake_count": t.mistake_count,
+                })
+            if t.evidence_level == "unassessed":
+                unassessed_topics.append({
+                    "topic_id": t.topic_id,
+                    "title": t.title,
+                    "unit_id": t.unit_id,
+                })
+            if t.revision_due:
+                revision_due_topics.append({
+                    "topic_id": t.topic_id,
+                    "title": t.title,
+                    "unit_id": t.unit_id,
+                    "revision_due_reason": t.revision_due_reason,
+                })
+
+    return {
+        "subject_id": subject_id,
+        "weak_topic_ids": [t["topic_id"] for t in weak_topics],
+        "weak_topics": weak_topics,
+        "mistake_topic_ids": [t["topic_id"] for t in mistake_topics],
+        "mistake_topics": mistake_topics,
+        "unassessed_topic_ids": [t["topic_id"] for t in unassessed_topics],
+        "unassessed_topics": unassessed_topics,
+        "revision_due_topic_ids": [t["topic_id"] for t in revision_due_topics],
+        "revision_due_topics": revision_due_topics,
+    }
 
 
 @router.post(

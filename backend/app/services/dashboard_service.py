@@ -5,7 +5,7 @@ evidence-based weak-topic alerts, deterministic study recommendations,
 exam performance analytics, and activity timelines with zero AI/LLM calls.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 from fastapi import HTTPException, status
 from sqlmodel import Session, select
@@ -314,6 +314,40 @@ class DashboardService:
                         is_weak and last_rev_at and latest_eval_at and last_rev_at > latest_eval_at
                     )
 
+                    # Evidence level (never fabricate mastery from generated/opened content)
+                    if eval_q == 0 and not topic_mistakes:
+                        evidence_level = "unassessed"
+                    elif eval_q >= MIN_EVALUATED_QUESTIONS_FOR_WEAK_AREA or bool(topic_mistakes):
+                        evidence_level = "assessed"
+                    else:
+                        evidence_level = "insufficient_evidence"
+
+                    # Lightweight explainable spaced-revision check
+                    now_utc = datetime.now(timezone.utc)
+                    revision_due = False
+                    revision_due_reason: Optional[str] = None
+                    if is_weak and not revised_since:
+                        revision_due = True
+                        revision_due_reason = "Identified as weak area with no revision since last evaluation."
+                    elif (has_assess or is_marked) and (
+                        (last_rev_at is None and latest_eval_at is not None and (now_utc - latest_eval_at) >= timedelta(days=7))
+                        or (last_rev_at is not None and (now_utc - last_rev_at) >= timedelta(days=7))
+                    ):
+                        revision_due = True
+                        revision_due_reason = "Last revised or assessed more than 7 days ago."
+
+                    # Improvement tracking across evaluations/revisions
+                    if is_weak and revised_since:
+                        improvement_status = "needs_retest"
+                    elif is_weak:
+                        improvement_status = "needs_revision"
+                    elif has_assess and last_rev_at and (score_pct or 0.0) >= 70.0 and not topic_mistakes:
+                        improvement_status = "improved"
+                    elif has_assess:
+                        improvement_status = "stable"
+                    else:
+                        improvement_status = "not_applicable"
+
                     # Derive effective learning status
                     if tp:
                         l_status = tp.learning_status
@@ -366,6 +400,10 @@ class DashboardService:
                         mistake_count=mistake_cnt,
                         is_weak=is_weak,
                         revised_since_weak_eval=revised_since,
+                        evidence_level=evidence_level,
+                        revision_due=revision_due,
+                        revision_due_reason=revision_due_reason,
+                        improvement_status=improvement_status,
                         last_revised_at=last_rev_at,
                         last_activity_at=last_act,
                     )
@@ -446,6 +484,35 @@ class DashboardService:
                 1 for er in eval_results if er.test_id in test_map and test_map[er.test_id].subject_id == subj.id
             )
 
+            s_assessed_topics = sum(
+                1 for u in unit_summaries for t in u.topics if t.evidence_level == "assessed"
+            )
+            s_unassessed_topics = max(0, s_total_topics - s_assessed_topics)
+            s_due_rev_topics = sum(
+                1 for u in unit_summaries for t in u.topics if t.revision_due
+            )
+            s_incomplete_resources = sum(
+                1
+                for u in unit_summaries
+                for t in u.topics
+                if (t.has_learning_session or t.has_notes or t.has_revision)
+                and not (t.has_learning_session and t.has_notes and t.has_revision)
+            )
+            subj_topic_items = [t for u in unit_summaries for t in u.topics]
+            subj_weak_alerts = [w for w in weak_topic_alerts if w.subject_id == subj.id]
+            subj_recs = DashboardService._build_recommendations(
+                subjects=[subj],
+                in_progress_attempts=[
+                    att for att in in_progress_attempts
+                    if att.test_id in test_map and test_map[att.test_id].subject_id == subj.id
+                ],
+                test_map=test_map,
+                subject_map={subj.id: subj},
+                weak_topic_alerts=subj_weak_alerts,
+                all_topic_items=subj_topic_items,
+                unit_map=unit_map,
+            )
+
             subject_summaries.append(
                 SubjectProgressSummary(
                     subject_id=subj.id,
@@ -464,8 +531,13 @@ class DashboardService:
                     completed_tests_count=completed_tests_cnt,
                     weak_topics_count=s_weak_count,
                     open_mistakes_count=mistakes_by_subject.get(subj.id, 0),
+                    assessed_topics_count=s_assessed_topics,
+                    unassessed_topics_count=s_unassessed_topics,
+                    topics_due_for_revision_count=s_due_rev_topics,
+                    incomplete_resources_count=s_incomplete_resources,
                     last_activity_at=s_last_act,
                     units=unit_summaries,
+                    recommendations=subj_recs,
                 )
             )
 
@@ -804,6 +876,49 @@ class DashboardService:
                         estimated_minutes=20,
                     )
                 )
+
+        due_for_rev = [
+            t for t in all_topic_items
+            if t.revision_due and not any(w.topic_id == t.topic_id for w in weak_topic_alerts[:3])
+        ]
+        for t in due_for_rev[:2]:
+            s = subject_map.get(t.subject_id)
+            if s:
+                recs.append(
+                    StudyRecommendationItem(
+                        recommendation_id=f"due_rev_{t.topic_id}",
+                        priority=3,
+                        category="spaced_revision",
+                        title=f"Revision due: {t.title}",
+                        reason=t.revision_due_reason or "Scheduled revision is due to retain mastery.",
+                        subject_id=s.id,
+                        subject_name=s.name,
+                        unit_id=t.unit_id,
+                        topic_id=t.topic_id,
+                        target_tab="sheets",
+                        cta_label="Review Sheet",
+                        estimated_minutes=15,
+                    )
+                )
+
+        if weak_topic_alerts:
+            top_w = weak_topic_alerts[0]
+            recs.append(
+                StudyRecommendationItem(
+                    recommendation_id=f"ask_assistant_weak_{top_w.topic_id}",
+                    priority=3,
+                    category="assistant_coaching",
+                    title=f"Get guided help on {top_w.topic_title}",
+                    reason=f"Ask your Academic Assistant to walk through mistakes and concepts for {top_w.topic_title} ({top_w.score_percentage}% score).",
+                    subject_id=top_w.subject_id,
+                    subject_name=top_w.subject_name,
+                    unit_id=top_w.unit_id,
+                    topic_id=top_w.topic_id,
+                    target_tab="assistant",
+                    cta_label="Ask Assistant",
+                    estimated_minutes=10,
+                )
+            )
 
         studied_unassessed = [
             t for t in all_topic_items

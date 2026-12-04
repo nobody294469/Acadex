@@ -37,6 +37,7 @@ def build_assistant_user_prompt(
     current_question: str,
     grounding_block: str,
     visual_note: Optional[str] = None,
+    student_profile_context: Optional[str] = None,
 ) -> str:
     parts = [
         f"Course: {subject_name}",
@@ -44,6 +45,8 @@ def build_assistant_user_prompt(
         f"Topic: {topic_title or 'General / Multi-topic'}",
         f"Grounding Mode: {grounding_mode}",
     ]
+    if student_profile_context:
+        parts.append(f"\nVerified Student Learning Context (use only if relevant; never invent weaknesses):\n{student_profile_context}")
     if context_summary:
         parts.append(f"\nEarlier Conversation Summary:\n{context_summary}")
     if recent_messages:
