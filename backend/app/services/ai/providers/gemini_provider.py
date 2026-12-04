@@ -102,6 +102,18 @@ class GeminiProvider(BaseAIProvider):
             temperature=kwargs.get("temperature", 0.3)
         )
 
+        image_parts = kwargs.get("image_parts") or []
+        contents_payload: Any = user_prompt
+        if image_parts:
+            parts = [types.Part.from_text(text=user_prompt)]
+            for im in image_parts[:2]:
+                data_bytes = im.get("data")
+                mime = im.get("mime_type") or "image/png"
+                if data_bytes:
+                    parts.append(types.Part.from_bytes(data=data_bytes, mime_type=mime))
+            if len(parts) > 1:
+                contents_payload = parts
+
         last_error = None
         for attempt in range(max_retries + 1):
             try:
@@ -109,7 +121,7 @@ class GeminiProvider(BaseAIProvider):
                 response = await asyncio.wait_for(
                     self._client.aio.models.generate_content(
                         model=target_model,
-                        contents=user_prompt,
+                        contents=contents_payload,
                         config=config
                     ),
                     timeout=timeout_secs
@@ -193,6 +205,18 @@ class GeminiProvider(BaseAIProvider):
             config_kwargs["max_output_tokens"] = int(max_out)
         config = types.GenerateContentConfig(**config_kwargs)
 
+        image_parts = kwargs.get("image_parts") or []
+        contents_payload: Any = user_prompt
+        if image_parts:
+            parts = [types.Part.from_text(text=user_prompt)]
+            for im in image_parts[:2]:
+                data_bytes = im.get("data")
+                mime = im.get("mime_type") or "image/png"
+                if data_bytes:
+                    parts.append(types.Part.from_bytes(data=data_bytes, mime_type=mime))
+            if len(parts) > 1:
+                contents_payload = parts
+
         last_error = None
         for attempt in range(max_retries + 1):
             try:
@@ -200,7 +224,7 @@ class GeminiProvider(BaseAIProvider):
                 response = await asyncio.wait_for(
                     self._client.aio.models.generate_content(
                         model=target_model,
-                        contents=user_prompt,
+                        contents=contents_payload,
                         config=config
                     ),
                     timeout=timeout_secs

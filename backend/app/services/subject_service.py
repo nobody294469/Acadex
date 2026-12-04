@@ -257,6 +257,10 @@ def delete_subject(
         from app.services.study_material_service import StudyMaterialService
         StudyMaterialService.delete_subject_materials(session, subject_id, student_id)
 
+        # 5c. Academic Assistant Conversations & Messages
+        from app.services.assistant_service import AssistantService
+        AssistantService.delete_subject_conversations(session, subject_id, student_id)
+
         # 6. Visual revisions, progress, activities, notes
         for vr in session.exec(select(VisualRevision).where(VisualRevision.subject_id == subject_id)).all():
             session.delete(vr)

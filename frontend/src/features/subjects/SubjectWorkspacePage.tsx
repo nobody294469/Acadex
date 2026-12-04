@@ -30,6 +30,7 @@ import {
   Layers,
   LayoutGrid,
   LibraryBig,
+  MessageSquare,
   NotebookPen,
   Plus,
   Trash2,
@@ -76,9 +77,14 @@ const SubjectStudyMaterialsWorkspace = lazy(() =>
     default: m.SubjectStudyMaterialsWorkspace,
   }))
 )
+const SubjectAssistantWorkspace = lazy(() =>
+  import("../assistant/SubjectAssistantWorkspace").then((m) => ({
+    default: m.SubjectAssistantWorkspace,
+  }))
+)
 
-type WorkspaceTab = "overview" | "learn" | "notes" | "sheets" | "tests" | "pyq" | "materials" | "review" | "history"
-const VALID_TABS: WorkspaceTab[] = ["overview", "learn", "notes", "sheets", "tests", "pyq", "materials", "review", "history"]
+type WorkspaceTab = "overview" | "learn" | "notes" | "sheets" | "tests" | "pyq" | "materials" | "assistant" | "review" | "history"
+const VALID_TABS: WorkspaceTab[] = ["overview", "learn", "notes", "sheets", "tests", "pyq", "materials", "assistant", "review", "history"]
 
 const TabFallback: React.FC = () => (
   <div className="py-12 text-center text-xs text-[var(--text-muted)]">Loading workspace module...</div>
@@ -91,6 +97,9 @@ const TAB_ALIASES: Record<string, { tab: WorkspaceTab; subtab?: "mistakes" | "we
   exam_resources: { tab: "pyq" },
   study_materials: { tab: "materials" },
   sources: { tab: "materials" },
+  chat: { tab: "assistant" },
+  tutor: { tab: "assistant" },
+  ask: { tab: "assistant" },
   mistakes: { tab: "review", subtab: "mistakes" },
   weak_areas: { tab: "review", subtab: "weak_areas" },
   revision: { tab: "review", subtab: "revision" },
@@ -171,6 +180,13 @@ const COURSE_TABS: {
     icon: BookOpen,
     accentClass: "text-[#4D6B53] dark:text-[#8FB896]",
     activeClass: "bg-[#4D6B53]/12 text-[#37503C] dark:bg-[#8FB896]/15 dark:text-[#A5CAA9]",
+  },
+  {
+    id: "assistant",
+    label: "Assistant",
+    icon: MessageSquare,
+    accentClass: "text-[#3B6E8C] dark:text-[#7BB4D6]",
+    activeClass: "bg-[#3B6E8C]/12 text-[#295066] dark:bg-[#7BB4D6]/15 dark:text-[#96C7E4]",
   },
 ]
 
@@ -1554,6 +1570,17 @@ const COURSE_TABS: {
       {activeTab === "materials" && (
         <Suspense fallback={<TabFallback />}>
           <SubjectStudyMaterialsWorkspace subject={subject} />
+        </Suspense>
+      )}
+
+      {/* Academic Assistant Tab Content */}
+      {activeTab === "assistant" && (
+        <Suspense fallback={<TabFallback />}>
+          <SubjectAssistantWorkspace
+            subject={subject}
+            initialUnitId={effectiveUnitId}
+            initialTopicId={selectedTopicId}
+          />
         </Suspense>
       )}
 

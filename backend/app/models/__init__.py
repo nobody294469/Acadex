@@ -34,6 +34,7 @@ from app.models.pyq import (
     PYQReviewRecord,
 )
 from app.models.study_material import StudyMaterial, StudyMaterialPassage
+from app.models.assistant import AssistantConversation, AssistantMessage
 
 __all__ = [
     "Student",
@@ -71,6 +72,8 @@ __all__ = [
     "PYQReviewRecord",
     "StudyMaterial",
     "StudyMaterialPassage",
+    "AssistantConversation",
+    "AssistantMessage",
 ]
 
 

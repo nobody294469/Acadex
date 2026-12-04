@@ -206,9 +206,49 @@ class MockLLMClient(LLMClient):
             return self._mock_pyq_answer(user_prompt, response_schema)
         elif schema_name == "StudyGuideSectionContent":
             return self._mock_study_guide_section(user_prompt, response_schema)
+        elif schema_name == "AssistantStructuredReply":
+            return self._mock_assistant_reply(user_prompt, response_schema)
 
         # Fallback empty model
         return response_schema.model_validate({})
+
+    def _mock_assistant_reply(self, prompt: str, schema: Type[T]) -> T:
+        q_m = re.search(r"Student Question:\s*(.+?)(?:\n|$)", prompt)
+        question = q_m.group(1).strip() if q_m else "the current topic"
+        citation_ids = list(dict.fromkeys(re.findall(r"\[?(S\d+-[PS]\d+)\]?", prompt)))[:2]
+        cite_str = f" {' '.join(f'[{cid}]' for cid in citation_ids)}" if citation_ids else ""
+
+        if "Recent Conversation Turns" in prompt and (
+            "previous" in question.lower()
+            or "above" in question.lower()
+            or "follow" in question.lower()
+            or "5-mark" in question.lower()
+            or "example" in question.lower()
+        ):
+            answer = (
+                f"### Follow-up Explanation\n\n"
+                f"Building directly on our earlier discussion for **{question}**:{cite_str}\n\n"
+                f"1. **Core Principle:** Break the problem into well-defined substeps or state invariants.\n"
+                f"2. **Exam Presentation:** State the definition, key formula/recurrence, worked trace, and complexity or edge-case check."
+            )
+        else:
+            answer = (
+                f"### Academic Answer\n\n"
+                f"Here is a structured explanation for **{question}**:{cite_str}\n\n"
+                f"- **Key Idea:** Focus on the formal definition, underlying mechanism, and boundary conditions.\n"
+                f"- **Worked Takeaway:** Verify each step against the course syllabus or selected lecture notes."
+            )
+
+        return schema.model_validate({
+            "answer_markdown": answer,
+            "citations_used": citation_ids,
+            "supplementary_notes": None,
+            "suggested_follow_ups": [
+                "Give a 5-mark exam-ready answer for this.",
+                "Walk through a step-by-step numerical example.",
+                "Quiz me with one conceptual check question.",
+            ],
+        })
 
     def _mock_study_guide_section(self, prompt: str, schema: Type[T]) -> T:
         unit_m = re.search(r"Unit:\s*(.+)", prompt)

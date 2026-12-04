@@ -625,7 +625,11 @@ def extract_pdf_page_images(content: bytes, page_number: int) -> List[Dict[str, 
 
     page = reader.pages[page_number - 1]
     out: List[Dict[str, Any]] = []
-    for idx, img in enumerate(page.images):
+    try:
+        page_images = list(page.images)
+    except Exception:
+        return []
+    for idx, img in enumerate(page_images):
         data = getattr(img, "data", b"") or b""
         if len(data) < 400:
             continue
