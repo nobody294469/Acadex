@@ -90,7 +90,7 @@ export const SourceGroundingSelector: React.FC<SourceGroundingSelectorProps> = (
     <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-          <BookOpen className="h-3.5 w-3.5 text-[var(--accent-600)]" />
+          <BookOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
           <span>Source Grounding</span>
         </div>
         <select
@@ -122,7 +122,7 @@ export const SourceGroundingSelector: React.FC<SourceGroundingSelectorProps> = (
                   key={m.id}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] cursor-pointer transition-colors ${
                     checked
-                      ? "border-[var(--accent-600)] bg-[var(--accent-600)]/10 text-[var(--text-primary)]"
+                      ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/10 text-[var(--text-primary)]"
                       : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                   }`}
                 >
@@ -134,7 +134,7 @@ export const SourceGroundingSelector: React.FC<SourceGroundingSelectorProps> = (
                   <FileText className="h-3 w-3 shrink-0" />
                   <span className="truncate max-w-[180px]">{m.title}</span>
                   {isUnitMatch && (
-                    <span className="text-[10px] px-1 rounded bg-[var(--accent-600)]/15 text-[var(--accent-600)]">
+                    <span className="text-[10px] px-1 rounded bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]">
                       Unit match
                     </span>
                   )}

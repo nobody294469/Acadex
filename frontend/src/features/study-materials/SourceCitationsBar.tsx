@@ -32,12 +32,12 @@ export const SourceCitationsBar: React.FC<SourceCitationsBarProps> = ({
     <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-          <BookOpen className="h-3.5 w-3.5 text-[var(--accent-600)]" />
+          <BookOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
           <span>Grounding: {MODE_LABELS[groundingMode] || groundingMode}</span>
         </div>
         <Link
           to={`/subjects/${subjectId}?tab=materials`}
-          className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-600)] hover:underline"
+          className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-primary)] hover:underline"
         >
           <ExternalLink className="h-3 w-3" />
           Open Study Materials
@@ -66,14 +66,14 @@ export const SourceCitationsBar: React.FC<SourceCitationsBarProps> = ({
                 onClick={() => setActiveCit(isActive ? null : c)}
                 className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] transition-colors ${
                   isActive
-                    ? "border-[var(--accent-600)] bg-[var(--accent-600)]/12 text-[var(--text-primary)]"
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/12 text-[var(--text-primary)]"
                     : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <FileText className="h-3 w-3 shrink-0" />
                 <span className="font-mono text-[10px]">{c.citation_id}</span>
                 <span className="truncate max-w-[160px]">{c.material_title}</span>
-                <span className="text-[var(--accent-600)] font-medium">({c.locator_label})</span>
+                <span className="text-[var(--accent-primary)] font-medium">({c.locator_label})</span>
               </button>
             )
           })}

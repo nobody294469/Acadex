@@ -94,12 +94,36 @@ async def ai_error_handler(request: Request, exc: AIError):
     )
 
 
+def _resolve_git_commit() -> str:
+    try:
+        import subprocess
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=2,
+        ).strip()
+        return out or "unknown"
+    except Exception:
+        return "unknown"
+
+
+_RUNNING_GIT_COMMIT = _resolve_git_commit()
+
+
 @app.get(f"{settings.API_V1_STR}/health", tags=["Health"])
 def health_check():
+    from app.services.ai.router import AIRouter
+    mode = AIRouter.get_execution_mode()
     return {
         "status": "healthy",
         "service": settings.PROJECT_NAME,
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "phase": "personal-release",
+        "git_commit": _RUNNING_GIT_COMMIT,
+        "ai_mode": mode.value,
+        "operating_profile": getattr(settings, "AI_OPERATING_PROFILE", "unknown"),
+        "free_only": bool(getattr(settings, "AI_FREE_ONLY", True)),
     }
 
 

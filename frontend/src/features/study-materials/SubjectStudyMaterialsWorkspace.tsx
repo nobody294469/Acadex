@@ -283,7 +283,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
         {/* Upload Card */}
         <section className="lg:col-span-5 ep-card p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Upload className="h-4 w-4 text-[var(--accent-600)]" />
+            <Upload className="h-4 w-4 text-[var(--accent-primary)]" />
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">Add Course Sources</h3>
           </div>
 
@@ -386,7 +386,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
             type="button"
             disabled={selectedFiles.length === 0 || uploadMutation.isPending}
             onClick={() => uploadMutation.mutate()}
-            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium bg-[var(--accent-600)] text-white hover:opacity-90 disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium bg-[var(--accent-primary)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] hover:opacity-90 disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" />
             {uploadMutation.isPending ? "Extracting & Indexing..." : "Upload & Index Locally"}
@@ -397,7 +397,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
         <section className="lg:col-span-7 ep-card p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Search className="h-4 w-4 text-[var(--accent-600)]" />
+              <Search className="h-4 w-4 text-[var(--accent-primary)]" />
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Search Course Sources
               </h3>
@@ -426,7 +426,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
             <button
               type="submit"
               disabled={!searchQuery.trim() || searchMutation.isPending || materials.length === 0}
-              className="px-4 py-2 rounded-md text-xs font-medium bg-[var(--accent-600)] text-white hover:opacity-90 disabled:opacity-50"
+              className="px-4 py-2 rounded-md text-xs font-medium bg-[var(--accent-primary)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] hover:opacity-90 disabled:opacity-50"
             >
               {searchMutation.isPending ? "Searching..." : "Search Passages"}
             </button>
@@ -485,7 +485,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
                             {hit.citation_id}
                           </span>
                           <span className="font-semibold text-[var(--text-primary)]">{hit.material_title}</span>
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-600)]/10 text-[var(--accent-600)]">
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-primary)]/10 text-[var(--accent-primary)]">
                             {hit.locator_label}
                           </span>
                         </div>
@@ -515,7 +515,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
                         <button
                           type="button"
                           onClick={() => inspectHitInPreview(hit)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-600)] hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-primary)] hover:underline"
                         >
                           <Eye className="h-3 w-3" />
                           Inspect in Preview
@@ -551,7 +551,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
             <button
               type="button"
               onClick={() => setSelectedMaterialIds([])}
-              className="text-[11px] text-[var(--accent-600)] hover:underline"
+              className="text-[11px] text-[var(--accent-primary)] hover:underline"
             >
               Clear source selection ({selectedMaterialIds.length})
             </button>
@@ -577,7 +577,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
                   key={mat.id}
                   className={`rounded-lg border p-3.5 transition-colors ${
                     isSelected
-                      ? "border-[var(--accent-600)] bg-[var(--accent-600)]/5"
+                      ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/5"
                       : "border-[var(--border-hairline)] bg-[var(--bg-surface)]"
                   }`}
                 >
@@ -702,7 +702,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
 
       {/* Extracted Passages Preview Modal/Panel */}
       {previewMaterial && (
-        <section className="ep-card p-4 space-y-3 border-[var(--accent-600)]/40">
+        <section className="ep-card p-4 space-y-3 border-[var(--accent-primary)]/40">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
             <div>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -745,12 +745,12 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
                     key={p.id}
                     className={`rounded-lg border p-3 space-y-1.5 ${
                       isHit
-                        ? "border-[var(--accent-600)] bg-[var(--accent-600)]/8"
+                        ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/8"
                         : "border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-semibold text-[var(--accent-600)]">{p.locator_label}</span>
+                      <span className="font-semibold text-[var(--accent-primary)]">{p.locator_label}</span>
                       <span className="text-[var(--text-muted)]">
                         Passage #{p.passage_index} • ~{p.estimated_tokens} tokens
                       </span>
@@ -859,7 +859,7 @@ export const SubjectStudyMaterialsWorkspace: React.FC<SubjectStudyMaterialsWorks
                 type="button"
                 disabled={!editTitle.trim() || updateMutation.isPending}
                 onClick={() => updateMutation.mutate()}
-                className="px-3 py-1.5 rounded-md bg-[var(--accent-600)] text-white text-xs font-medium disabled:opacity-50"
+                className="px-3 py-1.5 rounded-md bg-[var(--accent-primary)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] text-xs font-medium disabled:opacity-50"
               >
                 {updateMutation.isPending ? "Saving..." : "Save Changes"}
               </button>

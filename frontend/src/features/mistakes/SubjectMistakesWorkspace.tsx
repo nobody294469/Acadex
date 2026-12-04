@@ -289,7 +289,7 @@ export const SubjectMistakesWorkspace: React.FC<SubjectMistakesWorkspaceProps> =
 
  <button
  onClick={() => setSelectedTopicId(topicItem.topic_id)}
- className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-white dark:bg-[var(--bg-subtle)] dark:hover:bg-slate-200 dark:text-[var(--text-primary)] transition shadow-xs"
+ className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] transition shadow-xs"
  >
  <span>Review</span>
  <ChevronRight className="h-3.5 w-3.5" />
