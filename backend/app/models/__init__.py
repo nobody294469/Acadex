@@ -33,6 +33,7 @@ from app.models.pyq import (
     PYQTopicMapping,
     PYQReviewRecord,
 )
+from app.models.study_material import StudyMaterial, StudyMaterialPassage
 
 __all__ = [
     "Student",
@@ -68,6 +69,8 @@ __all__ = [
     "PYQQuestion",
     "PYQTopicMapping",
     "PYQReviewRecord",
+    "StudyMaterial",
+    "StudyMaterialPassage",
 ]
 
 

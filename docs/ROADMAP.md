@@ -13,5 +13,5 @@
 - **Deferred Academic Quality Limitations (for Phase 13):**
   - Some generated Notes worked examples (observed in DAA Greedy Huffman Coding and Job Sequencing) can still stop before reaching a complete numerical solution; full solution completion, intermediate tables/trees, and conceptual-vs-numerical separation will be addressed in Phase 13 source-grounded academic generation.
   - Historical `study.db` evaluation/revision artifacts generated prior to Phase 12 closure fixes are preserved untouched as historical records.
-- **Source-Grounded Learning (Phase 13 / V2 — Next):** Ground explanations, notes, and exam questions in student-uploaded textbooks, lecture slides, and professor handouts with citation anchoring.
+- **Source-Grounded Learning — Phase 13A Complete:** Implemented course-scoped `Study Materials` workspace (`PDF`, `PPTX`, `DOCX` local ingestion with page/slide/section locators, non-text/scanned-page detection, SHA-256 deduplication, SQLite FTS5 BM25 retrieval, preview/download/edit/re-index/delete, and `build_generation_context` contract). Next: **Phase 13B** source-grounded Learn/Notes/Revision/Practice generation integration.
 - **Production Hardening:** PostgreSQL migration testing, rate-limit observability, and multi-user deployment security review (not started).

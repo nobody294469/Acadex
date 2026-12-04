@@ -253,6 +253,10 @@ def delete_subject(
                 session.delete(rr)
             session.delete(pp)
 
+        # 5b. Study Materials (FTS5 index -> passages -> files -> materials)
+        from app.services.study_material_service import StudyMaterialService
+        StudyMaterialService.delete_subject_materials(session, subject_id, student_id)
+
         # 6. Visual revisions, progress, activities, notes
         for vr in session.exec(select(VisualRevision).where(VisualRevision.subject_id == subject_id)).all():
             session.delete(vr)
