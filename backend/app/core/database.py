@@ -24,12 +24,21 @@ if settings.DATABASE_URL.startswith("sqlite"):
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
 else:
+    pg_connect_args: dict[str, str] = {}
+    db_url_lower = settings.DATABASE_URL.lower()
+    if (
+        "sslmode=" not in db_url_lower
+        and "localhost" not in db_url_lower
+        and "127.0.0.1" not in db_url_lower
+    ):
+        pg_connect_args["sslmode"] = "require"
     engine = create_engine(
         settings.DATABASE_URL,
         echo=False,
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=5,
+        connect_args=pg_connect_args,
     )
 
 

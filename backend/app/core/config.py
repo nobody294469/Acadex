@@ -200,4 +200,5 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+_custom_env_file = os.environ.get("ACADEX_ENV_FILE")
+settings = Settings(_env_file=_custom_env_file) if _custom_env_file else Settings()

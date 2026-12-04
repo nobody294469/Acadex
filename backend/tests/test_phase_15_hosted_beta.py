@@ -240,9 +240,21 @@ def test_invite_registration_age_gate_suspension_and_account_deletion(tmp_path, 
 def test_supabase_storage_adapter_and_hosted_storage_quotas(monkeypatch):
     adapter = SupabaseStorageBackend(
         supabase_url="https://demo.supabase.co",
-        service_role_key="service-role-test",
+        service_role_key="sb_secret_test_key",
         bucket="acadex-materials",
     )
+    sb_headers = adapter._headers("application/json")
+    assert sb_headers["apikey"] == "sb_secret_test_key"
+    assert "Authorization" not in sb_headers
+
+    legacy_adapter = SupabaseStorageBackend(
+        supabase_url="https://demo.supabase.co",
+        service_role_key="eyJlegacy.jwt.token",
+        bucket="acadex-materials",
+    )
+    legacy_headers = legacy_adapter._headers()
+    assert legacy_headers["apikey"] == "eyJlegacy.jwt.token"
+    assert legacy_headers["Authorization"] == "Bearer eyJlegacy.jwt.token"
     fake_resp = MagicMock(status_code=200, content=b"pdf-bytes")
     fake_client = MagicMock()
     fake_client.__enter__.return_value = fake_client

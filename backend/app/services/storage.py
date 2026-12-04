@@ -102,10 +102,10 @@ class SupabaseStorageBackend(StorageBackend):
             raise RuntimeError("SupabaseStorageBackend requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.")
 
     def _headers(self, content_type: str | None = None) -> dict[str, str]:
-        h = {
-            "Authorization": f"Bearer {self.api_key}",
-            "apikey": self.api_key,
-        }
+        h: dict[str, str] = {"apikey": self.api_key}
+        # New sb_secret_ keys must use the apikey header only (not Bearer JWT).
+        if not self.api_key.startswith("sb_secret_"):
+            h["Authorization"] = f"Bearer {self.api_key}"
         if content_type:
             h["Content-Type"] = content_type
         return h
