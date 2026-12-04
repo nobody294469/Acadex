@@ -207,7 +207,14 @@ export const AuthPage: React.FC = () => {
           </form>
 
           <div
-            className="mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-2 text-[12px]"
+            className="mt-4 text-[11.5px] leading-relaxed"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Self-service email password reset is unavailable in this invite-only beta. Contact your administrator for verified password recovery.
+          </div>
+
+          <div
+            className="mt-4 pt-4 border-t flex flex-wrap items-center justify-between gap-2 text-[12px]"
             style={{ borderColor: "var(--border-hairline)", color: "var(--text-muted)" }}
           >
             <span className="inline-flex items-center gap-1.5">

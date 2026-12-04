@@ -1,12 +1,35 @@
 import React from "react"
-import { AlertCircle } from "lucide-react"
+import { Link } from "react-router-dom"
+import { AlertCircle, Info } from "lucide-react"
 import { useWorkflowPreflight } from "@/hooks/useWorkflowPreflight"
 
 export const WorkflowPreflightBanner: React.FC<{
   workflow: "learn" | "notes" | "revision" | "practice" | "exam_resources"
 }> = ({ workflow }) => {
   const { canGenerate, reason } = useWorkflowPreflight(workflow)
-  if (canGenerate || !reason) return null
+  if (canGenerate) {
+    return (
+      <div
+        role="note"
+        className="rounded-xl border px-3.5 py-2.5 text-[12px] flex items-start gap-2"
+        style={{
+          backgroundColor: "var(--bg-subtle)",
+          borderColor: "var(--border-hairline)",
+          color: "var(--text-secondary)",
+        }}
+      >
+        <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+        <span>
+          AI outputs are study aids only and may contain inaccuracies. Selected course context is sent to free-tier AI
+          providers (which may retain/review prompts); do not upload confidential or sensitive personal data.{" "}
+          <Link to="/privacy" className="underline">
+            Privacy Notice
+          </Link>
+        </span>
+      </div>
+    )
+  }
+  if (!reason) return null
   return (
     <div
       role="status"

@@ -369,3 +369,64 @@ def test_health_metadata_reflects_hosted_beta_and_unavailable_ai(monkeypatch):
     assert data["deployment_mode"] == "hosted_beta"
     assert data["ai_mode"] == "unavailable"
     assert data["operating_profile"] == "unavailable"
+
+
+def test_admin_assisted_password_recovery_and_hosted_beta_quotas(monkeypatch):
+    from app.core.security import hash_password, verify_password
+    from app.models.ai_usage import AIOperation
+    from app.models.hosted import AdminAuditLog
+    from app.services.ai.quota_manager import AIQuotaManager
+    from scripts.recover_student_password import recover_student_password
+
+    engine = _make_engine()
+    monkeypatch.setattr("scripts.recover_student_password.engine", engine)
+    monkeypatch.setattr(settings, "DEPLOYMENT_MODE", "hosted_beta")
+    monkeypatch.setattr(settings, "HOSTED_PER_STUDENT_DAILY_AI_LIMIT", 3)
+    monkeypatch.setattr(settings, "HOSTED_GLOBAL_DAILY_AI_LIMIT", 15)
+    monkeypatch.setattr(settings, "HOSTED_MAX_CONCURRENT_GLOBAL", 1)
+
+    with Session(engine) as session:
+        adm = Student(
+            email="adm_rec@example.com",
+            full_name="Admin",
+            hashed_password=hash_password("AdminSecret123!"),
+            is_admin=True,
+            age_verified_18_plus=True,
+        )
+        stu = Student(
+            email="stu_rec@example.com",
+            full_name="Student",
+            hashed_password=hash_password("OldStudentPass123!"),
+            age_verified_18_plus=True,
+        )
+        session.add(adm)
+        session.add(stu)
+        session.commit()
+        session.refresh(stu)
+
+        temp_pw = recover_student_password(
+            admin_email="adm_rec@example.com",
+            student_email="stu_rec@example.com",
+            admin_password="AdminSecret123!",
+            verified_out_of_band=True,
+        )
+        session.expire_all()
+        updated = session.get(Student, stu.id)
+        assert verify_password(temp_pw, updated.hashed_password)
+        audit = session.exec(select(AdminAuditLog).where(AdminAuditLog.action == "password_recovery")).first()
+        assert audit is not None and temp_pw not in (audit.detail or "")
+
+        # Verify 3 ops/student/day ceiling
+        for i in range(3):
+            session.add(
+                AIOperation(
+                    operation_id=f"q-{i}",
+                    student_id=stu.id,
+                    task_category="simple_explanation",
+                    execution_mode="restricted_dev_live",
+                    status="completed",
+                )
+            )
+        session.commit()
+        ok, msg = AIQuotaManager.check_student_quota(session, stu.id, estimated_tokens=512)
+        assert not ok and "3 operations/day" in msg
