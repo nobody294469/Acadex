@@ -175,13 +175,20 @@ def _build_workflow_availability(
             return False
         from app.services.ai.model_registry import ModelRegistry
         from app.services.ai.router import AIRouter
-        from app.services.ai.types import AIOperationContext
+        from app.services.ai.types import AIOperationContext, AcademicDomain
         env_tier = AIRouter.get_authorization_environment(mode)
-        active_model = getattr(settings, "GEMINI_MODEL", "gemini-3.5-flash-lite") if getattr(settings, "GEMINI_ENABLED", True) else None
-        if not active_model:
+        try:
+            _, active_model = AIRouter.resolve_provider_and_model()
+        except Exception:
             return False
+        info = ModelRegistry.get(active_model)
+        if not info:
+            return False
+        # For domain-scoped models (e.g. Groq openai/gpt-oss-120b), check task eligibility against its primary allowed domain;
+        # per-request execution still enforces the actual course domain (blocking CMOS/digital/embedded).
+        probe_domain = AcademicDomain(info.allowed_domains[0]) if info.allowed_domains else AcademicDomain.UNKNOWN
         for t in tasks:
-            ctx = AIOperationContext(operation_id="preflight", task=t)
+            ctx = AIOperationContext(operation_id="preflight", task=t, academic_domain=probe_domain)
             ok, _ = ModelRegistry.is_eligible_for_context(active_model, ctx, env_tier)
             if not ok:
                 return False

@@ -430,3 +430,71 @@ def test_admin_assisted_password_recovery_and_hosted_beta_quotas(monkeypatch):
         session.commit()
         ok, msg = AIQuotaManager.check_student_quota(session, stu.id, estimated_tokens=512)
         assert not ok and "3 operations/day" in msg
+
+
+def test_groq_only_hosted_beta_routing_domains_and_tpm(monkeypatch):
+    from app.main import _build_workflow_availability
+    from app.services.ai.errors import AIRateLimitError
+    from app.services.ai.quota_manager import AIQuotaManager
+    from app.services.ai.router import AIRouter
+    from app.services.ai.types import AcademicDomain, AuthorizationEnvironment
+
+    monkeypatch.setattr(settings, "DEPLOYMENT_MODE", "hosted_beta")
+    monkeypatch.setattr(settings, "AI_MODE", "restricted_dev_live")
+    monkeypatch.setattr(settings, "AI_AUTHORIZATION_TIER", "restricted_dev")
+    monkeypatch.setattr(settings, "AI_OPERATING_PROFILE", "restricted_dev_live")
+    monkeypatch.setattr(settings, "AI_FREE_ONLY", True)
+    monkeypatch.setattr(settings, "AI_MAX_RETRIES", 0)
+    monkeypatch.setattr(settings, "GEMINI_ENABLED", False)
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", None)
+    monkeypatch.setattr(settings, "OPENROUTER_ENABLED", False)
+    monkeypatch.setattr(settings, "CLOUDFLARE_ENABLED", False)
+    monkeypatch.setattr(settings, "GROQ_ENABLED", True)
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_dummy_offline_test_key_only")
+    monkeypatch.setattr(settings, "GROQ_MODEL", "openai/gpt-oss-120b")
+
+    # 1. Groq resolves independently without Gemini
+    pid, mid = AIRouter.resolve_provider_and_model()
+    assert pid == "groq" and mid == "openai/gpt-oss-120b"
+
+    # 2. Unsupported workflows (Notes, Visual Revision, Exam Resources) are clearly flagged restricted
+    avail = _build_workflow_availability(AIMode.RESTRICTED_DEV_LIVE, True, None)
+    assert avail["notes"]["can_generate"] is False
+    assert avail["revision"]["can_generate"] is False
+    assert avail["exam_resources"]["can_generate"] is False
+
+    # 3. Domain quality restrictions: Algorithms allowed; CMOS/Digital/Embedded blocked
+    # 4. Strict 8,000 TPM admission check on Groq Free Tier
+    engine = _make_engine()
+    with Session(engine) as session:
+        ctx_algo = AIOperationContext(
+            operation_id="groq-algo",
+            task=EducationalTaskCategory.DETAILED_EXPLANATION,
+            academic_domain=AcademicDomain.ALGORITHMS,
+        )
+        elig_algo = AIExecutionController._get_eligible_candidates(ctx_algo, session)
+        assert ("groq", "openai/gpt-oss-120b") in elig_algo
+
+        from app.services.ai.errors import ProviderNotConfiguredError
+        for restricted_dom in (
+            AcademicDomain.CMOS_CIRCUITS,
+            AcademicDomain.DIGITAL_ELECTRONICS,
+            AcademicDomain.EMBEDDED_SYSTEMS,
+        ):
+            ctx_bad = AIOperationContext(
+                operation_id=f"groq-{restricted_dom.value}",
+                task=EducationalTaskCategory.DETAILED_EXPLANATION,
+                academic_domain=restricted_dom,
+            )
+            with pytest.raises(ProviderNotConfiguredError):
+                AIExecutionController._get_eligible_candidates(ctx_bad, session)
+
+        with pytest.raises(AIRateLimitError, match="TPM limit exceeded"):
+            AIQuotaManager.reserve_quota(
+                session=session,
+                student_id=1,
+                provider_id="groq",
+                model_id="openai/gpt-oss-120b",
+                task_category="detailed_explanation",
+                estimated_tokens=8500,
+            )

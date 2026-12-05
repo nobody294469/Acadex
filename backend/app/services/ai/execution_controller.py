@@ -490,11 +490,14 @@ class AIExecutionController:
                     break
 
                 model_info = ModelRegistry.get(model_id)
-                reasoning_margin = (
-                    min(256, max(64, context.output_token_budget // 4))
-                    if (model_info and model_info.supports_reasoning)
-                    else 64
-                )
+                if model_info and model_info.supports_reasoning:
+                    reasoning_margin = (
+                        max(256, min(1024, context.output_token_budget // 2))
+                        if provider_id == "groq"
+                        else min(256, max(64, context.output_token_budget // 4))
+                    )
+                else:
+                    reasoning_margin = 64
                 est_total_tokens = base_est_total_tokens + reasoning_margin
 
                 if context.max_tokens is not None and (context.tokens_consumed + est_total_tokens) > context.max_tokens:
@@ -851,11 +854,14 @@ class AIExecutionController:
                     break
 
                 model_info = ModelRegistry.get(model_id)
-                reasoning_margin = (
-                    min(256, max(64, context.output_token_budget // 4))
-                    if (model_info and model_info.supports_reasoning)
-                    else 64
-                )
+                if model_info and model_info.supports_reasoning:
+                    reasoning_margin = (
+                        max(256, min(1024, context.output_token_budget // 2))
+                        if provider_id == "groq"
+                        else min(256, max(64, context.output_token_budget // 4))
+                    )
+                else:
+                    reasoning_margin = 64
                 est_total_tokens = base_est_total_tokens + reasoning_margin
 
                 if context.max_tokens is not None and (context.tokens_consumed + est_total_tokens) > context.max_tokens:

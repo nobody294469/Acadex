@@ -39,10 +39,11 @@ export const PrivacyTermsPage: React.FC<PrivacyTermsPageProps> = ({ mode }) => {
               </p>
               <p>
                 <strong>2. AI Provider Transmission:</strong> When you invoke AI generation or the Assistant, selected
-                source passages (and optional single-page PDF images) are transmitted to the configured free-tier AI
-                provider (Google Gemini, Groq, or OpenRouter). On free tiers (including Google Gemini API Free Tier),
-                providers may retain or review prompts to improve their services. Do not upload confidential, medical,
-                financial, or personally sensitive documents.
+                source passages (and optional course context) are transmitted to the configured free-tier AI provider
+                (currently Groq Free Tier when enabled). Groq does not train on API prompts/outputs by default, but may
+                temporarily retain logs for up to 30 days for safety, reliability, and abuse prevention. Other free-tier
+                providers (such as Google Gemini Free Tier) may retain or review prompts for model improvement. Do not
+                upload confidential, medical, financial, or personally sensitive documents.
               </p>
               <p>
                 <strong>3. Account &amp; Data Deletion:</strong> You can permanently delete your account, courses,

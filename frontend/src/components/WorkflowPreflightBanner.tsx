@@ -20,8 +20,9 @@ export const WorkflowPreflightBanner: React.FC<{
       >
         <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
         <span>
-          AI outputs are study aids only and may contain inaccuracies. Selected course context is sent to free-tier AI
-          providers (which may retain/review prompts); do not upload confidential or sensitive personal data.{" "}
+          AI outputs are study aids only and may contain inaccuracies. Selected course context is sent to the configured
+          free-tier AI provider (which may retain temporary safety/abuse logs for up to 30 days); do not upload
+          confidential or sensitive personal data.{" "}
           <Link to="/privacy" className="underline">
             Privacy Notice
           </Link>
