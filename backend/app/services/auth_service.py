@@ -166,13 +166,15 @@ def delete_student_account(session: Session, student_id: int) -> None:
         session.delete(act)
     for res in session.exec(select(AIQuotaReservation).where(AIQuotaReservation.student_id == student_id)).all():
         session.delete(res)
+    # Anonymize AI usage records instead of deleting so global & provider-level quota accounting stay accurate
     ops = session.exec(select(AIOperation).where(AIOperation.student_id == student_id)).all()
-    op_ids = [op.operation_id for op in ops if op.operation_id]
-    if op_ids:
-        for call in session.exec(select(AIProviderCall).where(AIProviderCall.operation_id.in_(op_ids))).all():
-            session.delete(call)
     for op in ops:
-        session.delete(op)
+        op.student_id = None
+        op.subject_id = None
+        op.final_outcome = None
+        op.idempotency_key = None
+        op.error_message = None
+        session.add(op)
 
     # Detach invite/admin references if any
     for inv in session.exec(select(InviteCode).where(InviteCode.created_by_student_id == student_id)).all():

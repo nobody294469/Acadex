@@ -51,6 +51,45 @@ class OpenAICompatibleProvider(BaseAIProvider):
     api_base_url: str = ""
     api_key_env_name: str = "API_KEY"
     supports_response_format_json: bool = True
+    supports_response_format_json_schema: bool = False
+
+    def supports_strict_json_schema(self, model: Optional[str] = None) -> bool:
+        return self.supports_response_format_json_schema
+
+    @staticmethod
+    def _to_strict_json_schema(raw_schema: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Converts a Pydantic JSON schema into strict OpenAI/Groq json_schema format (inline $defs, additionalProperties=false)."""
+        import copy
+
+        schema = copy.deepcopy(raw_schema)
+        defs = schema.pop("$defs", {}) or {}
+
+        def _resolve(node: Any, depth: int = 0) -> Any:
+            if depth > 20:
+                return node
+            if isinstance(node, list):
+                return [_resolve(item, depth + 1) for item in node]
+            if not isinstance(node, dict):
+                return node
+            if "$ref" in node:
+                ref_name = str(node["$ref"]).split("/")[-1]
+                target = copy.deepcopy(defs.get(ref_name, {}))
+                return _resolve(target, depth + 1)
+            out: Dict[str, Any] = {}
+            for k, v in node.items():
+                if k in ("default", "title"):
+                    continue
+                out[k] = _resolve(v, depth + 1)
+            if out.get("type") == "object" and "properties" in out:
+                out["additionalProperties"] = False
+                out["required"] = list(out["properties"].keys())
+            return out
+
+        resolved = _resolve(schema)
+        txt = json.dumps(resolved)
+        if '"oneOf"' in txt or '"additionalProperties": true' in txt:
+            return None
+        return resolved
 
     def _get_base_url(self) -> str:
         return self.api_base_url.rstrip("/")
@@ -274,7 +313,20 @@ class OpenAICompatibleProvider(BaseAIProvider):
             ],
             "temperature": kwargs.get("temperature", 0.2),
         }
-        if self.supports_response_format_json:
+        if self.supports_strict_json_schema(target_model):
+            strict_schema = self._to_strict_json_schema(response_schema.model_json_schema())
+            if strict_schema is not None:
+                payload["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": response_schema.__name__,
+                        "strict": True,
+                        "schema": strict_schema,
+                    },
+                }
+            elif self.supports_response_format_json:
+                payload["response_format"] = {"type": "json_object"}
+        elif self.supports_response_format_json:
             payload["response_format"] = {"type": "json_object"}
         if "max_tokens" in kwargs:
             payload["max_tokens"] = kwargs["max_tokens"]

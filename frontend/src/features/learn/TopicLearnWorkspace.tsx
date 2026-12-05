@@ -26,6 +26,7 @@ import { ProvenanceBadge } from "../../components/ProvenanceBadge"
 import { RichAcademicContent } from "../../components/RichAcademicContent"
 import { MultiScopeStudio } from "../../components/MultiScopeStudio"
 import { useThemeStore } from "../../stores/themeStore"
+import { useWorkflowPreflight } from "@/hooks/useWorkflowPreflight"
 
 interface TopicLearnWorkspaceProps {
   subject: SubjectDetail
@@ -79,6 +80,12 @@ export function TopicLearnWorkspace({
   const [followUpQuestion, setFollowUpQuestion] = useState("")
   const [outlineOpen, setOutlineOpen] = useState(true)
   const [scopeTab, setScopeTab] = useState<"single" | "multi">(initialTopicId ? "single" : "multi")
+  const learnPreflight = useWorkflowPreflight("learn")
+  const learnModes = learnPreflight.modes
+  const effectiveMode: ExplanationMode =
+    learnModes && learnModes[selectedMode] === false && learnModes.detailed !== false
+      ? "detailed"
+      : selectedMode
 
   const activeTopic = allTopics.find((t: Topic & { unitTitle: string }) => t.id === selectedTopicId)
 
@@ -87,8 +94,8 @@ export function TopicLearnWorkspace({
     isLoading: isSessionLoading,
     error: sessionError,
   } = useQuery({
-    queryKey: ["learnSession", selectedTopicId, selectedMode],
-    queryFn: () => (selectedTopicId ? learnApi.getTopicSession(selectedTopicId, selectedMode) : null),
+    queryKey: ["learnSession", selectedTopicId, effectiveMode],
+    queryFn: () => (selectedTopicId ? learnApi.getTopicSession(selectedTopicId, effectiveMode) : null),
     enabled: !!selectedTopicId,
   })
 
@@ -324,10 +331,14 @@ export function TopicLearnWorkspace({
 
                   {sessionData?.explanation && (
                     <button
-                      onClick={() => handleGenerateExplanation(selectedMode, true)}
-                      disabled={explainMutation.isPending}
-                      className="ep-btn-secondary inline-flex items-center gap-1.5 text-xs px-3 py-1.5 text-[var(--status-warning)]"
-                      title="Generate alternative pedagogical breakdown"
+                      onClick={() => handleGenerateExplanation(effectiveMode, true)}
+                      disabled={explainMutation.isPending || learnModes?.explain_differently === false}
+                      className="ep-btn-secondary inline-flex items-center gap-1.5 text-xs px-3 py-1.5 text-[var(--status-warning)] disabled:opacity-45 disabled:cursor-not-allowed"
+                      title={
+                        learnModes?.explain_differently === false
+                          ? "Explain Differently is not authorized for the active model/tier"
+                          : "Generate alternative pedagogical breakdown"
+                      }
                     >
                       {explainMutation.isPending ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -343,19 +354,22 @@ export function TopicLearnWorkspace({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="inline-flex bg-[var(--bg-subtle)] p-1 rounded-lg border border-[var(--border-hairline)] self-start">
                   {PRIMARY_LEARN_MODES.map((mode) => {
-                    const isActive = selectedMode === mode.id
+                    const isActive = effectiveMode === mode.id
+                    const modeAllowed = learnModes ? learnModes[mode.id] !== false : true
                     return (
                       <button
                         key={mode.id}
                         onClick={() => {
+                          if (!modeAllowed) return
                           setSelectedMode(mode.id)
                           if (mode.id !== "custom") {
                             setActiveCustomAction(null)
                             handleGenerateExplanation(mode.id, false)
                           }
                         }}
-                        disabled={explainMutation.isPending}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md transition ${isActive
+                        disabled={explainMutation.isPending || !modeAllowed}
+                        title={modeAllowed ? mode.label : `${mode.label} is not authorized for the active model/tier`}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md transition disabled:opacity-45 disabled:cursor-not-allowed ${isActive
                           ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs font-semibold"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                           }`}
@@ -487,12 +501,12 @@ export function TopicLearnWorkspace({
                   </p>
                 </div>
                 <button
-                  onClick={() => handleGenerateExplanation(selectedMode, false)}
-                  disabled={explainMutation.isPending}
+                  onClick={() => handleGenerateExplanation(effectiveMode, false)}
+                  disabled={explainMutation.isPending || (learnModes ? learnModes[effectiveMode] === false : false)}
                   className="ep-btn-primary inline-flex items-center gap-1.5 text-xs"
                 >
                   <Zap className="h-3.5 w-3.5" />
-                  <span>Generate Explanation ({selectedMode})</span>
+                  <span>Generate Explanation ({effectiveMode})</span>
                 </button>
               </div>
             )}
@@ -746,15 +760,19 @@ export function TopicLearnWorkspace({
                   >
                     <input
                       type="text"
-                      placeholder={`Ask a follow-up about ${activeTopic?.title}...`}
+                      placeholder={
+                        learnModes?.follow_up === false
+                          ? "Follow-up questions are not authorized for the active model/tier"
+                          : `Ask a follow-up about ${activeTopic?.title}...`
+                      }
                       value={followUpQuestion}
                       onChange={(e) => setFollowUpQuestion(e.target.value)}
-                      disabled={followUpMutation.isPending}
-                      className="ep-input flex-1 text-xs"
+                      disabled={followUpMutation.isPending || learnModes?.follow_up === false}
+                      className="ep-input flex-1 text-xs disabled:opacity-50"
                     />
                     <button
                       type="submit"
-                      disabled={followUpMutation.isPending || !followUpQuestion.trim()}
+                      disabled={followUpMutation.isPending || !followUpQuestion.trim() || learnModes?.follow_up === false}
                       className="ep-btn-primary inline-flex items-center gap-1.5 text-xs shrink-0"
                     >
                       {followUpMutation.isPending ? (

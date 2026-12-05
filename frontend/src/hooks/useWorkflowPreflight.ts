@@ -5,6 +5,9 @@ export interface WorkflowEntry {
   status: string
   can_generate: boolean
   reason: string
+  authorized_tasks?: string[]
+  restricted_tasks?: string[]
+  modes?: Record<string, boolean>
 }
 
 interface AIQuotaLite {
@@ -22,5 +25,8 @@ export function useWorkflowPreflight(workflow: "learn" | "notes" | "revision" | 
     canGenerate: entry ? entry.can_generate : true,
     status: entry?.status ?? "available",
     reason: entry?.reason ?? "",
+    modes: entry?.modes,
+    authorizedTasks: entry?.authorized_tasks,
+    restrictedTasks: entry?.restricted_tasks,
   }
 }

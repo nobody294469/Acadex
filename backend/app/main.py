@@ -168,11 +168,13 @@ def _build_workflow_availability(
 
     q_reason = _quota_block_reason()
 
-    def _is_workflow_task_authorized(tasks: list) -> bool:
+    def _evaluate_workflow_tasks(tasks: list) -> tuple[bool, bool, list[str], list[str], dict[str, bool]]:
+        """Returns (any_ok, all_ok, authorized_names, restricted_names, per_task_map)."""
+        task_names = [t.value for t in tasks]
         if mode == AIMode.MOCK:
-            return True
+            return True, True, task_names, [], {t.value: True for t in tasks}
         if is_unavailable:
-            return False
+            return False, False, [], task_names, {t.value: False for t in tasks}
         from app.services.ai.model_registry import ModelRegistry
         from app.services.ai.router import AIRouter
         from app.services.ai.types import AIOperationContext, AcademicDomain
@@ -180,21 +182,25 @@ def _build_workflow_availability(
         try:
             _, active_model = AIRouter.resolve_provider_and_model()
         except Exception:
-            return False
+            return False, False, [], task_names, {t.value: False for t in tasks}
         info = ModelRegistry.get(active_model)
         if not info:
-            return False
-        # For domain-scoped models (e.g. Groq openai/gpt-oss-120b), check task eligibility against its primary allowed domain;
-        # per-request execution still enforces the actual course domain (blocking CMOS/digital/embedded).
+            return False, False, [], task_names, {t.value: False for t in tasks}
         probe_domain = AcademicDomain(info.allowed_domains[0]) if info.allowed_domains else AcademicDomain.UNKNOWN
+        auth_list: list[str] = []
+        rest_list: list[str] = []
+        per_task: dict[str, bool] = {}
         for t in tasks:
             ctx = AIOperationContext(operation_id="preflight", task=t, academic_domain=probe_domain)
             ok, _ = ModelRegistry.is_eligible_for_context(active_model, ctx, env_tier)
-            if not ok:
-                return False
-        return True
+            per_task[t.value] = ok
+            if ok:
+                auth_list.append(t.value)
+            else:
+                rest_list.append(t.value)
+        return len(auth_list) > 0, len(rest_list) == 0, auth_list, rest_list, per_task
 
-    def _entry(restricted_in_profile: bool, label: str, required_tasks: list | None = None) -> dict:
+    def _entry(restricted_in_profile: bool, label: str, required_tasks: list | None = None, learn_modes: bool = False) -> dict:
         if is_unavailable:
             return {"status": "provider_unavailable", "can_generate": False, "reason": "AI provider is unavailable or disabled."}
         if restricted_in_profile:
@@ -203,11 +209,51 @@ def _build_workflow_availability(
                 "can_generate": False,
                 "reason": f"{label} live generation is restricted in this initial personal live profile. Saved resources remain accessible.",
             }
-        if required_tasks and not _is_workflow_task_authorized(required_tasks):
+        modes_map: dict[str, bool] | None = None
+        if required_tasks:
+            any_ok, all_ok, auth_list, rest_list, per_task = _evaluate_workflow_tasks(required_tasks)
+            if learn_modes:
+                modes_map = {
+                    "simple": per_task.get("simple_explanation", False),
+                    "detailed": per_task.get("detailed_explanation", False),
+                    "custom": per_task.get("alternative_explanation", False),
+                    "explain_differently": per_task.get("alternative_explanation", False),
+                    "follow_up": per_task.get("follow_up_learning", False),
+                }
+            if not any_ok:
+                return {
+                    "status": "restricted_in_profile",
+                    "can_generate": False,
+                    "reason": f"{label} is not authorized for the active model/tier.",
+                    "authorized_tasks": auth_list,
+                    "restricted_tasks": rest_list,
+                    **({"modes": modes_map} if modes_map is not None else {}),
+                }
+            if q_reason:
+                return {
+                    "status": "blocked_local_quota",
+                    "can_generate": False,
+                    "reason": q_reason,
+                    "authorized_tasks": auth_list,
+                    "restricted_tasks": rest_list,
+                    **({"modes": modes_map} if modes_map is not None else {}),
+                }
+            if not all_ok:
+                return {
+                    "status": "partial",
+                    "can_generate": True,
+                    "reason": f"Partial {label} availability: {', '.join(auth_list)} enabled; {', '.join(rest_list)} not authorized for the active model/tier.",
+                    "authorized_tasks": auth_list,
+                    "restricted_tasks": rest_list,
+                    **({"modes": modes_map} if modes_map is not None else {}),
+                }
             return {
-                "status": "restricted_in_profile",
-                "can_generate": False,
-                "reason": f"{label} is not authorized for the active model/tier.",
+                "status": "available",
+                "can_generate": True,
+                "reason": "Available",
+                "authorized_tasks": auth_list,
+                "restricted_tasks": rest_list,
+                **({"modes": modes_map} if modes_map is not None else {}),
             }
         if q_reason:
             return {"status": "blocked_local_quota", "can_generate": False, "reason": q_reason}
@@ -215,10 +261,20 @@ def _build_workflow_availability(
 
     from app.services.ai.types import EducationalTaskCategory
     return {
-        "learn": _entry(False, "Learn", [EducationalTaskCategory.SIMPLE_EXPLANATION, EducationalTaskCategory.DETAILED_EXPLANATION, EducationalTaskCategory.FOLLOW_UP_LEARNING]),
+        "learn": _entry(
+            False,
+            "Learn",
+            [
+                EducationalTaskCategory.SIMPLE_EXPLANATION,
+                EducationalTaskCategory.DETAILED_EXPLANATION,
+                EducationalTaskCategory.ALTERNATIVE_EXPLANATION,
+                EducationalTaskCategory.FOLLOW_UP_LEARNING,
+            ],
+            learn_modes=True,
+        ),
         "notes": _entry(False, "Notes", [EducationalTaskCategory.NOTES_GENERATION]),
         "revision": _entry(learn_notes_only, "Visual Revision", [EducationalTaskCategory.VISUAL_REVISION_GENERATION, EducationalTaskCategory.TARGETED_REVISION]),
-        "practice": _entry(learn_notes_only, "Practice & Exam Generation", [EducationalTaskCategory.QUESTION_GENERATION, EducationalTaskCategory.QUESTION_VALIDATION, EducationalTaskCategory.SUBJECTIVE_ANSWER_EVALUATION]),
+        "practice": _entry(learn_notes_only, "Practice & Exam Generation", [EducationalTaskCategory.QUESTION_GENERATION, EducationalTaskCategory.NUMERICAL_QUESTION_GENERATION, EducationalTaskCategory.QUESTION_VALIDATION, EducationalTaskCategory.SUBJECTIVE_ANSWER_EVALUATION]),
         "exam_resources": _entry(learn_notes_only, "Exam Resources AI Extraction", [EducationalTaskCategory.PYQ_EXTRACTION, EducationalTaskCategory.PYQ_ANSWER_GENERATION]),
     }
 

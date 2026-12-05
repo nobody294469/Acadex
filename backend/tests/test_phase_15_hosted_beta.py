@@ -457,8 +457,13 @@ def test_groq_only_hosted_beta_routing_domains_and_tpm(monkeypatch):
     pid, mid = AIRouter.resolve_provider_and_model()
     assert pid == "groq" and mid == "openai/gpt-oss-120b"
 
-    # 2. Unsupported workflows (Notes, Visual Revision, Exam Resources) are clearly flagged restricted
+    # 2. Partial Learn availability (detailed=True, simple=False, follow_up=False); Notes/Revision/Exam restricted
     avail = _build_workflow_availability(AIMode.RESTRICTED_DEV_LIVE, True, None)
+    assert avail["learn"]["can_generate"] is True
+    assert avail["learn"]["status"] == "partial"
+    assert avail["learn"]["modes"]["detailed"] is True
+    assert avail["learn"]["modes"]["simple"] is False
+    assert avail["learn"]["modes"]["follow_up"] is False
     assert avail["notes"]["can_generate"] is False
     assert avail["revision"]["can_generate"] is False
     assert avail["exam_resources"]["can_generate"] is False
@@ -498,3 +503,69 @@ def test_groq_only_hosted_beta_routing_domains_and_tpm(monkeypatch):
                 task_category="detailed_explanation",
                 estimated_tokens=8500,
             )
+
+
+def test_usage_accounting_preserved_on_account_deletion_and_strict_json_schema():
+    import json
+    from pathlib import Path
+    from app.models.ai_usage import AIOperation, AIProviderCall
+    from app.schemas.learn import TopicExplanationResponse
+    from app.services.ai.model_registry import ModelRegistry
+    from app.services.ai.providers.groq_provider import GroqProvider
+
+    # 1. Strict JSON Schema conversion for TopicExplanationResponse on Groq
+    gp = GroqProvider(api_key="gsk_dummy")
+    assert gp.supports_strict_json_schema("openai/gpt-oss-120b") is True
+    assert gp.supports_strict_json_schema("qwen/qwen3.8-27b") is True
+    strict_schema = gp._to_strict_json_schema(TopicExplanationResponse.model_json_schema())
+    assert strict_schema is not None
+    assert strict_schema["additionalProperties"] is False
+    assert "sections" in strict_schema["required"]
+
+    # 2. Account deletion anonymizes AIOperation & preserves AIProviderCall for global/provider quotas
+    engine = _make_engine()
+    with Session(engine) as session:
+        st = Student(email="acct_pres@example.com", full_name="Accounting Test", hashed_password="h")
+        session.add(st)
+        session.commit()
+        session.refresh(st)
+        op_id = f"op-pres-{uuid.uuid4().hex[:6]}"
+        session.add(
+            AIOperation(
+                operation_id=op_id,
+                student_id=st.id,
+                task_category="detailed_explanation",
+                execution_mode="restricted_dev_live",
+                status="completed",
+                total_tokens=2000,
+                final_outcome='{"secret":"academic"}',
+            )
+        )
+        session.add(
+            AIProviderCall(
+                operation_id=op_id,
+                provider_id="groq",
+                requested_model="openai/gpt-oss-120b",
+                total_tokens=2000,
+                status="success",
+            )
+        )
+        session.commit()
+
+        delete_student_account(session, st.id)
+        session.expire_all()
+        assert session.get(Student, st.id) is None
+        kept_op = session.exec(select(AIOperation).where(AIOperation.operation_id == op_id)).first()
+        kept_call = session.exec(select(AIProviderCall).where(AIProviderCall.operation_id == op_id)).first()
+        assert kept_op is not None and kept_op.student_id is None and kept_op.final_outcome is None
+        assert kept_call is not None and kept_call.total_tokens == 2000
+
+    # 3. Qualification fixtures <= 12 requests & registered models
+    fix_path = Path(__file__).resolve().parent / "fixtures" / "groq_qualification_fixtures.json"
+    data = json.loads(fix_path.read_text(encoding="utf-8"))
+    assert len(data["cases"]) == 12
+    for case in data["cases"]:
+        info = ModelRegistry.get(case["model"])
+        assert info is not None
+        if case.get("modality") == "image_plus_text":
+            assert info.supports_vision is True

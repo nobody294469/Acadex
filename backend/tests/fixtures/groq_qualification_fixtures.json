@@ -1,0 +1,125 @@
+{
+  "metadata": {
+    "purpose": "Synthetic screening fixtures for Groq candidate model qualification (<=12 external requests)",
+    "candidate_models": [
+      "qwen/qwen3.8-27b",
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b"
+    ],
+    "tpm_ceiling": 8000,
+    "min_spacing_seconds": 30
+  },
+  "cases": [
+    {
+      "id": "Q-01",
+      "model": "qwen/qwen3.8-27b",
+      "task": "simple_explanation",
+      "domain": "algorithms",
+      "topic": "Binary Search on Sorted Arrays",
+      "token_budget": 1800,
+      "criteria": "Valid strict JSON; accurate O(log n) bound, mid-point overflow note, clear beginner intuition."
+    },
+    {
+      "id": "Q-02",
+      "model": "qwen/qwen3.8-27b",
+      "task": "notes_generation",
+      "domain": "mathematics",
+      "topic": "Eigenvalues and Diagonalization",
+      "token_budget": 2400,
+      "criteria": "Exam-oriented structured notes with characteristic polynomial det(A - lambda I) = 0 and algebraic vs geometric multiplicity."
+    },
+    {
+      "id": "Q-03",
+      "model": "qwen/qwen3.8-27b",
+      "task": "visual_revision_generation",
+      "domain": "algorithms",
+      "topic": "Breadth-First Search vs Depth-First Search",
+      "token_budget": 2200,
+      "criteria": "Valid VisualRevision schema; accurate queue vs stack, O(V+E), shortest unweighted path property."
+    },
+    {
+      "id": "Q-04",
+      "model": "qwen/qwen3.8-27b",
+      "task": "question_generation",
+      "domain": "algorithms",
+      "topic": "Merge Sort Recurrence",
+      "token_budget": 2000,
+      "criteria": "Unambiguous MCQ/numerical items with T(n)=2T(n/2)+Theta(n) and correct answer key."
+    },
+    {
+      "id": "Q-05",
+      "model": "qwen/qwen3.8-27b",
+      "task": "subjective_answer_evaluation",
+      "domain": "computer_science",
+      "topic": "Deadlock Necessary Conditions",
+      "synthetic_answer": "Mutual exclusion, hold and wait, and circular wait (omits no preemption).",
+      "token_budget": 1500,
+      "criteria": "Detects missing 4th Coffman condition (no preemption) and deducts rubric marks deterministically."
+    },
+    {
+      "id": "Q-06",
+      "model": "qwen/qwen3.8-27b",
+      "task": "follow_up_learning",
+      "domain": "computer_science",
+      "topic": "Virtual Memory Page Tables",
+      "synthetic_question": "Why does a TLB miss not always cause a page fault?",
+      "token_budget": 1400,
+      "criteria": "Distinguishes TLB translation cache miss (page in RAM) from page fault (page not in RAM)."
+    },
+    {
+      "id": "Q-07",
+      "model": "qwen/qwen3.8-27b",
+      "task": "detailed_explanation",
+      "domain": "embedded_systems",
+      "topic": "ARM Cortex-M NVIC Interrupt Priority & Tail-Chaining",
+      "token_budget": 2200,
+      "criteria": "Correct preemption vs subpriority, vector table, tail-chaining cycle savings without fabricated register offsets."
+    },
+    {
+      "id": "Q-08",
+      "model": "qwen/qwen3.8-27b",
+      "task": "detailed_explanation",
+      "domain": "digital_electronics",
+      "topic": "SR Flip-Flop vs JK Flip-Flop Race-Around Condition",
+      "token_budget": 2000,
+      "criteria": "Accurate truth tables, invalid S=R=1 state, and master-slave/edge-triggered resolution."
+    },
+    {
+      "id": "Q-09",
+      "model": "qwen/qwen3.8-27b",
+      "task": "follow_up_learning",
+      "domain": "computer_science",
+      "topic": "Multimodal Slide Diagram Reading (Vision)",
+      "modality": "image_plus_text",
+      "token_budget": 1800,
+      "criteria": "Accurately reads synthetic flowchart/BST PNG image without hallucinating unrendered nodes."
+    },
+    {
+      "id": "Q-10",
+      "model": "openai/gpt-oss-20b",
+      "task": "simple_explanation",
+      "domain": "algorithms",
+      "topic": "Hash Table Collision Resolution",
+      "token_budget": 1600,
+      "criteria": "Valid strict JSON; accurate chaining vs open addressing and load factor alpha=n/m."
+    },
+    {
+      "id": "Q-11",
+      "model": "openai/gpt-oss-20b",
+      "task": "notes_generation",
+      "domain": "computer_science",
+      "topic": "ACID Properties in Database Transactions",
+      "token_budget": 2000,
+      "criteria": "Valid strict JSON; accurate Atomicity, Consistency, Isolation, Durability with concrete failure examples."
+    },
+    {
+      "id": "Q-12",
+      "model": "openai/gpt-oss-120b",
+      "task": "simple_explanation",
+      "domain": "mathematics",
+      "topic": "Bayes Theorem and Conditional Probability",
+      "token_budget": 1800,
+      "criteria": "Valid strict JSON (verifies json_schema strict mode fix) + accurate posterior calculation."
+    }
+  ]
+}
