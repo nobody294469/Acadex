@@ -1,0 +1,229 @@
+{
+  "calls_executed": 12,
+  "results": [
+    {
+      "id": "E-01",
+      "group": "Pair 1 (Ungrounded)",
+      "model": "openai/gpt-oss-120b",
+      "task": "detailed_explanation",
+      "grounded": false,
+      "status": "failed",
+      "error": "AIError: Groq Cloud API error (status=400): {\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.\",\"type\":\"invalid_request_error\",\"code\":\"json_validate_failed\",\"failed_generation\":\"max completion tokens reached before generating a valid document\"}}\n",
+      "e2e_latency_ms": 5270.5,
+      "provider_latency_ms": 4513.2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null
+    },
+    {
+      "id": "E-02",
+      "group": "Pair 1 (Grounded)",
+      "model": "openai/gpt-oss-120b",
+      "task": "detailed_explanation",
+      "grounded": true,
+      "status": "failed",
+      "error": "AIError: Groq Cloud API error (status=400): {\"error\":{\"message\":\"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'examples', 'key_points', 'approa",
+      "e2e_latency_ms": 4929.2,
+      "provider_latency_ms": 4236.8,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null
+    },
+    {
+      "id": "E-03",
+      "group": "Pair 2 (Ungrounded)",
+      "model": "openai/gpt-oss-20b",
+      "task": "simple_explanation",
+      "grounded": false,
+      "status": "failed",
+      "error": "AIError: Groq Cloud API error (status=400): {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generation' for more details. Error: jsonschema: '' does not validate with /required: missing properties: 'approach_used'\",\"type\":\"invalid_request_error\",\"code\":\"json_validate_failed\",\"failed_generation\":\"{\\\"title\\\":\\\"ARM7TDMI IRQ \\u0026 FIQ Exception Fl",
+      "e2e_latency_ms": 3304.3,
+      "provider_latency_ms": 2448.5,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null
+    },
+    {
+      "id": "E-04",
+      "group": "Pair 2 (Grounded)",
+      "model": "openai/gpt-oss-20b",
+      "task": "simple_explanation",
+      "grounded": true,
+      "status": "failed",
+      "error": "InvalidStructuredOutputError: Groq Cloud output validation failed for TopicExplanationResponse: 3 validation errors for TopicExplanationResponse\ntitle\n  Field required [type=missing, input_value={'mode': 'ARM', 'overview...t standard explanation'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/missing\nexamples.0.title\n  Field required [type=missing, input_value={'type': 'worked', 'descr.",
+      "e2e_latency_ms": 2392.4,
+      "provider_latency_ms": 1687.6,
+      "input_tokens": 1594,
+      "output_tokens": 1099,
+      "total_tokens": 2693
+    },
+    {
+      "id": "E-05",
+      "group": "Pair 3 (Ungrounded)",
+      "model": "qwen/qwen3.8-27b",
+      "task": "notes_generation",
+      "grounded": false,
+      "status": "failed",
+      "error": "AIError: Groq Cloud API error (status=400): {\"error\":{\"message\":\"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'subtitle', 'summary', 'sections'",
+      "e2e_latency_ms": 7626.1,
+      "provider_latency_ms": 6969.9,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null
+    },
+    {
+      "id": "E-06",
+      "group": "Pair 3 (Grounded)",
+      "model": "qwen/qwen3.8-27b",
+      "task": "notes_generation",
+      "grounded": true,
+      "status": "failed",
+      "error": "AIError: Groq Cloud API error (status=400): {\"error\":{\"message\":\"max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'subtitle', 'summary'\",\"type\":\"in",
+      "e2e_latency_ms": 4636.7,
+      "provider_latency_ms": 3956.8,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null
+    },
+    {
+      "id": "E-07",
+      "group": "Pair 4 (Ungrounded)",
+      "model": "openai/gpt-oss-20b",
+      "task": "subjective_answer_evaluation",
+      "grounded": false,
+      "status": "success",
+      "e2e_latency_ms": 1879.1,
+      "provider_latency_ms": 1193.7,
+      "input_tokens": 793,
+      "output_tokens": 616,
+      "total_tokens": 1409,
+      "output": {
+        "awarded_marks": 1.0,
+        "correctness": "incorrect",
+        "coverage": "minimal",
+        "feedback": "The student correctly stated the standard 0/1 Knapsack recurrence, but failed to address the key parts of the question. They incorrectly claimed that greedy-by-value/weight ratio works for 0/1 Knapsack and did not provide a counterexample to show its failure. Moreover, they suggested iterating the 1\u2011D DP array from 0 up to W, which would reuse items and is incorrect; the correct direction is from W down to 0. The answer lacks the required explanations and counterexample, so it receives minimal credit.",
+        "missing_points": [
+          "No explanation or counterexample showing why greedy-by-ratio fails for 0/1 Knapsack",
+          "Incorrect loop direction for 1\u2011D space\u2011optimised DP (should iterate from W down to 0)",
+          "No mention of base cases or initialization of the DP table"
+        ],
+        "confidence": 0.9
+      }
+    },
+    {
+      "id": "E-08",
+      "group": "Pair 4 (Grounded)",
+      "model": "openai/gpt-oss-20b",
+      "task": "subjective_answer_evaluation",
+      "grounded": true,
+      "status": "success",
+      "e2e_latency_ms": 1758.6,
+      "provider_latency_ms": 1193.1,
+      "input_tokens": 1403,
+      "output_tokens": 603,
+      "total_tokens": 2006,
+      "output": {
+        "awarded_marks": 1.0,
+        "correctness": "incorrect",
+        "coverage": "minimal",
+        "feedback": "The student correctly stated the core recurrence for the 0/1 Knapsack, but omitted the necessary condition for when an item cannot be included (w_i > w) and the base cases. They incorrectly claimed that greedy-by-ratio works for 0/1 Knapsack if items are sorted, which is false, and they did not provide a counterexample to illustrate the failure. Finally, they suggested iterating the 1\u2011D DP array from 0 up to W, which is the wrong direction for 0/1 Knapsack (it would allow an item to be used multiple times). These omissions and inaccuracies mean the answer is incomplete and largely incorrect.",
+        "missing_points": [
+          "Condition for w_i > w in recurrence",
+          "Base cases dp[0][w] = 0 and dp[i][0] = 0",
+          "Explanation of why greedy-by-ratio fails for 0/1 Knapsack",
+          "Counterexample demonstrating greedy failure",
+          "Correct 1\u2011D loop direction (iterate w from W down to w_i)"
+        ],
+        "confidence": 0.9
+      }
+    },
+    {
+      "id": "E-09",
+      "group": "Grounded Visual Revision",
+      "model": "qwen/qwen3.8-27b",
+      "task": "visual_revision_generation",
+      "grounded": true,
+      "status": "failed",
+      "error": "AIError: Groq Cloud API error (status=413): {\"error\":{\"message\":\"Request too large for model `qwen/qwen3.8-27b` in organization `org_01m5mwqk0pekab68yee7wbc317` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 7317, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":",
+      "e2e_latency_ms": 973.6,
+      "provider_latency_ms": 227.3,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null
+    },
+    {
+      "id": "E-10",
+      "group": "Grounded Practice Gen",
+      "model": "qwen/qwen3.8-27b",
+      "task": "understanding_check_generation",
+      "grounded": true,
+      "status": "success",
+      "e2e_latency_ms": 1903.5,
+      "provider_latency_ms": 1327.3,
+      "input_tokens": 926,
+      "output_tokens": 533,
+      "total_tokens": 1459,
+      "output": {
+        "questions": [
+          {
+            "question": "For a causal LTI system with a rational transfer function H(s), what is the necessary and sufficient condition for BIBO stability?",
+            "options": [
+              "The ROC must be entirely in the left-half plane.",
+              "The ROC must include the j*omega-axis, which for a causal system requires all poles to have strictly negative real parts.",
+              "The system is stable if the sum of the residues is zero.",
+              "The ROC must be a vertical strip that does not include the origin."
+            ],
+            "correct_answer": "The ROC must include the j*omega-axis, which for a causal system requires all poles to have strictly negative real parts.",
+            "feedback": "For a causal LTI system, the ROC extends to the right of the rightmost pole. For the system to be BIBO stable, the ROC must include the j*omega-axis (where sigma=0). This is only possible if all poles lie in the open left-half s-plane (Re(s) < 0). If a pole is on the imaginary axis or in the right-half plane, the ROC will not include the j*omega-axis, and the system is unstable [K-laplace_transform_engineering_math]."
+          },
+          {
+            "question": "Consider the function f(t) = sin(t) * u(t). Its Laplace transform is F(s) = 1/(s^2+1). Why is it incorrect to use the Final Value Theorem to find lim_{t->inf} f(t)?",
+            "options": [
+              "The limit is 0, so the final value is 0.",
+              "The limit is 1, so the final value is 1.",
+              "The theorem is invalid because s*F(s) has a pole on the imaginary axis.",
+              "The theorem is invalid because F(s) is not a proper rational function."
+            ],
+            "correct_answer": "The theorem is invalid because s*F(s) has a pole on the imaginary axis.",
+            "feedback": "The Final Value Theorem lim_{t->inf} f(t) = lim_{s->0} s*F(s) is only valid if s*F(s) has no poles on the imaginary axis or in the right-half plane. In this case, F(s) = 1/(s^2+1) has poles at s = \u00b1j. Therefore, s*F(s) = s/(s^2+1) has poles on the imaginary axis, and the theorem cannot be applied. The time-domain function is sin(t), which does not converge [K-laplace_transform_engineering_math]."
+          }
+        ]
+      }
+    },
+    {
+      "id": "E-11",
+      "group": "Capability: Vision",
+      "model": "qwen/qwen3.8-27b",
+      "task": "follow_up_learning (vision)",
+      "grounded": false,
+      "status": "success",
+      "e2e_latency_ms": 932.4,
+      "provider_latency_ms": 932.4,
+      "input_tokens": 851,
+      "output_tokens": 444,
+      "total_tokens": 1295,
+      "output": "Based on the provided image of the directed graph, here is the analysis:\n\n**1. Visible Edge Weights**\nThe graph contains the following directed edges and their corresponding weights:\n*   **A \u2192 B**: 1\n*   **A \u2192 C**: 4\n*   **B \u2192 C**: 2\n*   **B \u2192 D**: 5\n*   **C \u2192 D**: 1\n\n**2. Shortest Path from A to D (Dijkstra's Algorithm)**\n\n*   **Start at Node A:**\n    *   Distance to A = 0\n    *   Neighbors: B (cost 1), C (cost 4)\n    *   Current shortest distances: `dist[B] = 1`, `dist[C] = 4`\n\n*   **Visit Node B (lowest distance):**\n    *   From B, we can go to C (cost 2) or D (cost 5).\n    *   Path to C via B: `dist[B] + 2 = 1 + 2 = 3`. This is less than the current `dist[C]` (4), so we update `dist[C] = 3`.\n    *   Path to D via B: `dist[B] + 5 = 1 + 5 = 6`. So, `dist[D] = 6`.\n    *   Current shortest distances: `dist[C] = 3`, `dist[D] = 6`\n\n*   **Visit Node C (next lowest distance):**\n    *   From C, we can go to D (cost 1).\n    *   Path to D via C: `dist[C] + 1 = 3 + 1 = 4`. This is less than the current `dist[D]` (6), so we update `dist[D] = 4`.\n\n*   **Visit Node D:**\n    *   We have reached the destination.\n\n**Conclusion:**\nThe shortest path distance from A to D is **4**.\nThe path is **A \u2192 B \u2192 C \u2192 D**."
+    },
+    {
+      "id": "E-12",
+      "group": "Capability: Insufficient Evidence",
+      "model": "qwen/qwen3.8-27b",
+      "task": "follow_up_learning",
+      "grounded": true,
+      "status": "success",
+      "e2e_latency_ms": 968.3,
+      "provider_latency_ms": 397.0,
+      "input_tokens": 1047,
+      "output_tokens": 69,
+      "total_tokens": 1116,
+      "output": {
+        "answer": "The supplied knowledge is insufficient to answer the question regarding UART0 baud-rate divisor latch register names or the fractional divider formula, as the provided source only covers the A/D Converter and VIC interrupt channels.",
+        "relevant_concepts": [
+          "LPC2148 ADC",
+          "VIC Channels",
+          "A/D Converter Operation"
+        ]
+      }
+    }
+  ]
+}

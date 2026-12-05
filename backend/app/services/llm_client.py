@@ -178,12 +178,32 @@ class MockLLMClient(LLMClient):
             return self._parse_syllabus(user_prompt, response_schema)
         elif schema_name == "TopicExplanationResponse":
             return self._mock_topic_explanation(user_prompt, response_schema)
+        elif schema_name == "CompactExplanationAI":
+            from app.schemas.learn import TopicExplanationResponse
+            full = self._mock_topic_explanation(user_prompt, TopicExplanationResponse)
+            return response_schema.model_validate({
+                "overview": full.overview,
+                "sections": [{"heading": s.heading, "content": s.content} for s in full.sections],
+                "examples": [{"type": e.type, "title": e.title, "description": e.description} for e in full.examples],
+                "key_points": full.key_points,
+            })
         elif schema_name == "FollowUpResponse":
             return self._mock_follow_up(user_prompt, response_schema)
         elif schema_name == "UnderstandingCheckGenerationResponse":
             return self._mock_understanding_check(user_prompt, response_schema)
         elif schema_name == "StructuredNoteContent":
             return self._mock_structured_note(user_prompt, response_schema)
+        elif schema_name == "CompactNoteAI":
+            from app.schemas.note import StructuredNoteContent
+            full = self._mock_structured_note(user_prompt, StructuredNoteContent)
+            return response_schema.model_validate({
+                "summary": full.summary,
+                "sections": [{"heading": s.heading, "content": s.content} for s in full.sections],
+                "definitions": [{"term": d.term, "definition": d.definition} for d in full.definitions],
+                "formulas": [{"name": f.name, "formula": f.formula, "variables": list(f.variable_definitions), "conditions": f.units_or_notes or ""} for f in full.formulas],
+                "qa_pairs": [{"question": q.question, "answer": q.answer, "marks": q.marks_weight or ""} for q in full.qa_pairs],
+                "key_takeaways": full.key_takeaways,
+            })
         elif schema_name == "QuestionBatchGenerationResponse":
             return self._mock_question_batch(user_prompt, response_schema)
         elif schema_name == "QuestionValidationResult":
@@ -200,6 +220,33 @@ class MockLLMClient(LLMClient):
             return self._mock_revision_practice(user_prompt, response_schema)
         elif schema_name == "VisualRevisionContent":
             return self._mock_visual_revision(user_prompt, response_schema)
+        elif schema_name == "CompactVisualRevisionAI":
+            from app.schemas.visual_revision import VisualRevisionContent
+            full = self._mock_visual_revision(user_prompt, VisualRevisionContent)
+            defs, forms, exs, tips, prims = [], [], [], [], []
+            for p in full.pages:
+                for b in p.blocks:
+                    bt = getattr(b, "block_type", "")
+                    if bt == "definition":
+                        defs.append({"term": b.term, "definition": b.definition})
+                    elif bt == "formula":
+                        forms.append({"title": b.title, "expression": b.expression, "conditions": b.applicability or "", "example": b.example or ""})
+                    elif bt == "worked_example":
+                        exs.append({"title": b.title, "problem": b.problem_statement, "steps": [s.description for s in b.steps], "final_answer": b.final_answer})
+                    elif bt == "exam_tip":
+                        tips.extend(b.tips)
+                    elif bt == "verified_diagram":
+                        prims.append(b.primitive_id)
+            if not tips:
+                tips = ["Verify all formula boundary conditions and assumptions."]
+            return response_schema.model_validate({
+                "learning_objective": full.learning_objective,
+                "definitions": defs[:5],
+                "formulas": forms[:4],
+                "worked_examples": exs[:2],
+                "exam_tips": tips[:5],
+                "verified_primitives": prims[:2],
+            })
         elif schema_name == "AIExtractedChunkOutput":
             return self._mock_pyq_extraction(user_prompt, response_schema)
         elif schema_name == "PYQSuggestedAnswerOutput":

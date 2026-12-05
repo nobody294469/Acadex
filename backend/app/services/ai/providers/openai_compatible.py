@@ -235,7 +235,8 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 latency_ms = (time.perf_counter() - t0) * 1000
                 content = data["choices"][0]["message"]["content"] or ""
 
-                usage_data = data.get("usage", {})
+                usage_data = dict(data.get("usage", {}) or {})
+                usage_data["structured_mode"] = structured_mode
                 reasoning_tok = usage_data.get("reasoning_tokens") or (usage_data.get("completion_tokens_details") or {}).get("reasoning_tokens")
                 usage = AIUsageMetadata(
                     input_tokens=usage_data.get("prompt_tokens"),
@@ -297,13 +298,40 @@ class OpenAICompatibleProvider(BaseAIProvider):
         timeout_secs = kwargs.get("timeout_seconds", getattr(settings, "AI_REQUEST_TIMEOUT_SECONDS", 30.0))
         max_retries = kwargs.get("max_retries", getattr(settings, "AI_MAX_RETRIES", 2))
 
-        schema_json = json.dumps(response_schema.model_json_schema())
-        augmented_system_prompt = (
-            f"{system_prompt}\n\n"
-            f"IMPORTANT: You MUST respond ONLY with valid JSON conforming strictly to this JSON schema:\n"
-            f"{schema_json}\n"
-            f"Do not include markdown codeblocks, commentary, or text before/after the JSON."
+        strict_schema = (
+            self._to_strict_json_schema(response_schema.model_json_schema())
+            if self.supports_strict_json_schema(target_model)
+            else None
         )
+        if strict_schema is not None:
+            structured_mode = "json_schema_strict"
+            augmented_system_prompt = (
+                f"{system_prompt}\n\n"
+                f"Respond ONLY with valid JSON matching the provided schema. "
+                f"Do not include markdown codeblocks, commentary, or text before/after the JSON."
+            )
+            response_format: Optional[Dict[str, Any]] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": response_schema.__name__,
+                    "strict": True,
+                    "schema": strict_schema,
+                },
+            }
+        else:
+            schema_json = json.dumps(response_schema.model_json_schema())
+            augmented_system_prompt = (
+                f"{system_prompt}\n\n"
+                f"IMPORTANT: You MUST respond ONLY with valid JSON conforming strictly to this JSON schema:\n"
+                f"{schema_json}\n"
+                f"Do not include markdown codeblocks, commentary, or text before/after the JSON."
+            )
+            if self.supports_response_format_json:
+                structured_mode = "json_object"
+                response_format = {"type": "json_object"}
+            else:
+                structured_mode = "prompt_json"
+                response_format = None
 
         payload: Dict[str, Any] = {
             "model": target_model,
@@ -313,25 +341,10 @@ class OpenAICompatibleProvider(BaseAIProvider):
             ],
             "temperature": kwargs.get("temperature", 0.2),
         }
-        if self.supports_strict_json_schema(target_model):
-            strict_schema = self._to_strict_json_schema(response_schema.model_json_schema())
-            if strict_schema is not None:
-                payload["response_format"] = {
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": response_schema.__name__,
-                        "strict": True,
-                        "schema": strict_schema,
-                    },
-                }
-            elif self.supports_response_format_json:
-                payload["response_format"] = {"type": "json_object"}
-        elif self.supports_response_format_json:
-            payload["response_format"] = {"type": "json_object"}
+        if response_format is not None:
+            payload["response_format"] = response_format
         if "max_tokens" in kwargs:
             payload["max_tokens"] = kwargs["max_tokens"]
-        if "reasoning_effort" in kwargs:
-            payload["reasoning_effort"] = kwargs["reasoning_effort"]
         if "reasoning_effort" in kwargs:
             payload["reasoning_effort"] = kwargs["reasoning_effort"]
 
@@ -355,7 +368,8 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 reasoning_content = msg_obj.get("reasoning_content") or msg_obj.get("reasoning")
                 finish_reason = choice0.get("finish_reason")
 
-                usage_data = data.get("usage", {})
+                usage_data = dict(data.get("usage", {}) or {})
+                usage_data["structured_mode"] = structured_mode
                 reasoning_tok = usage_data.get("reasoning_tokens") or (usage_data.get("completion_tokens_details") or {}).get("reasoning_tokens")
                 usage = AIUsageMetadata(
                     input_tokens=usage_data.get("prompt_tokens"),

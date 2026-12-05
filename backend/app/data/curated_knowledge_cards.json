@@ -1,0 +1,488 @@
+{
+  "schema_version": "1.1.0",
+  "audit_note": "Factual audit completed 2026-12-05 against ARM DUI 0056D, ARM DDI 0210C, NXP UM10139 (Ch. 7 VIC, Ch. 19 ADC), CLRS, Sedra & Smith, Weste & Harris, Alexander & Sadiku, Oppenheim & Willsky. Status is source-referenced & author-audited (not independently peer-reviewed).",
+  "license_and_reuse": "Independently authored factual summaries for Acadex feasibility testing. Primary references cited per card; no copyrighted textbook prose or figures redistributed.",
+  "cards": [
+    {
+      "concept_id": "cmos_inverter",
+      "subject_aliases": [
+        "CMOS VLSI Design",
+        "Digital Integrated Circuits",
+        "VLSI"
+      ],
+      "topic_aliases": [
+        "CMOS Inverter",
+        "Static CMOS NOT Gate",
+        "Inverter VTC"
+      ],
+      "prerequisites": [
+        "mosfet_operation"
+      ],
+      "core_facts": [
+        "Complementary pull-up network (PUN) uses 1 PMOS connected to VDD; pull-down network (PDN) uses 1 NMOS connected to GND.",
+        "In steady-state logic 0 or 1, one transistor is in cutoff so static DC power dissipation is ideally zero (only leakage current flows).",
+        "Switching threshold V_M occurs where V_in = V_out and both NMOS and PMOS operate in saturation (ignoring velocity saturation)."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "V_M = (V_DD - |V_tp| + sqrt(beta_n / beta_p) * V_tn) / (1 + sqrt(beta_n / beta_p))",
+          "conditions": "Long-channel quadratic MOSFET model; both devices in saturation; V_in = V_out = V_M."
+        },
+        {
+          "equation": "NM_H = V_OH - V_IH,   NM_L = V_IL - V_OL",
+          "conditions": "Noise margins derived from unity-gain points (dV_out/dV_in = -1) on the Voltage Transfer Characteristic (VTC)."
+        }
+      ],
+      "working_principle_or_algorithm": "When V_in < V_tn, NMOS is off and PMOS is in linear mode pulling V_out to V_DD. When V_in > V_DD - |V_tp|, PMOS is off and NMOS is in linear mode pulling V_out to 0 V. Near V_M, both conduct simultaneously, producing a sharp inverting transition.",
+      "worked_example": "For symmetric sizing where beta_n = beta_p and V_tn = |V_tp| = 0.4 V with V_DD = 1.8 V, sqrt(beta_n/beta_p) = 1, giving V_M = (1.8 - 0.4 + 0.4) / 2 = 0.9 V = V_DD/2.",
+      "common_misconceptions": [
+        "Assuming NMOS and PMOS must have equal widths (W_p = W_n) for symmetric VTC; PMOS hole mobility mu_p is ~2-3x lower than electron mobility mu_n, so W_p is typically 2-3x W_n.",
+        "Confusing dynamic switching power (C_L * V_DD^2 * f) with static leakage power."
+      ],
+      "diagram_spec": {
+        "verified_primitive_id": "cmos_inverter",
+        "elements": [
+          "VDD rail",
+          "PMOS PUN (gate=A, source=VDD, drain=Y)",
+          "NMOS PDN (gate=A, source=GND, drain=Y)",
+          "GND rail"
+        ]
+      },
+      "sources": [
+        "Weste & Harris, CMOS VLSI Design (4th ed.), Ch. 1-2 (Static CMOS, VTC)",
+        "Rabaey et al., Digital Integrated Circuits (2nd ed.), Ch. 5"
+      ],
+      "reuse_and_attribution": "Original factual summary; cite primary texts if displayed.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "cmos_nand_2",
+      "subject_aliases": [
+        "CMOS VLSI Design",
+        "Digital Integrated Circuits"
+      ],
+      "topic_aliases": [
+        "2-Input CMOS NAND",
+        "CMOS NAND Gate",
+        "Static CMOS Combinational Gates"
+      ],
+      "prerequisites": [
+        "cmos_inverter",
+        "mosfet_operation"
+      ],
+      "core_facts": [
+        "PDN uses two NMOS transistors in SERIES (conducts to GND only when A=1 AND B=1).",
+        "PUN uses two PMOS transistors in PARALLEL (conducts to VDD when A=0 OR B=0).",
+        "Output Y = NOT(A AND B)."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "R_eq,PDN = R_n1 + R_n2 (worst case),   R_eq,PUN,worst = R_p (single PMOS on)",
+          "conditions": "For equal rise/fall resistance matching a reference inverter (W_n,inv, W_p,inv), series NMOS widths are doubled (2*W_n,inv) and parallel PMOS widths remain W_p,inv."
+        }
+      ],
+      "working_principle_or_algorithm": "Because series NMOS devices double pull-down resistance when both inputs are high, sizing each series NMOS to 2x reference width restores pull-down drive. Two parallel PMOS devices ensure at least one low-resistance path to VDD whenever any input is 0.",
+      "worked_example": "If reference inverter uses W_n=1 um, W_p=2 um, a balanced 2-input NAND uses W_nA=W_nB=2 um (series) and W_pA=W_pB=2 um (parallel). Logical effort g = 4/3 (input capacitance 4 units vs inverter's 3 units).",
+      "common_misconceptions": [
+        "Placing NMOS in parallel and PMOS in series (that implements NOR2, not NAND2).",
+        "Forgetting that body effect in the upper series NMOS slightly increases its V_tn."
+      ],
+      "diagram_spec": {
+        "verified_primitive_id": "cmos_nand_2",
+        "elements": [
+          "Parallel PMOS A, B to VDD",
+          "Series NMOS A (top), B (bottom) to GND",
+          "Shared output node Y"
+        ]
+      },
+      "sources": [
+        "Weste & Harris, CMOS VLSI Design (4th ed.), Ch. 1, Ch. 4 (Logical Effort)"
+      ],
+      "reuse_and_attribution": "Original factual summary.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "mosfet_operation",
+      "subject_aliases": [
+        "Analog Electronics",
+        "Microelectronic Circuits",
+        "CMOS VLSI Design"
+      ],
+      "topic_aliases": [
+        "MOSFET Operating Regions",
+        "NMOS I-V Characteristics",
+        "Saturation vs Triode"
+      ],
+      "prerequisites": [],
+      "core_facts": [
+        "Enhancement-mode NMOS requires V_GS > V_tn (>0) to form an inversion channel; PMOS requires V_SG > |V_tp|.",
+        "Three primary regions for NMOS (V_DS >= 0): Cutoff (V_GS <= V_tn), Triode/Linear (V_GS > V_tn and V_DS < V_GS - V_tn), Saturation (V_GS > V_tn and V_DS >= V_GS - V_tn).",
+        "Ideal gate current I_G = 0 DC due to insulating gate oxide."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "Triode: I_D = mu_n * C_ox * (W/L) * ((V_GS - V_tn)*V_DS - V_DS^2 / 2)",
+          "conditions": "Long-channel NMOS; V_GS > V_tn and 0 <= V_DS < V_GS - V_tn."
+        },
+        {
+          "equation": "Saturation: I_D = (1/2) * mu_n * C_ox * (W/L) * (V_GS - V_tn)^2 * (1 + lambda * V_DS)",
+          "conditions": "Long-channel NMOS; V_GS > V_tn and V_DS >= V_GS - V_tn; lambda models channel-length modulation."
+        }
+      ],
+      "working_principle_or_algorithm": "Increasing V_GS attracts electrons to form a conductive channel between source and drain. Increasing V_DS creates a lateral field; when V_DS reaches V_ov = V_GS - V_tn, the channel pinches off at the drain, causing I_D to saturate (modulo lambda).",
+      "worked_example": "Given k'_n = mu_n*C_ox = 200 uA/V^2, W/L = 10, V_tn = 0.5 V, V_GS = 1.5 V, V_DS = 1.2 V, lambda = 0: V_ov = 1.0 V. Since V_DS (1.2 V) >= V_ov (1.0 V), device is in saturation: I_D = 0.5 * 200e-6 * 10 * (1.0)^2 = 1.0 mA.",
+      "common_misconceptions": [
+        "Confusing BJT saturation (low V_CE, switch-on) with MOSFET saturation (high V_DS >= V_ov, constant-current amplifier region).",
+        "Using the triode equation when V_DS >= V_GS - V_tn."
+      ],
+      "diagram_spec": {
+        "type": "i_v_family_curve",
+        "elements": [
+          "I_D vs V_DS curves for increasing V_GS",
+          "Pinch-off locus V_DS = V_GS - V_tn separating triode and saturation"
+        ]
+      },
+      "sources": [
+        "Sedra & Smith, Microelectronic Circuits (8th ed.), Ch. 5 (MOSFETs)"
+      ],
+      "reuse_and_attribution": "Original factual summary.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "arm7_interrupt_handling",
+      "subject_aliases": [
+        "Embedded Systems",
+        "Microcontrollers",
+        "ARM7 Architecture"
+      ],
+      "topic_aliases": [
+        "ARM7 Interrupt Handling",
+        "ARM7TDMI IRQ and FIQ",
+        "VIC Exception Entry"
+      ],
+      "prerequisites": [],
+      "core_facts": [
+        "ARM7TDMI (ARMv4T, 3-stage pipeline: Fetch, Decode, Execute) supports two external hardware interrupt lines: FIQ (Fast Interrupt Request, higher priority) and IRQ (Normal Interrupt Request).",
+        "FIQ has 5 extra banked registers (R8_fiq-R12_fiq) plus R13_fiq, R14_fiq, SPSR_fiq; IRQ has banked R13_irq, R14_irq, SPSR_irq.",
+        "In ARM state, when the instruction at 0x1000 completes and an IRQ/FIQ is taken before executing 0x1004, hardware saves 0x1008 (next_instruction + 4) into LR_irq/LR_fiq, saves CPSR to SPSR_<mode>, disables IRQ (I=1; and F=1 for FIQ), forces ARM state (T=0), and vectors to 0x00000018 (IRQ) or 0x0000001C (FIQ)."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "Return from IRQ/FIQ in ARM or Thumb handler: SUBS PC, LR, #4",
+          "conditions": "Generic ARM7TDMI exception return (ARM DUI 0056D). On exception entry, LR_<mode> = next_instruction_address + 4 (in ARM state, e.g. 0x1008 when resuming at 0x1004). Subtracting 4 restores PC to 0x1004 and the 'S' suffix atomically copies SPSR_<mode> back to CPSR."
+        }
+      ],
+      "working_principle_or_algorithm": "Generic ARM7TDMI: 1. Complete current instruction, save CPSR->SPSR, save (next_instruction + 4)->LR_mode, enter IRQ/FIQ ARM mode at vector 0x18/0x1C. 2. Handler clears peripheral source. 3. (LPC2148 VIC-specific): For Vectored IRQ, write 0 to VICVectAddr (0xFFFFF030) to update VIC priority hardware; FIQ handlers do NOT write VICVectAddr. 4. Exit via SUBS PC, LR, #4.",
+      "worked_example": "ARM state: Instruction at 0x1000 completes when IRQ is sampled. Next instruction to execute is 0x1004. Hardware saves LR_irq = 0x1008 (0x1004 + 4), switches to IRQ mode, and jumps to 0x00000018. At end of ISR, SUBS PC, LR, #4 computes PC = 0x1008 - 4 = 0x1004 and restores CPSR from SPSR_irq.",
+      "common_misconceptions": [
+        "Confusing ARM7TDMI VIC with Cortex-M NVIC (ARM7TDMI does not auto-stack R0-R3/R12 in hardware or perform NVIC tail-chaining).",
+        "Writing to VICVectAddr inside an FIQ handler (VICVectAddr acknowledgment is for Vectored IRQ on LPC2148 VIC, not FIQ).",
+        "Returning with MOV PC, LR instead of SUBS PC, LR, #4 (skips CPSR restoration and resumes 4 bytes too late)."
+      ],
+      "diagram_spec": {
+        "type": "exception_vector_flow",
+        "elements": [
+          "0x1000 completes (next=0x1004)",
+          "IRQ entry: LR_irq=0x1008, CPSR->SPSR_irq, PC=0x18",
+          "ISR clears peripheral (+ VICVectAddr for Vectored IRQ only)",
+          "SUBS PC, LR, #4 -> resumes 0x1004"
+        ]
+      },
+      "sources": [
+        "ARM DUI 0056D, Handling Processor Exceptions: The Return Address (support.arm.com/documentation/dui0056/d/)",
+        "ARM7TDMI Technical Reference Manual (ARM DDI 0210C), Ch. 2 Exceptions",
+        "NXP UM10139 LPC214x User Manual, Ch. 7 VIC"
+      ],
+      "reuse_and_attribution": "Original summary grounded in ARM DUI 0056D, ARM DDI 0210C, and NXP UM10139.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "lpc2148_adc_operation",
+      "subject_aliases": [
+        "Embedded Systems",
+        "LPC2148 Microcontroller",
+        "ARM7 Peripherals"
+      ],
+      "topic_aliases": [
+        "LPC2148 ADC Operation",
+        "LPC2148 10-bit SAR ADC",
+        "AD0CR and AD0GDR"
+      ],
+      "prerequisites": [
+        "arm7_interrupt_handling"
+      ],
+      "core_facts": [
+        "LPC2148 integrates two 10-bit Successive Approximation Register (SAR) ADCs: ADC0 (6 external inputs: AD0.1-AD0.4, AD0.6-AD0.7 on 64-pin LQFP) and ADC1 (8 external inputs: AD1.0-AD1.7).",
+        "Maximum ADC clock (ADCCLK) is 4.5 MHz, set via CLKDIV bits [15:8] in ADxCR: ADCCLK = PCLK / (CLKDIV + 1).",
+        "Each 10-bit conversion takes 11 ADC clocks (~2.44 us at 4.5 MHz). VIC interrupt channel assignments (UM10139 Ch. 7): ADC0 = VIC Channel 18, ADC1 = VIC Channel 21."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "ADCCLK = PCLK / (CLKDIV + 1) <= 4.5 MHz;   Ideal step q = V_ref / 1024;   Code = min(1023, floor(V_in / q))",
+          "conditions": "Ideal 10-bit quantization (UM10139 Ch. 19; 0 <= V_in <= V_ref, typically V_DDA = 3.3 V). Approximate voltage reconstruction V_in \u2248 RESULT * (V_ref / 1024) or (V_ref / 1023) is subject to +/-1 LSB quantization plus datasheet INL/DNL/offset/gain errors."
+        }
+      ],
+      "working_principle_or_algorithm": "1. Power ADC via PCONP (PCAD0/PCAD1). 2. Configure pin function in PINSELx. 3. Write AD0CR: SEL [7:0], CLKDIV [15:8] (ADCCLK <= 4.5 MHz), PDN=1 (bit 21), START=001 (bits [26:24] for immediate start). 4. Poll DONE (bit 31) in AD0GDR or enable VIC channel 18 (ADC0) / channel 21 (ADC1). 5. Read 10-bit RESULT in AD0GDR[15:6] (or AD0DRx[15:6]).",
+      "worked_example": "With PCLK = 15 MHz, set CLKDIV = 3 so ADCCLK = 15 / (3 + 1) = 3.75 MHz (<= 4.5 MHz). For V_ref = 3.3 V (q = 3.3/1024 \u2248 3.22 mV) and V_in = 1.65 V, ideal code = floor(1.65 / (3.3/1024)) = 512 (0x200), read via (AD0GDR >> 6) & 0x3FF.",
+      "common_misconceptions": [
+        "Extracting RESULT from AD0GDR[9:0] instead of AD0GDR[15:6] (bits [5:0] are reserved).",
+        "Using wrong VIC channel numbers (ADC0 is 18, not 17/EINT3; ADC1 is 21, not 19/I2C1).",
+        "Exceeding 4.5 MHz ADCCLK by leaving CLKDIV=0 at high PCLK."
+      ],
+      "diagram_spec": {
+        "type": "peripheral_register_flow",
+        "elements": [
+          "PINSELx -> Analog Mux",
+          "PCLK/(CLKDIV+1) -> 10-bit SAR (11 clks)",
+          "AD0CR START",
+          "AD0GDR[15:6] RESULT + DONE[31] -> VIC Ch 18 (ADC0) / Ch 21 (ADC1)"
+        ]
+      },
+      "sources": [
+        "NXP UM10139 LPC2141/42/44/46/48 User Manual, Ch. 7 (VIC) & Ch. 19 (A/D Converter)"
+      ],
+      "reuse_and_attribution": "Original factual summary grounded in NXP UM10139.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "dijkstras_algorithm",
+      "subject_aliases": [
+        "Design and Analysis of Algorithms",
+        "Data Structures and Algorithms"
+      ],
+      "topic_aliases": [
+        "Dijkstra's Algorithm",
+        "Single-Source Shortest Path",
+        "Greedy Graph Algorithms"
+      ],
+      "prerequisites": [],
+      "core_facts": [
+        "Solves the single-source shortest-path (SSSP) problem on directed or undirected graphs with NON-NEGATIVE edge weights (w(u,v) >= 0).",
+        "Maintains settled set S and tentative distances d[v], greedily extracting the unsettled vertex u with minimum d[u].",
+        "Fails to guarantee optimality if negative-weight edges exist (use Bellman-Ford instead)."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "Relax(u, v, w): if d[v] > d[u] + w(u, v), then d[v] <- d[u] + w(u, v), pi[v] <- u",
+          "conditions": "Valid shortest paths when w(u, v) >= 0 for all (u, v) in E."
+        },
+        {
+          "equation": "Time Complexity: O((V + E) log V) with binary min-heap; O(V^2) with array",
+          "conditions": "Graph with |V| vertices and |E| edges."
+        }
+      ],
+      "working_principle_or_algorithm": "Initialize d[s]=0, d[v]=inf for v!=s, and push all vertices into min-priority queue Q. Repeatedly extract u = Extract-Min(Q), add u to S, and relax every outgoing edge (u, v). Because edge weights are non-negative, d[u] cannot be improved after u is extracted.",
+      "worked_example": "V={A,B,C,D}, edges A->B(1), A->C(4), B->C(2), B->D(5), C->D(1), source A. Init d=[0,inf,inf,inf]. Extract A: d[B]=1, d[C]=4. Extract B: d[C]=min(4,1+2)=3, d[D]=6. Extract C: d[D]=min(6,3+1)=4. Extract D: done. Final d=[0,1,3,4].",
+      "common_misconceptions": [
+        "Applying Dijkstra to graphs containing negative-weight edges.",
+        "Confusing Dijkstra (SSSP, tracks total path distance d[u]) with Prim's algorithm (MST, tracks single edge weight key[u])."
+      ],
+      "diagram_spec": {
+        "type": "weighted_graph_trace",
+        "elements": [
+          "4-node directed weighted graph A,B,C,D",
+          "Priority queue extraction order A,B,C,D",
+          "Final shortest distances 0,1,3,4"
+        ]
+      },
+      "sources": [
+        "Cormen, Leiserson, Rivest, Stein (CLRS), Introduction to Algorithms (4th ed.), Ch. 22.3"
+      ],
+      "reuse_and_attribution": "Original factual summary grounded in CLRS.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "knapsack_01_dp",
+      "subject_aliases": [
+        "Design and Analysis of Algorithms",
+        "Dynamic Programming"
+      ],
+      "topic_aliases": [
+        "0/1 Knapsack",
+        "0/1 Knapsack Dynamic Programming"
+      ],
+      "prerequisites": [],
+      "core_facts": [
+        "Given n items with integer weights w_i > 0, values v_i, and integer capacity W, choose subset S (each item taken 0 or 1 times) maximizing sum(v_i) subject to sum(w_i) <= W.",
+        "Greedy-by-ratio (v_i/w_i) works for Fractional Knapsack but FAILS for 0/1 Knapsack.",
+        "Exhibits optimal substructure and overlapping subproblems."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "dp[i][w] = dp[i-1][w] if w_i > w else max(dp[i-1][w], v_i + dp[i-1][w - w_i])",
+          "conditions": "1 <= i <= n, 0 <= w <= W; base cases dp[0][w] = 0 and dp[i][0] = 0."
+        },
+        {
+          "equation": "Time: O(nW) pseudo-polynomial; Space: O(nW) or O(W) with reverse-loop 1D array",
+          "conditions": "Integer weights and capacity W; 1D optimization iterates w from W down to w_i to prevent reusing item i."
+        }
+      ],
+      "working_principle_or_algorithm": "Build DP table dp[0..n][0..W] row by row. For each item i and capacity w, either exclude item i (value dp[i-1][w]) or include it if w_i <= w (value v_i + dp[i-1][w - w_i]). Reconstruct chosen items by backtracking from dp[n][W].",
+      "worked_example": "Counterexample to greedy-by-ratio: Items (w=10, v=60, ratio=6.0), (w=20, v=100, ratio=5.0), (w=30, v=120, ratio=4.0), capacity W = 50. Greedy-by-ratio picks item 1 + item 2 -> weight 30 <= 50, value = 160 (cannot add item 3). Optimal 0/1 DP picks item 2 + item 3 -> weight 50 <= 50, value = 220.",
+      "common_misconceptions": [
+        "Iterating w forward (0 to W) in 1D space optimization (that solves Unbounded Knapsack, not 0/1 Knapsack).",
+        "Calling O(nW) truly polynomial in input size (W takes log2(W) bits, so O(nW) is pseudo-polynomial)."
+      ],
+      "diagram_spec": {
+        "type": "dp_table_grid",
+        "elements": [
+          "Rows i=0..n",
+          "Columns w=0..W",
+          "Transitions from (i-1, w) and (i-1, w-w_i)"
+        ]
+      },
+      "sources": [
+        "Cormen et al. (CLRS), Introduction to Algorithms, Ch. 14",
+        "Kleinberg & Tardos, Algorithm Design, Ch. 6.4"
+      ],
+      "reuse_and_attribution": "Original factual summary.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "thevenin_norton_circuits",
+      "subject_aliases": [
+        "Basic Electrical Engineering",
+        "Network Analysis",
+        "Circuit Theory"
+      ],
+      "topic_aliases": [
+        "Thevenin and Norton Theorems",
+        "Equivalent Circuits",
+        "Maximum Power Transfer"
+      ],
+      "prerequisites": [],
+      "core_facts": [
+        "Any linear two-terminal network of independent/dependent sources and resistors can be replaced at terminals A-B by a Thevenin voltage V_th in series with R_th, or a Norton current I_N in parallel with R_N = R_th.",
+        "V_th = V_oc (open-circuit voltage across A-B); I_N = I_sc (short-circuit current from A to B).",
+        "To find R_th when only independent sources exist: deactivate all independent sources (voltage sources -> short circuit; current sources -> open circuit) and compute equivalent resistance at A-B."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "V_th = I_N * R_th;   P_L,max = V_th^2 / (4 * R_th) when R_L = R_th",
+          "conditions": "Linear resistive network with fixed V_th and R_th > 0 and purely resistive variable load R_L >= 0 (50% efficiency at max power). For AC steady-state impedance Z_th = R_th + j*X_th, max power transfer requires conjugate matching Z_L = Z_th*."
+        }
+      ],
+      "working_principle_or_algorithm": "1. Remove load R_L at terminals A-B. 2. Find V_th = V_oc using nodal/mesh analysis. 3. Find R_th by zeroing independent sources (or using test source V_test/I_test if dependent sources are present). 4. Reattach R_L to compute I_L = V_th / (R_th + R_L).",
+      "worked_example": "A 12 V source in series with R1=4 ohm and parallel R2=4 ohm to ground at terminal A: V_th = 12 * 4/(4+4) = 6 V. Shorting 12 V source places R1||R2 = 2 ohm, so R_th = 2 ohm, I_N = 6/2 = 3 A, and P_L,max (at R_L=2 ohm) = 36/(4*2) = 4.5 W.",
+      "common_misconceptions": [
+        "Deactivating dependent sources when finding R_th (dependent sources must remain active; apply a 1 V or 1 A test source instead).",
+        "Thinking maximum power transfer implies maximum efficiency (efficiency at R_L = R_th is only 50%)."
+      ],
+      "diagram_spec": {
+        "type": "equivalent_circuit_pair",
+        "elements": [
+          "Thevenin: V_th series R_th to A-B",
+          "Norton: I_N parallel R_th to A-B"
+        ]
+      },
+      "sources": [
+        "Alexander & Sadiku, Fundamentals of Electric Circuits (6th ed.), Ch. 4"
+      ],
+      "reuse_and_attribution": "Original factual summary.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "first_order_rc_transient",
+      "subject_aliases": [
+        "Network Analysis",
+        "Circuit Theory",
+        "Analog Electronics"
+      ],
+      "topic_aliases": [
+        "First-Order RC Circuits",
+        "RC Step Response",
+        "Time Constant tau=RC"
+      ],
+      "prerequisites": [
+        "thevenin_norton_circuits"
+      ],
+      "core_facts": [
+        "Capacitor voltage v_C(t) cannot change instantaneously in circuits without impulse currents: v_C(0+) = v_C(0-).",
+        "Time constant tau = R_th * C governs exponential decay/charging.",
+        "After 5*tau, transient error decays below e^-5 \u2248 0.67% (practically steady state)."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "v_C(t) = v_C(inf) + (v_C(0+) - v_C(inf)) * e^(-t / tau),   tau = R_th * C",
+          "conditions": "Linear first-order RC circuit for t >= 0 with constant DC excitation after t = 0."
+        }
+      ],
+      "working_principle_or_algorithm": "1. Find initial capacitor voltage v_C(0-) at t < 0 (capacitor acts as open circuit in DC steady state); set v_C(0+) = v_C(0-). 2. Find final voltage v_C(inf) at t -> inf (capacitor open circuit). 3. Find Thevenin resistance R_th seen by C for t > 0, compute tau = R_th*C, and substitute into the complete response formula.",
+      "worked_example": "Uncharged 10 uF capacitor (v_C(0)=0) connected at t=0 to 5 V via R=10 kOhm: tau = 10e3 * 10e-6 = 0.1 s. v_C(t) = 5*(1 - e^(-10t)) V. At t = 0.1 s, v_C(0.1) = 5*(1 - e^-1) \u2248 3.16 V (63.2% of final value).",
+      "common_misconceptions": [
+        "Using the pre-switching resistance instead of R_th seen by C after t = 0 to compute tau.",
+        "Assuming capacitor current i_C(t) is continuous at t = 0 (voltage v_C is continuous, current i_C can jump)."
+      ],
+      "diagram_spec": {
+        "type": "rc_step_waveform",
+        "elements": [
+          "Series V_s, switch t=0, R, C",
+          "Exponential v_C(t) reaching 63.2% at tau and 99.3% at 5*tau"
+        ]
+      },
+      "sources": [
+        "Alexander & Sadiku, Fundamentals of Electric Circuits (6th ed.), Ch. 7"
+      ],
+      "reuse_and_attribution": "Original factual summary.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    },
+    {
+      "concept_id": "laplace_transform_engineering_math",
+      "subject_aliases": [
+        "Engineering Mathematics",
+        "Signals and Systems"
+      ],
+      "topic_aliases": [
+        "Laplace Transform",
+        "LTI Differential Equations",
+        "s-Domain Transfer Function"
+      ],
+      "prerequisites": [],
+      "core_facts": [
+        "Unilateral Laplace transform maps causal time-domain functions f(t) (t >= 0) to complex frequency s = sigma + j*omega.",
+        "Converts linear constant-coefficient ODEs into algebraic equations in s, naturally incorporating initial conditions f(0-), f'(0-).",
+        "For a causal LTI system with rational transfer function H(s), BIBO stability holds iff all poles lie strictly in the open left-half s-plane (Re(s) < 0), i.e. the ROC includes the j*omega-axis (non-causal systems can have ROCs containing j*omega with RHP poles, and pole-zero cancellations must not hide unstable internal modes)."
+      ],
+      "equations_and_applicability": [
+        {
+          "equation": "L{f(t)} = F(s) = integral_0-^inf f(t) * e^(-s*t) dt",
+          "conditions": "Piecewise continuous f(t) of exponential order on [0, inf), valid within Region of Convergence (ROC)."
+        },
+        {
+          "equation": "L{df/dt} = s*F(s) - f(0-);   L{e^(-a*t)*u(t)} = 1 / (s + a),  Re(s) > -a",
+          "conditions": "Unilateral derivative property with initial value at t = 0-."
+        }
+      ],
+      "working_principle_or_algorithm": "1. Take Laplace transform of both sides of the ODE using derivative rules and initial conditions. 2. Solve algebraically for Y(s). 3. Apply partial fraction expansion to Y(s). 4. Invert term-by-term using standard transform pairs to obtain y(t) for t >= 0.",
+      "worked_example": "Solve y'(t) + 2y(t) = u(t) with y(0-)=1: (sY(s) - 1) + 2Y(s) = 1/s => (s+2)Y(s) = 1 + 1/s = (s+1)/s => Y(s) = (s+1)/(s(s+2)) = 0.5/s + 0.5/(s+2) => y(t) = (0.5 + 0.5*e^(-2t))*u(t).",
+      "common_misconceptions": [
+        "Omitting the initial condition -f(0-) when transforming df/dt.",
+        "Applying the Final Value Theorem lim_{t->inf} f(t) = lim_{s->0} s*F(s) when s*F(s) has poles on the imaginary axis or right-half plane."
+      ],
+      "diagram_spec": {
+        "type": "s_plane_pole_zero",
+        "elements": [
+          "s-plane Re(s) vs Im(s)",
+          "LHP stable poles (sigma < 0)",
+          "ROC right of rightmost pole"
+        ]
+      },
+      "sources": [
+        "Oppenheim & Willsky, Signals and Systems (2nd ed.), Ch. 9",
+        "Kreyszig, Advanced Engineering Mathematics (10th ed.), Ch. 6"
+      ],
+      "reuse_and_attribution": "Original factual summary.",
+      "version": "1.1.0",
+      "verification_status": "source_referenced_author_audited"
+    }
+  ]
+}

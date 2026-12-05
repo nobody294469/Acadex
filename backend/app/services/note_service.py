@@ -14,6 +14,8 @@ from app.schemas.note import (
     NoteListItem,
     StructuredNoteContent,
 )
+from app.schemas.compact_ai import CompactNoteAI
+from app.services.compact_assembly import assemble_structured_note
 from app.services.llm_client import get_llm_client
 from app.services.ai.types import EducationalTaskCategory
 from app.prompts.generate_note import (
@@ -93,6 +95,79 @@ class NoteService:
             validate_and_snapshot_citations,
         )
         topic_title = topic.title if topic else None
+        from app.services.curated_knowledge_service import (
+            render_curated_note,
+            try_direct_curated_lookup,
+        )
+        curated_lookup, insuff_note = try_direct_curated_lookup(
+            session=session,
+            student_id=student.id,
+            topic_title=topic_title or unit.title,
+            subject_name=subject.name,
+            grounding_mode=req_mode,
+            custom_instruction=request.custom_instruction,
+        )
+        if curated_lookup and curated_lookup.status == "matched" and curated_lookup.card:
+            curated_note = render_curated_note(
+                curated_lookup.card,
+                subject_name=subject.name,
+                unit_title=unit.title,
+                note_type=request.note_type,
+                schema_version=curated_lookup.schema_version,
+                insufficiency_note=insuff_note,
+            )
+            now = datetime.now(timezone.utc)
+            model_tag = f"curated-v{curated_lookup.schema_version}:{curated_lookup.card['concept_id']}"
+            cit_json = json.dumps([
+                {"citation_id": f"K-{curated_lookup.card['concept_id']}", "sources": curated_lookup.card.get("sources", [])}
+            ])
+            warn_json = json.dumps([insuff_note] if insuff_note else [])
+            if existing_note:
+                existing_note.title = curated_note.title
+                existing_note.content_json = curated_note.model_dump_json()
+                existing_note.custom_instruction = request.custom_instruction
+                existing_note.provenance = "curated_baseline"
+                existing_note.provider = "acadex_curated"
+                existing_note.model = model_tag
+                existing_note.grounding_mode = "curated_baseline"
+                existing_note.selected_material_ids_json = None
+                existing_note.citations_json = cit_json
+                existing_note.grounding_warnings_json = warn_json
+                existing_note.is_edited = False
+                existing_note.updated_at = now
+                session.add(existing_note)
+                session.commit()
+                session.refresh(existing_note)
+                return cls._build_note_read(existing_note, subject, unit, topic, session=session)
+            new_note = Note(
+                student_id=student.id,
+                subject_id=subject.id,
+                unit_id=unit.id,
+                topic_id=topic.id if topic else None,
+                note_type=request.note_type,
+                title=curated_note.title,
+                content_json=curated_note.model_dump_json(),
+                custom_instruction=request.custom_instruction,
+                provenance="curated_baseline",
+                provider="acadex_curated",
+                model=model_tag,
+                grounding_mode="curated_baseline",
+                selected_material_ids_json=None,
+                citations_json=cit_json,
+                grounding_warnings_json=warn_json,
+                is_edited=False,
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(new_note)
+            session.commit()
+            session.refresh(new_note)
+            return cls._build_note_read(new_note, subject, unit, topic, session=session)
+        if req_mode == "curated_only":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=curated_lookup.reason if curated_lookup else f"No curated baseline card matched '{topic_title or unit.title}'.",
+            )
         eff_mode = normalize_grounding_mode(req_mode, req_mids)
         pkg = retrieve_grounding_package(
             session=session,
@@ -124,17 +199,26 @@ class NoteService:
         if grounding_block:
             prompt = f"{prompt}\n{grounding_block}"
 
-        structured_content, meta = await llm.generate_structured_with_meta(
+        compact_note, meta = await llm.generate_structured_with_meta(
             system_prompt=GENERATE_NOTE_SYSTEM_PROMPT,
             user_prompt=prompt,
-            response_schema=StructuredNoteContent,
+            response_schema=CompactNoteAI,
             task=EducationalTaskCategory.NOTES_GENERATION,
             student_id=student.id,
             subject_id=subject.id,
             subject_name=subject.name,
             unit_title=unit.title,
             topic_title=topic_title,
-            session=session
+            session=session,
+            max_tokens=2800,
+        )
+        note_title = topic_title or unit.title
+        note_subtitle = f"{subject.name} — {unit.title}"
+        structured_content = assemble_structured_note(
+            compact_note,
+            title=note_title,
+            subtitle=note_subtitle,
+            note_type=request.note_type,
         )
 
         now = datetime.now(timezone.utc)

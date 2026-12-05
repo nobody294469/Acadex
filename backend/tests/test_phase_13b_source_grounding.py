@@ -232,6 +232,24 @@ def test_grounded_learn_notes_study_guide_revision_and_practice_isolation(tmp_pa
                                 )
                             ]
                         ), meta
+                    if schema.__name__ == "CompactExplanationAI":
+                        from app.schemas.compact_ai import CompactExampleAI, CompactExplanationAI, CompactSectionAI
+                        return CompactExplanationAI(
+                            overview=f"Builds MST edge by edge [S{mat_lecture.id}-P2].",
+                            sections=[CompactSectionAI(heading="Algorithm", content=f"Select minimum edge [S{mat_lecture.id}-P2].")],
+                            examples=[CompactExampleAI(type="worked", title="MST Trace", description="Total weight = 101.")],
+                            key_points=["Greedy MST", "Minimum weight edge"],
+                        ), meta
+                    if schema.__name__ == "CompactNoteAI":
+                        from app.schemas.compact_ai import CompactNoteAI, CompactNoteSectionAI
+                        return CompactNoteAI(
+                            summary=f"Grounded summary [S{mat_lecture.id}-P2].",
+                            sections=[CompactNoteSectionAI(heading="Core", content=f"Minimum weight edge [S{mat_lecture.id}-P2].")],
+                            definitions=[],
+                            formulas=[],
+                            qa_pairs=[],
+                            key_takeaways=["MST weight 101", "Grounded in lecture"],
+                        ), meta
                     raise AssertionError(f"Unexpected schema {schema}")
 
             with (

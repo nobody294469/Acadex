@@ -18,6 +18,8 @@ from app.schemas.learn import (
     UnderstandingCheckQuestionRead,
     UnderstandingCheckAnswerRequest
 )
+from app.schemas.compact_ai import CompactExplanationAI
+from app.services.compact_assembly import assemble_topic_explanation
 from app.services.llm_client import get_llm_client
 from app.services.ai.types import EducationalTaskCategory
 from app.prompts.explain_topic import (
@@ -113,6 +115,47 @@ class LearningService:
         if not should_generate:
             return cls._build_session_detail_response(learn_session, topic, unit, subject, session=session)
 
+        from app.services.curated_knowledge_service import (
+            render_curated_topic_explanation,
+            try_direct_curated_lookup,
+        )
+        curated_lookup, insuff_note = try_direct_curated_lookup(
+            session=session,
+            student_id=student.id,
+            topic_title=topic.title,
+            subject_name=subject.name,
+            grounding_mode=req_mode,
+            custom_instruction=request.custom_instruction,
+        )
+        if curated_lookup and curated_lookup.status == "matched" and curated_lookup.card:
+            curated_exp = render_curated_topic_explanation(
+                curated_lookup.card,
+                subject_name=subject.name,
+                mode=request.mode,
+                schema_version=curated_lookup.schema_version,
+                insufficiency_note=insuff_note,
+            )
+            learn_session.mode = request.mode
+            learn_session.explanation = curated_exp.model_dump_json()
+            learn_session.provenance = "curated_baseline"
+            learn_session.provider = "acadex_curated"
+            learn_session.model = f"curated-v{curated_lookup.schema_version}:{curated_lookup.card['concept_id']}"
+            learn_session.grounding_mode = "curated_baseline"
+            learn_session.selected_material_ids_json = None
+            learn_session.citations_json = json.dumps([
+                {"citation_id": f"K-{curated_lookup.card['concept_id']}", "sources": curated_lookup.card.get("sources", [])}
+            ])
+            learn_session.grounding_warnings_json = json.dumps([insuff_note] if insuff_note else [])
+            session.add(learn_session)
+            session.commit()
+            session.refresh(learn_session)
+            return cls._build_session_detail_response(learn_session, topic, unit, subject, session=session)
+        if req_mode == "curated_only":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=curated_lookup.reason if curated_lookup else f"No curated baseline card matched '{topic.title}'.",
+            )
+
         from app.services.grounding_service import (
             build_grounding_prompt_block,
             normalize_grounding_mode,
@@ -169,17 +212,29 @@ class LearningService:
         else:
             task = EducationalTaskCategory.SIMPLE_EXPLANATION
 
-        explanation_response, meta = await llm.generate_structured_with_meta(
+        output_budget = 2200 if task == EducationalTaskCategory.SIMPLE_EXPLANATION else 2800
+        compact_explanation, meta = await llm.generate_structured_with_meta(
             system_prompt=EXPLAIN_TOPIC_SYSTEM_PROMPT,
             user_prompt=prompt,
-            response_schema=TopicExplanationResponse,
+            response_schema=CompactExplanationAI,
             task=task,
             student_id=student.id,
             subject_id=subject.id,
             subject_name=subject.name,
             unit_title=unit.title,
             topic_title=topic.title,
-            session=session
+            session=session,
+            max_tokens=output_budget,
+        )
+        explanation_response = assemble_topic_explanation(
+            compact_explanation,
+            title=topic.title,
+            mode=request.mode,
+            approach_used=(
+                "Explain Differently (alternative intuition-first explanation)"
+                if request.differently
+                else ("Custom instruction explanation" if request.mode == "custom" else None)
+            ),
         )
 
         # Update and persist session

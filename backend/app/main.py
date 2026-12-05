@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.database import get_session, init_db
 from app.models.student import Student
 from app.services.auth_service import get_current_student
-from app.routers import auth, subjects, learn, notes, tests, mistakes, revision, ai, dashboard, visual_revision, pyq, study_guides, study_materials, assistant, admin
+from app.routers import auth, subjects, learn, notes, tests, mistakes, revision, ai, dashboard, visual_revision, pyq, study_guides, study_materials, assistant, admin, curated_knowledge
 from app.services.ai.errors import AIError, AIRateLimitError
 
 
@@ -85,6 +85,7 @@ app.include_router(study_guides.router, prefix=settings.API_V1_STR)
 app.include_router(study_materials.router, prefix=settings.API_V1_STR)
 app.include_router(assistant.router, prefix=settings.API_V1_STR)
 app.include_router(admin.router, prefix=settings.API_V1_STR)
+app.include_router(curated_knowledge.router, prefix=settings.API_V1_STR)
 
 
 @app.exception_handler(AIRateLimitError)

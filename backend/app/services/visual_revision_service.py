@@ -21,6 +21,7 @@ from app.models.note import Note
 from app.models.revision import RevisionSession
 from app.models.subject import Subject, Topic, Unit
 from app.models.visual_revision import VisualRevision
+from app.schemas.compact_ai import CompactVisualRevisionAI
 from app.schemas.visual_revision import (
     VisualFormat,
     VisualFormatRecommendRequest,
@@ -32,11 +33,13 @@ from app.schemas.visual_revision import (
     VisualRevisionUpdateRequest,
 )
 from app.services.ai.types import EducationalTaskCategory
+from app.services.compact_assembly import assemble_visual_revision
 from app.services.generation_planner_service import sanitize_custom_instruction
 from app.services.llm_client import get_llm_client
 from app.services.progress_service import ProgressService
 from app.services.storage import get_storage
 from app.services.visual_revision_prompts import (
+    build_compact_visual_revision_system_prompt,
     build_visual_revision_system_prompt,
     build_visual_revision_user_prompt,
 )
@@ -71,14 +74,14 @@ def compute_visual_output_budget(
     topic_count: int = 1,
 ) -> int:
     """Deterministic format- and scope-aware output token budget for Visual Revision."""
-    base = _FORMAT_BASE_OUTPUT_BUDGETS.get(visual_format, 3800)
+    base = max(2400, _FORMAT_BASE_OUTPUT_BUDGETS.get(visual_format, 3800) - 1600)
     if detail_level == "concise":
-        base -= 400
+        base -= 300
     elif detail_level == "detailed":
-        base += 600
+        base += 400
     if topic_count > 1:
-        base += min(1200, (topic_count - 1) * 200)
-    return max(2400, min(6000, base))
+        base += min(2400, (topic_count - 1) * 400)
+    return max(2200, min(5200, base))
 
 
 def recommend_visual_format_deterministic(
@@ -426,6 +429,66 @@ class VisualRevisionService:
         )
         eff_g_mode = normalize_grounding_mode(grounding_mode, selected_material_ids)
         topic_titles = [t.title for t in selected_topics]
+        from app.services.curated_knowledge_service import (
+            render_curated_visual_revision,
+            try_direct_curated_lookup,
+        )
+        curated_lookup, insuff_note = try_direct_curated_lookup(
+            session=session,
+            student_id=student_id,
+            topic_title=topic_titles[0] if len(topic_titles) == 1 else (selected_unit.title if selected_unit else subject.name),
+            subject_name=subject.name,
+            grounding_mode=grounding_mode,
+            custom_instruction=cleaned_instruction,
+        )
+        if curated_lookup and curated_lookup.status == "matched" and curated_lookup.card:
+            curated_vr = render_curated_visual_revision(
+                curated_lookup.card,
+                subject_name=subject.name,
+                visual_format=visual_format,
+                detail_level=detail_level,
+                schema_version=curated_lookup.schema_version,
+                insufficiency_note=insuff_note,
+            )
+            now = datetime.now(timezone.utc)
+            serialized = curated_vr.model_dump_json()
+            vr_row = VisualRevision(
+                student_id=student_id,
+                subject_id=subject.id,
+                unit_id=selected_unit.id if selected_unit else None,
+                topic_id=selected_topics[0].id if len(selected_topics) == 1 else None,
+                scope_type=scope_type,
+                scope_topic_ids_json=json.dumps([t.id for t in selected_topics]),
+                title=curated_vr.title,
+                visual_format=visual_format,
+                detail_level=detail_level,
+                study_purpose=study_purpose,
+                recommendation_reason=recommendation_reason,
+                pack_id=pack_id,
+                custom_instruction=cleaned_instruction,
+                content_json=serialized,
+                rendered_html=render_visual_revision_html(curated_vr),
+                validation_status="passed",
+                provenance="curated_baseline",
+                provider="acadex_curated",
+                model=f"curated-v{curated_lookup.schema_version}:{curated_lookup.card['concept_id']}",
+                grounding_mode="curated_baseline",
+                citations_json=json.dumps([
+                    {"citation_id": f"K-{curated_lookup.card['concept_id']}", "sources": curated_lookup.card.get("sources", [])}
+                ]),
+                grounding_warnings_json=json.dumps([insuff_note] if insuff_note else []),
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(vr_row)
+            session.commit()
+            session.refresh(vr_row)
+            return vr_row
+        if grounding_mode == "curated_only":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=curated_lookup.reason if curated_lookup else "No curated baseline card matched this topic.",
+            )
         pkg = retrieve_grounding_package(
             session=session,
             subject_id=subject.id,
@@ -452,7 +515,7 @@ class VisualRevisionService:
             topics=selected_topics,
             include_context=include_context,
         )
-        sys_prompt = build_visual_revision_system_prompt(visual_format, detail_level)
+        sys_prompt = build_compact_visual_revision_system_prompt(visual_format, detail_level)
         user_prompt = build_visual_revision_user_prompt(
             subject_name=subject.name,
             scope_type=scope_type,
@@ -478,10 +541,10 @@ class VisualRevisionService:
         if max_retries is not None:
             llm_kwargs["max_retries"] = max_retries
 
-        content, meta = await llm.generate_structured_with_meta(
+        compact_content, meta = await llm.generate_structured_with_meta(
             system_prompt=sys_prompt,
             user_prompt=user_prompt,
-            response_schema=VisualRevisionContent,
+            response_schema=CompactVisualRevisionAI,
             task=EducationalTaskCategory.VISUAL_REVISION_GENERATION,
             student_id=student_id,
             subject_id=subject.id,
@@ -490,6 +553,17 @@ class VisualRevisionService:
             topic_title=topic_titles[0] if len(topic_titles) == 1 else None,
             session=session,
             **llm_kwargs,
+        )
+        sheet_title = topic_titles[0] if len(topic_titles) == 1 else (selected_unit.title if selected_unit else subject.name)
+        sheet_subtitle = f"{subject.name} — {visual_format.replace('_', ' ').title()}"
+        if cleaned_instruction:
+            sheet_subtitle = f"{sheet_subtitle} | {cleaned_instruction[:80]}"
+        content = assemble_visual_revision(
+            compact_content,
+            title=sheet_title,
+            subtitle=sheet_subtitle,
+            visual_format=visual_format,
+            detail_level=detail_level,
         )
 
         scope_text = f"{subject.name} {selected_unit.title if selected_unit else ''} {' '.join(topic_titles)}"
