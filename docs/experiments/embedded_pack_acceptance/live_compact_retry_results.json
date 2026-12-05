@@ -1,0 +1,333 @@
+{
+  "calls_executed": 2,
+  "results": [
+    {
+      "id": "V-01",
+      "model": "openai/gpt-oss-120b",
+      "task": "detailed_explanation",
+      "compact_schema": "CompactExplanationAI",
+      "structured_mode": "json_schema_strict",
+      "status": "success",
+      "canonical_valid": true,
+      "extra_validation": null,
+      "e2e_latency_ms": 5876.1,
+      "provider_latency_ms": 5015.7,
+      "input_tokens": 1632,
+      "output_tokens": 1583,
+      "reasoning_tokens": 360,
+      "total_tokens": 3215,
+      "compact_output": {
+        "overview": "The static CMOS inverter\u2019s voltage\u2011transfer characteristic (VTC) describes how the output voltage follows the input, defining the switching threshold V_M and the noise margins. This explanation derives the V_M expression, shows how NM_H and NM_L are obtained from the VTC, and clarifies why PMOS and NMOS widths are chosen asymmetrically.",
+        "sections": [
+          {
+            "heading": "Voltage Transfer Characteristic (VTC)",
+            "content": "In a CMOS inverter the pull\u2011up network (PUN) is a single PMOS tied to V_DD and the pull\u2011down network (PDN) is a single NMOS tied to GND. For low input ($V_{in}<V_{tn}$) the NMOS is off, the PMOS operates in the linear region and pulls the output to $V_{DD}$ (logic\u202f1). For high input ($V_{in}>V_{DD}-|V_{tp}|$) the PMOS is off, the NMOS conducts linearly and drives the output to 0\u202fV (logic\u202f0). Around the mid\u2011range both transistors conduct simultaneously, producing a steep, inverting transition. Plotting $V_{out}$ versus $V_{in}$ yields the VTC, a sigmoidal curve that crosses the line $V_{out}=V_{in}$ at the switching threshold $V_M$."
+          },
+          {
+            "heading": "Switching Threshold $V_M$ Equation",
+            "content": "The switching threshold is defined by the point where $V_{in}=V_{out}=V_M$ and both transistors are in saturation. Using the long\u2011channel quadratic MOSFET model, the condition leads to:\n$$V_M = \\frac{V_{DD} - |V_{tp}| + \\sqrt{\\frac{\\beta_n}{\\beta_p}}\\,V_{tn}}{1+\\sqrt{\\frac{\\beta_n}{\\beta_p}}}$$\nwhere $\\beta_n = \\mu_n C_{ox}\\frac{W_n}{L_n}$ and $\\beta_p = \\mu_p C_{ox}\\frac{W_p}{L_p}$. The equation assumes both devices are in saturation and neglects velocity\u2011saturation effects."
+          },
+          {
+            "heading": "Noise Margins",
+            "content": "Noise margins are derived from the VTC\u2019s unity\u2011gain points where the slope $\\frac{dV_{out}}{dV_{in}}=-1$. The low\u2011noise margin is $NM_L = V_{IL} - V_{OL}$ and the high\u2011noise margin is $NM_H = V_{OH} - V_{IH}$, with:\n- $V_{IL}$: input voltage at which the slope first reaches $-1$ on the low\u2011output side.\n- $V_{IH}$: input voltage at which the slope first reaches $-1$ on the high\u2011output side.\n- $V_{OL}$ and $V_{OH}$ are the guaranteed low and high output levels (\u22480\u202fV and $V_{DD}$ for an ideal inverter). Larger margins indicate greater tolerance to input noise."
+          },
+          {
+            "heading": "Why PMOS/NMOS Widths Are Asymmetric",
+            "content": "Electron mobility ($\\mu_n$) is roughly 2\u20133\u00d7 higher than hole mobility ($\\mu_p$). To obtain comparable drive strengths ($\\beta_n \\approx \\beta_p$) the PMOS must be made wider: $W_p \\approx (\\mu_n/\\mu_p)\\,W_n$, typically 2\u20133 times $W_n$. This asymmetric sizing yields a symmetric VTC (i.e., $V_M \\approx V_{DD}/2$) and balanced rise/fall times, while keeping static power near zero because only one transistor conducts in each steady state."
+          }
+        ],
+        "examples": [
+          {
+            "type": "worked",
+            "title": "Switching Threshold for Symmetric Sizing",
+            "description": "For $\\beta_n=\\beta_p$, $V_{tn}=|V_{tp}|=0.4\\,\\text{V}$ and $V_{DD}=1.8\\,\\text{V}$, $\\sqrt{\\beta_n/\\beta_p}=1$. Substituting into the V_M formula gives $V_M = (1.8-0.4+0.4)/2 = 0.9\\,\\text{V}$, exactly half of $V_{DD}$."
+          },
+          {
+            "type": "conceptual",
+            "title": "Noise Margin Sketch",
+            "description": "Imagine the VTC curve intersecting the $V_{out}=V_{in}$ line. The points where the slope equals $-1$ define $V_{IL}$ and $V_{IH}$. The horizontal distances from these points to the ideal low (0\u202fV) and high ($V_{DD}$) output levels are $NM_L$ and $NM_H$, respectively. Larger horizontal gaps mean the inverter can tolerate larger input voltage disturbances without flipping its output."
+          }
+        ],
+        "key_points": [
+          "The VTC of a static CMOS inverter is a sigmoidal curve that crosses $V_{out}=V_{in}$ at the switching threshold $V_M$.",
+          "$V_M$ is given by $V_M = \\frac{V_{DD} - |V_{tp}| + \\sqrt{\\beta_n/\\beta_p}\\,V_{tn}}{1+\\sqrt{\\beta_n/\\beta_p}}$, assuming both transistors are in saturation.",
+          "Noise margins $NM_L$ and $NM_H$ are obtained from the VTC\u2019s unity\u2011gain points and quantify the inverter\u2019s tolerance to input noise.",
+          "Because $\\mu_n \\gg \\mu_p$, the PMOS must be made wider (typically 2\u20133\u00d7) than the NMOS to achieve symmetric drive strength and a centered $V_M$."
+        ]
+      },
+      "canonical_output": {
+        "title": "Static CMOS Inverter",
+        "mode": "detailed",
+        "overview": "The static CMOS inverter\u2019s voltage\u2011transfer characteristic (VTC) describes how the output voltage follows the input, defining the switching threshold V_M and the noise margins. This explanation derives the V_M expression, shows how NM_H and NM_L are obtained from the VTC, and clarifies why PMOS and NMOS widths are chosen asymmetrically.",
+        "sections": [
+          {
+            "heading": "Voltage Transfer Characteristic (VTC)",
+            "content": "In a CMOS inverter the pull\u2011up network (PUN) is a single PMOS tied to V_DD and the pull\u2011down network (PDN) is a single NMOS tied to GND. For low input ($V_{in}<V_{tn}$) the NMOS is off, the PMOS operates in the linear region and pulls the output to $V_{DD}$ (logic\u202f1). For high input ($V_{in}>V_{DD}-|V_{tp}|$) the PMOS is off, the NMOS conducts linearly and drives the output to 0\u202fV (logic\u202f0). Around the mid\u2011range both transistors conduct simultaneously, producing a steep, inverting transition. Plotting $V_{out}$ versus $V_{in}$ yields the VTC, a sigmoidal curve that crosses the line $V_{out}=V_{in}$ at the switching threshold $V_M$."
+          },
+          {
+            "heading": "Switching Threshold $V_M$ Equation",
+            "content": "The switching threshold is defined by the point where $V_{in}=V_{out}=V_M$ and both transistors are in saturation. Using the long\u2011channel quadratic MOSFET model, the condition leads to:\n$$V_M = \\frac{V_{DD} - |V_{tp}| + \\sqrt{\\frac{\\beta_n}{\\beta_p}}\\,V_{tn}}{1+\\sqrt{\\frac{\\beta_n}{\\beta_p}}}$$\nwhere $\\beta_n = \\mu_n C_{ox}\\frac{W_n}{L_n}$ and $\\beta_p = \\mu_p C_{ox}\\frac{W_p}{L_p}$. The equation assumes both devices are in saturation and neglects velocity\u2011saturation effects."
+          },
+          {
+            "heading": "Noise Margins",
+            "content": "Noise margins are derived from the VTC\u2019s unity\u2011gain points where the slope $\\frac{dV_{out}}{dV_{in}}=-1$. The low\u2011noise margin is $NM_L = V_{IL} - V_{OL}$ and the high\u2011noise margin is $NM_H = V_{OH} - V_{IH}$, with:\n- $V_{IL}$: input voltage at which the slope first reaches $-1$ on the low\u2011output side.\n- $V_{IH}$: input voltage at which the slope first reaches $-1$ on the high\u2011output side.\n- $V_{OL}$ and $V_{OH}$ are the guaranteed low and high output levels (\u22480\u202fV and $V_{DD}$ for an ideal inverter). Larger margins indicate greater tolerance to input noise."
+          },
+          {
+            "heading": "Why PMOS/NMOS Widths Are Asymmetric",
+            "content": "Electron mobility ($\\mu_n$) is roughly 2\u20133\u00d7 higher than hole mobility ($\\mu_p$). To obtain comparable drive strengths ($\\beta_n \\approx \\beta_p$) the PMOS must be made wider: $W_p \\approx (\\mu_n/\\mu_p)\\,W_n$, typically 2\u20133 times $W_n$. This asymmetric sizing yields a symmetric VTC (i.e., $V_M \\approx V_{DD}/2$) and balanced rise/fall times, while keeping static power near zero because only one transistor conducts in each steady state."
+          }
+        ],
+        "examples": [
+          {
+            "type": "worked",
+            "title": "Switching Threshold for Symmetric Sizing",
+            "description": "For $\\beta_n=\\beta_p$, $V_{tn}=|V_{tp}|=0.4\\,\\text{V}$ and $V_{DD}=1.8\\,\\text{V}$, $\\sqrt{\\beta_n/\\beta_p}=1$. Substituting into the V_M formula gives $V_M = (1.8-0.4+0.4)/2 = 0.9\\,\\text{V}$, exactly half of $V_{DD}$."
+          },
+          {
+            "type": "conceptual",
+            "title": "Noise Margin Sketch",
+            "description": "Imagine the VTC curve intersecting the $V_{out}=V_{in}$ line. The points where the slope equals $-1$ define $V_{IL}$ and $V_{IH}$. The horizontal distances from these points to the ideal low (0\u202fV) and high ($V_{DD}$) output levels are $NM_L$ and $NM_H$, respectively. Larger horizontal gaps mean the inverter can tolerate larger input voltage disturbances without flipping its output."
+          }
+        ],
+        "key_points": [
+          "The VTC of a static CMOS inverter is a sigmoidal curve that crosses $V_{out}=V_{in}$ at the switching threshold $V_M$.",
+          "$V_M$ is given by $V_M = \\frac{V_{DD} - |V_{tp}| + \\sqrt{\\beta_n/\\beta_p}\\,V_{tn}}{1+\\sqrt{\\beta_n/\\beta_p}}$, assuming both transistors are in saturation.",
+          "Noise margins $NM_L$ and $NM_H$ are obtained from the VTC\u2019s unity\u2011gain points and quantify the inverter\u2019s tolerance to input noise.",
+          "Because $\\mu_n \\gg \\mu_p$, the PMOS must be made wider (typically 2\u20133\u00d7) than the NMOS to achieve symmetric drive strength and a centered $V_M$."
+        ],
+        "approach_used": "Direct detailed explanation"
+      }
+    },
+    {
+      "id": "V-04",
+      "model": "qwen/qwen3.8-27b",
+      "task": "visual_revision_generation",
+      "compact_schema": "CompactVisualRevisionAI",
+      "structured_mode": "json_schema_strict",
+      "status": "success",
+      "canonical_valid": true,
+      "extra_validation": {
+        "visual_status": "valid_with_warnings",
+        "rendered_html_chars": 315755
+      },
+      "e2e_latency_ms": 2609.3,
+      "provider_latency_ms": 1995.4,
+      "input_tokens": 693,
+      "output_tokens": 873,
+      "reasoning_tokens": null,
+      "total_tokens": 1566,
+      "compact_output": {
+        "learning_objective": "Understand the transistor topology, sizing rules, and logical effort of a 2-input CMOS NAND gate.",
+        "definitions": [
+          {
+            "term": "2-Input CMOS NAND Gate",
+            "definition": "A 2-input CMOS NAND gate is a logic circuit where the output Y is the logical NOR of the inputs A and B, expressed as $Y = \\overline{A \\cdot B}$. It consists of a Pull-Down Network (PDN) and a Pull-Up Network (PUN) connected to the output node."
+          },
+          {
+            "term": "PDN Topology",
+            "definition": "The Pull-Down Network (PDN) consists of two NMOS transistors connected in SERIES. It conducts to ground (GND) only when both inputs A and B are high (logic 1)."
+          },
+          {
+            "term": "PUN Topology",
+            "definition": "The Pull-Up Network (PUN) consists of two PMOS transistors connected in PARALLEL. It conducts to the supply voltage (VDD) when at least one input is low (logic 0)."
+          }
+        ],
+        "formulas": [
+          {
+            "title": "Equivalent Resistance & Sizing",
+            "expression": "$R_{eq,PDN} = R_{n1} + R_{n2}$ (worst case); $R_{eq,PUN,worst} = R_p$ (single PMOS on)",
+            "conditions": "For equal rise/fall resistance matching a reference inverter with widths $W_{n,inv}$ and $W_{p,inv}$.",
+            "example": "If reference inverter uses $W_n=1 \\mu m$ and $W_p=2 \\mu m$, a balanced 2-input NAND uses $W_{nA}=W_{nB}=2 \\mu m$ (series) and $W_{pA}=W_{pB}=2 \\mu m$ (parallel)."
+          },
+          {
+            "title": "Logical Effort",
+            "expression": "$g = 4/3$",
+            "conditions": "Standard logical effort calculation for a 2-input NAND gate.",
+            "example": "Input capacitance is 4 units vs inverter's 3 units."
+          }
+        ],
+        "worked_examples": [
+          {
+            "title": "Balanced NAND2 Sizing",
+            "problem": "Determine the transistor widths for a balanced 2-input NAND gate given a reference inverter with $W_n=1 \\mu m$ and $W_p=2 \\mu m$, and calculate its logical effort.",
+            "steps": [
+              "Identify PDN as series NMOS: To maintain drive strength, double the width of the reference NMOS. $W_{nA} = W_{nB} = 2 \\times 1 \\mu m = 2 \\mu m$.",
+              "Identify PUN as parallel PMOS: The width remains the same as the reference PMOS because only one device is typically active in the worst-case path. $W_{pA} = W_{pB} = 2 \\mu m$.",
+              "Calculate Logical Effort: Input capacitance is proportional to total width. NAND2 input cap = $2+2=4$ units. Inverter input cap = $1+2=3$ units. $g = 4/3$."
+            ],
+            "final_answer": "Balanced sizing: $W_{nA}=W_{nB}=2 \\mu m$, $W_{pA}=W_{pB}=2 \\mu m$. Logical effort $g = 4/3$."
+          }
+        ],
+        "exam_tips": [
+          "Ensure you identify the correct topology: Series NMOS and Parallel PMOS is NAND; swapping them (Parallel NMOS, Series PMOS) results in a NOR gate.",
+          "When calculating logical effort, remember that the input capacitance of a NAND2 is 4 units compared to the inverter's 3 units, resulting in a logical effort $g = 4/3$.",
+          "Do not forget the body effect: the upper series NMOS transistor experiences a slightly higher threshold voltage ($V_{tn}$) due to the source-to-body voltage difference, which slightly increases its resistance."
+        ],
+        "verified_primitives": [
+          "cmos_nand_2"
+        ]
+      },
+      "canonical_output": {
+        "schema_version": "1.0",
+        "title": "2-Input CMOS NAND Gate",
+        "subtitle": "CMOS VLSI Design \u2014 Formula Sheet",
+        "visual_format": "formula_sheet",
+        "detail_level": "standard",
+        "learning_objective": "Understand the transistor topology, sizing rules, and logical effort of a 2-input CMOS NAND gate.",
+        "pages": [
+          {
+            "page_number": 1,
+            "page_title": "2-Input CMOS NAND Gate",
+            "layout_mode": "infographic_grid",
+            "blocks": [
+              {
+                "block_type": "verified_diagram",
+                "id": "blk-1",
+                "primitive_id": "cmos_nand_2",
+                "title": "2-Input CMOS NAND Topology",
+                "caption": "Parallel PMOS pull-up network and series NMOS pull-down network for Y = (A \u00b7 B)'.",
+                "params": [],
+                "layout_hint": "full"
+              },
+              {
+                "block_type": "numerical_table",
+                "id": "blk-2",
+                "title": "2-Input CMOS NAND Truth Table",
+                "headers": [
+                  "A",
+                  "B",
+                  "PMOS Pull-Up (Parallel)",
+                  "NMOS Pull-Down (Series)",
+                  "Y = (A\u00b7B)'"
+                ],
+                "rows": [
+                  [
+                    "0",
+                    "0",
+                    "Both ON",
+                    "Both OFF",
+                    "1"
+                  ],
+                  [
+                    "0",
+                    "1",
+                    "P_A ON, P_B OFF",
+                    "N_A OFF, N_B ON",
+                    "1"
+                  ],
+                  [
+                    "1",
+                    "0",
+                    "P_A OFF, P_B ON",
+                    "N_A ON, N_B OFF",
+                    "1"
+                  ],
+                  [
+                    "1",
+                    "1",
+                    "Both OFF",
+                    "Both ON",
+                    "0"
+                  ]
+                ],
+                "units_note": "Logic 1 = VDD, Logic 0 = GND",
+                "highlight_last_row": false,
+                "layout_hint": "full"
+              },
+              {
+                "block_type": "definition",
+                "id": "blk-3",
+                "term": "2-Input CMOS NAND Gate",
+                "definition": "A 2-input CMOS NAND gate is a logic circuit where the output Y is the logical NOR of the inputs A and B, expressed as $Y = \\overline{A \\cdot B}$. It consists of a Pull-Down Network (PDN) and a Pull-Up Network (PUN) connected to the output node.",
+                "context": null,
+                "layout_hint": "half"
+              },
+              {
+                "block_type": "definition",
+                "id": "blk-4",
+                "term": "PDN Topology",
+                "definition": "The Pull-Down Network (PDN) consists of two NMOS transistors connected in SERIES. It conducts to ground (GND) only when both inputs A and B are high (logic 1).",
+                "context": null,
+                "layout_hint": "half"
+              },
+              {
+                "block_type": "definition",
+                "id": "blk-5",
+                "term": "PUN Topology",
+                "definition": "The Pull-Up Network (PUN) consists of two PMOS transistors connected in PARALLEL. It conducts to the supply voltage (VDD) when at least one input is low (logic 0).",
+                "context": null,
+                "layout_hint": "half"
+              },
+              {
+                "block_type": "formula",
+                "id": "blk-6",
+                "title": "Equivalent Resistance & Sizing",
+                "expression": "$R_{eq,PDN} = R_{n1} + R_{n2}$ (worst case); $R_{eq,PUN,worst} = R_p$ (single PMOS on)",
+                "variables": [],
+                "assumptions": [
+                  "For equal rise/fall resistance matching a reference inverter with widths $W_{n,inv}$ and $W_{p,inv}$."
+                ],
+                "applicability": "For equal rise/fall resistance matching a reference inverter with widths $W_{n,inv}$ and $W_{p,inv}$.",
+                "example": "If reference inverter uses $W_n=1 \\mu m$ and $W_p=2 \\mu m$, a balanced 2-input NAND uses $W_{nA}=W_{nB}=2 \\mu m$ (series) and $W_{pA}=W_{pB}=2 \\mu m$ (parallel).",
+                "layout_hint": "half"
+              },
+              {
+                "block_type": "formula",
+                "id": "blk-7",
+                "title": "Logical Effort",
+                "expression": "$g = 4/3$",
+                "variables": [],
+                "assumptions": [
+                  "Standard logical effort calculation for a 2-input NAND gate."
+                ],
+                "applicability": "Standard logical effort calculation for a 2-input NAND gate.",
+                "example": "Input capacitance is 4 units vs inverter's 3 units.",
+                "layout_hint": "half"
+              },
+              {
+                "block_type": "worked_example",
+                "id": "blk-8",
+                "title": "Balanced NAND2 Sizing",
+                "problem_statement": "Determine the transistor widths for a balanced 2-input NAND gate given a reference inverter with $W_n=1 \\mu m$ and $W_p=2 \\mu m$, and calculate its logical effort.",
+                "given": [],
+                "required": "Balanced NAND2 Sizing",
+                "method": "Step-by-step derivation",
+                "steps": [
+                  {
+                    "description": "Identify PDN as series NMOS: To maintain drive strength, double the width of the reference NMOS. $W_{nA} = W_{nB} = 2 \\times 1 \\mu m = 2 \\mu m$.",
+                    "expression": null,
+                    "intermediate_result": null
+                  },
+                  {
+                    "description": "Identify PUN as parallel PMOS: The width remains the same as the reference PMOS because only one device is typically active in the worst-case path. $W_{pA} = W_{pB} = 2 \\mu m$.",
+                    "expression": null,
+                    "intermediate_result": null
+                  },
+                  {
+                    "description": "Calculate Logical Effort: Input capacitance is proportional to total width. NAND2 input cap = $2+2=4$ units. Inverter input cap = $1+2=3$ units. $g = 4/3$.",
+                    "expression": null,
+                    "intermediate_result": null
+                  }
+                ],
+                "final_answer": "Balanced sizing: $W_{nA}=W_{nB}=2 \\mu m$, $W_{pA}=W_{pB}=2 \\mu m$. Logical effort $g = 4/3$.",
+                "exam_presentation_tip": null,
+                "layout_hint": "full"
+              },
+              {
+                "block_type": "exam_tip",
+                "id": "blk-9",
+                "title": "Exam Tips & Common Pitfalls",
+                "tips": [
+                  "Ensure you identify the correct topology: Series NMOS and Parallel PMOS is NAND; swapping them (Parallel NMOS, Series PMOS) results in a NOR gate.",
+                  "When calculating logical effort, remember that the input capacitance of a NAND2 is 4 units compared to the inverter's 3 units, resulting in a logical effort $g = 4/3$.",
+                  "Do not forget the body effect: the upper series NMOS transistor experiences a slightly higher threshold voltage ($V_{tn}$) due to the source-to-body voltage difference, which slightly increases its resistance."
+                ],
+                "layout_hint": "full"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

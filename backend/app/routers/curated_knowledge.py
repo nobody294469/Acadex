@@ -91,6 +91,17 @@ def get_curated_topic_detail(
     }
 
 
+@router.get("/questions")
+def list_curated_questions_endpoint(
+    concept_id: Optional[str] = Query(default=None),
+    reveal_answers: bool = Query(default=False),
+    _student: Student = Depends(get_current_student),
+):
+    """List curated practice questions (explicitly non-PYQ, zero AI quota)."""
+    qs = get_curated_questions(concept_id, reveal_answers=reveal_answers)
+    return {"count": len(qs), "is_pyq": False, "questions": qs}
+
+
 @router.post("/questions/{question_id}/evaluate")
 def evaluate_curated_question(
     question_id: str,

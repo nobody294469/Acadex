@@ -167,7 +167,7 @@ def assemble_structured_note(
             NoteQAItem(
                 question=q.question,
                 answer=q.answer,
-                marks_weight=q.marks or None,
+                marks_weight=q.marks if q.marks and q.marks.strip() not in ("", "}, {", "{", "}") else None,
             )
             for q in compact.qa_pairs
         ],

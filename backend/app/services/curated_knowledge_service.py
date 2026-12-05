@@ -444,6 +444,34 @@ def try_direct_curated_lookup(
     return lookup, (None if sufficient else insuff_msg)
 
 
+def _format_fact_with_attribution(fact: Any, tag: str) -> str:
+    """Preserves claim-level verification labels and never attaches source tags to unverified claims."""
+    if isinstance(fact, str):
+        return f"{fact} {tag}"
+    if isinstance(fact, dict):
+        text = fact.get("text", "")
+        status = (fact.get("status") or "").strip()
+        src = (fact.get("source") or "").strip()
+        if "unverified" in status.lower():
+            return f"{text} [`{status}` — not primary-source verified]"
+        src_note = f" ({src})" if src else ""
+        return f"{text} [`{status}`{src_note}] {tag}" if status else f"{text} {tag}"
+    return str(fact)
+
+
+def get_authoritative_grounding_facts(card: Dict[str, Any]) -> List[str]:
+    """Returns ONLY verified/corroborated/derived facts for AI grounding (excludes unverified & unresolved claims)."""
+    out: List[str] = []
+    for fact in card.get("core_facts", []):
+        if isinstance(fact, str):
+            out.append(fact)
+        elif isinstance(fact, dict):
+            status = (fact.get("status") or "").lower()
+            if "unverified" not in status:
+                out.append(_format_fact_entry(fact))
+    return out
+
+
 def _card_citation_tag(card: Dict[str, Any]) -> str:
     return f"[K-{card['concept_id']}]"
 
@@ -469,7 +497,7 @@ def render_curated_topic_explanation(
     sections: List[ExplanationSection] = [
         ExplanationSection(
             heading="Core Facts & Verification Labels",
-            content="\n".join(f"- {_format_fact_entry(fact)} {tag}" for fact in card.get("core_facts", [])),
+            content="\n".join(f"- {_format_fact_with_attribution(fact, tag)}" for fact in card.get("core_facts", [])),
         ),
     ]
     eqs = card.get("equations_and_applicability", [])
@@ -539,7 +567,7 @@ def render_curated_note(
     sections = [
         NoteSection(
             heading="Core Reference Facts",
-            content="\n".join(f"- {_format_fact_entry(fact)} {tag}" for fact in card.get("core_facts", [])),
+            content="\n".join(f"- {_format_fact_with_attribution(fact, tag)}" for fact in card.get("core_facts", [])),
             subsections=[],
         ),
     ]
@@ -723,8 +751,25 @@ def get_curated_questions(concept_id: Optional[str] = None, *, reveal_answers: b
     return out
 
 
+def _extract_numeric_tokens(text: str) -> List[float]:
+    """Extracts numeric values (hex literals and decimal/float numbers) for tolerance evaluation."""
+    vals: List[float] = []
+    for hx in re.findall(r"0x[0-9a-fA-F]+", text):
+        try:
+            vals.append(float(int(hx, 16)))
+        except ValueError:
+            pass
+    cleaned = re.sub(r"0x[0-9a-fA-F]+", " ", text)
+    for num in re.findall(r"(?<![a-zA-Z_])[-+]?\d+(?:\.\d+)?", cleaned):
+        try:
+            vals.append(float(num))
+        except ValueError:
+            pass
+    return vals
+
+
 def evaluate_curated_answer_deterministic(question_id: str, student_answer: str) -> Optional[Dict[str, Any]]:
-    """Deterministic, zero-AI rubric-point evaluator for curated question bank items."""
+    """Deterministic evaluator: exact/tolerance for numerical/objective; non-authoritative self-check for subjective."""
     target = _norm(question_id)
     found_q: Optional[Dict[str, Any]] = None
     for pk in load_imported_packs():
@@ -737,11 +782,52 @@ def evaluate_curated_answer_deterministic(question_id: str, student_answer: str)
     if not found_q:
         return None
 
-    ans_tokens = _tokenize(student_answer)
+    qtype = (found_q.get("type") or "").lower()
+    max_marks = float(found_q.get("marks", 1))
     points = found_q.get("expected_answer_points", [])
+
+    if qtype in ("numerical", "objective", "mcq"):
+        num_sol = found_q.get("numerical_solution") or {}
+        target_str = str(num_sol.get("answer") or found_q.get("reference_answer") or "")
+        target_nums = _extract_numeric_tokens(target_str)
+        student_nums = _extract_numeric_tokens(student_answer)
+
+        matched_vals: List[str] = []
+        missing_vals: List[str] = []
+        for tv in target_nums:
+            tol = 0.0 if tv.is_integer() and abs(tv) > 1000 else max(0.01, abs(tv) * 0.02)
+            if any(abs(sv - tv) <= tol for sv in student_nums):
+                matched_vals.append(str(tv))
+            else:
+                missing_vals.append(str(tv))
+
+        if target_nums:
+            ratio = len(matched_vals) / len(target_nums)
+            awarded = round(max_marks * ratio * 2) / 2
+        else:
+            exact = _norm(student_answer) == _norm(target_str)
+            awarded = max_marks if exact else 0.0
+
+        return {
+            "question_id": found_q["question_id"],
+            "concept_id": found_q["concept_id"],
+            "evaluation_mode": "numeric_tolerance",
+            "is_authoritative": True,
+            "awarded_marks": awarded,
+            "max_marks": max_marks,
+            "matched_points": matched_vals,
+            "missing_points": missing_vals,
+            "advisory_note": "Evaluated against numerical solution values (exact integer/hex or ±2% / ±0.01 tolerance).",
+            "reference_answer": found_q.get("reference_answer"),
+            "marking_rubric": found_q.get("marking_rubric", []),
+            "provenance": "curated_deterministic_eval",
+            "is_pyq": False,
+        }
+
+    # Subjective / descriptive questions: non-authoritative rubric self-check only
+    ans_tokens = _tokenize(student_answer)
     matched_points: List[str] = []
     missing_points: List[str] = []
-
     for pt in points:
         pt_tokens = {t for t in _tokenize(pt) if len(t) >= 3}
         if not pt_tokens:
@@ -753,19 +839,18 @@ def evaluate_curated_answer_deterministic(question_id: str, student_answer: str)
         else:
             missing_points.append(pt)
 
-    max_marks = float(found_q.get("marks", 1))
-    ratio = (len(matched_points) / len(points)) if points else (1.0 if ans_tokens else 0.0)
-    awarded = round(max_marks * ratio * 2) / 2  # nearest 0.5 mark
-
     return {
         "question_id": found_q["question_id"],
         "concept_id": found_q["concept_id"],
-        "awarded_marks": awarded,
+        "evaluation_mode": "rubric_self_check",
+        "is_authoritative": False,
+        "awarded_marks": None,
         "max_marks": max_marks,
         "matched_points": matched_points,
         "missing_points": missing_points,
+        "advisory_note": "Non-authoritative rubric self-check only. Compare your answer against the reference answer and marking rubric.",
         "reference_answer": found_q.get("reference_answer"),
         "marking_rubric": found_q.get("marking_rubric", []),
-        "provenance": "curated_deterministic_eval",
+        "provenance": "curated_rubric_self_check",
         "is_pyq": False,
     }

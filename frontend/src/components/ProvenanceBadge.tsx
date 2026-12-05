@@ -73,7 +73,7 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
       color: "var(--status-warning)",
     }
   } else if (norm === "curated_baseline" || norm === "curated") {
-    label = "Verified Reference"
+    label = "Curated Reference"
     style = {
       backgroundColor: "var(--accent-soft)",
       color: "var(--accent-primary)",

@@ -2,6 +2,8 @@ import React, { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import type { SubjectDetail } from "@/types"
 import { testsApi } from "@/api/tests"
+import { curatedKnowledgeApi } from "@/api/curatedKnowledge"
+import type { CuratedQuestionEvalResult } from "@/api/curatedKnowledge"
 import type { TestRead, TestListItem, TestHistoryItem, ExamAttemptDetail } from "@/api/tests"
 import { ConfigureTestForm } from "./ConfigureTestForm"
 import { WorkflowPreflightBanner } from "@/components/WorkflowPreflightBanner"
@@ -34,7 +36,7 @@ interface SubjectTestsWorkspaceProps {
 }
 
 type WorkspaceView = "list" | "create" | "detail" | "exam" | "results"
-type TestSubTab = "library" | "history"
+type TestSubTab = "library" | "history" | "curated"
 
 export const SubjectTestsWorkspace: React.FC<SubjectTestsWorkspaceProps> = ({
  subject,
@@ -50,6 +52,16 @@ export const SubjectTestsWorkspace: React.FC<SubjectTestsWorkspaceProps> = ({
  const [activeTestDetail, setActiveTestDetail] = useState<TestRead | null>(null)
  const [activeExamAttempt, setActiveExamAttempt] = useState<ExamAttemptDetail | null>(null)
  const [resultsAttemptId, setResultsAttemptId] = useState<number | null>(null)
+ const [curatedAnswers, setCuratedAnswers] = useState<Record<string, string>>({})
+ const [curatedEvals, setCuratedEvals] = useState<Record<string, CuratedQuestionEvalResult>>({})
+ const [curatedConceptFilter, setCuratedConceptFilter] = useState<string>("")
+ const [evaluatingQId, setEvaluatingQId] = useState<string | null>(null)
+
+ const { data: curatedBankData, isLoading: isLoadingCurated } = useQuery({
+  queryKey: ["curated-practice-questions", curatedConceptFilter],
+  queryFn: () => curatedKnowledgeApi.listQuestions(curatedConceptFilter || undefined),
+ })
+ const curatedQuestions = curatedBankData?.questions ?? []
 
  // 1. Fetch active library tests for subject
  const {
@@ -299,6 +311,16 @@ export const SubjectTestsWorkspace: React.FC<SubjectTestsWorkspaceProps> = ({
  >
  <History className="h-3.5 w-3.5" />
  <span>Attempts ({historyAttempts.length})</span>
+ </button>
+ <button
+ onClick={() => setSubTab("curated")}
+ className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${subTab === "curated"
+ ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+ : "text-[var(--text-secondary)]"
+ }`}
+ >
+ <FileCheck2 className="h-3.5 w-3.5" />
+ <span>Curated Bank ({curatedQuestions.length})</span>
  </button>
  {onOpenMistakes && (
  <button
@@ -752,6 +774,105 @@ export const SubjectTestsWorkspace: React.FC<SubjectTestsWorkspaceProps> = ({
  </div>
  )}
  </div>
+ )}
+
+ {subTab === "curated" && (
+  <div className="space-y-4">
+   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3">
+    <div className="text-xs text-[var(--text-secondary)]">
+     <strong className="text-[var(--text-primary)]">Prepared Practice Bank (Zero-AI):</strong>{" "}
+     Original practice questions with marking rubrics. Not actual previous-year exam questions (PYQs).
+    </div>
+    <input
+     type="text"
+     value={curatedConceptFilter}
+     onChange={(e) => setCuratedConceptFilter(e.target.value)}
+     placeholder="Filter by concept ID (e.g. ES.FND.001)"
+     className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+    />
+   </div>
+
+   {isLoadingCurated ? (
+    <div className="flex items-center gap-2 py-8 text-xs text-[var(--text-secondary)]">
+     <Loader2 className="h-4 w-4 animate-spin" />
+     <span>Loading curated practice questions...</span>
+    </div>
+   ) : curatedQuestions.length === 0 ? (
+    <div className="rounded-lg border border-[var(--border-hairline)] p-6 text-center text-xs text-[var(--text-secondary)]">
+     No curated practice questions matched this filter.
+    </div>
+   ) : (
+    <div className="space-y-3">
+     {curatedQuestions.map((q) => {
+      const evalRes = curatedEvals[q.question_id]
+      return (
+       <div
+        key={q.question_id}
+        className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3"
+       >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+         <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono font-semibold text-[var(--accent-primary)]">{q.question_id}</span>
+          <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 font-medium text-[var(--text-secondary)]">{q.concept_id}</span>
+          <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 capitalize text-[var(--text-secondary)]">{q.type} · {q.marks}m</span>
+          <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[var(--text-muted)]">Not a PYQ</span>
+         </div>
+         <span className="text-[var(--text-muted)]">{q.verification_status}</span>
+        </div>
+
+        <p className="text-sm font-medium text-[var(--text-primary)]">{q.question}</p>
+
+        <div className="flex flex-col sm:flex-row gap-2">
+         <input
+          type="text"
+          value={curatedAnswers[q.question_id] || ""}
+          onChange={(e) => setCuratedAnswers((prev) => ({ ...prev, [q.question_id]: e.target.value }))}
+          placeholder={q.type === "numerical" ? "Enter numerical value(s)..." : "Enter your answer for rubric self-check..."}
+          className="flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 px-3 py-1.5 text-xs text-[var(--text-primary)]"
+         />
+         <button
+          type="button"
+          disabled={!(curatedAnswers[q.question_id] || "").trim() || evaluatingQId === q.question_id}
+          onClick={async () => {
+           setEvaluatingQId(q.question_id)
+           try {
+            const res = await curatedKnowledgeApi.evaluateQuestion(q.question_id, curatedAnswers[q.question_id])
+            setCuratedEvals((prev) => ({ ...prev, [q.question_id]: res }))
+           } finally {
+            setEvaluatingQId(null)
+           }
+          }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)] disabled:opacity-50 cursor-pointer"
+         >
+          {evaluatingQId === q.question_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          <span>Check Answer</span>
+         </button>
+        </div>
+
+        {evalRes && (
+         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 p-3 text-xs space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+           <span className="font-semibold text-[var(--text-primary)]">
+            {evalRes.is_authoritative && evalRes.awarded_marks !== null
+             ? `Numerical Score: ${evalRes.awarded_marks} / ${evalRes.max_marks}`
+             : `Rubric Self-Check (${evalRes.max_marks}m max · Non-authoritative)`}
+           </span>
+           <span className="text-[11px] text-[var(--text-muted)]">{evalRes.evaluation_mode}</span>
+          </div>
+          <p className="text-[var(--text-secondary)]">{evalRes.advisory_note}</p>
+          {evalRes.reference_answer && (
+           <p className="text-[var(--text-primary)]">
+            <strong>Reference Answer:</strong> {evalRes.reference_answer}
+           </p>
+          )}
+         </div>
+        )}
+       </div>
+      )
+     })}
+    </div>
+   )}
+  </div>
  )}
  </div>
  )

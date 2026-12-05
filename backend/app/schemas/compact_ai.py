@@ -52,7 +52,7 @@ class CompactNoteFormulaAI(BaseModel):
 class CompactNoteQAAI(BaseModel):
     question: str
     answer: str
-    marks: str
+    marks: Literal["1", "2", "3", "4", "5", "8", "10", "Short", "Long"]
 
 
 class CompactNoteAI(BaseModel):

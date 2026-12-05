@@ -36,6 +36,8 @@ from app.services.compact_assembly import (
 )
 from app.services.curated_knowledge_service import (
     check_card_sufficiency,
+    evaluate_curated_answer_deterministic,
+    get_authoritative_grounding_facts,
     list_curated_cards,
     load_curated_library,
     match_curated_card,
@@ -53,6 +55,22 @@ def test_compact_schemas_pass_strict_json_schema():
         assert strict is not None, f"{cls.__name__} must convert cleanly to strict json_schema"
         assert strict.get("additionalProperties") is False
         assert len(json.dumps(strict)) < 1500
+
+    # Regression: nested 'title' properties and required lists must be preserved
+    s_exp = OpenAICompatibleProvider._to_strict_json_schema(CompactExplanationAI.model_json_schema())
+    ex_obj = s_exp["properties"]["examples"]["items"]
+    assert "title" in ex_obj["properties"]
+    assert set(ex_obj["required"]) == set(ex_obj["properties"].keys())
+
+    s_vr = OpenAICompatibleProvider._to_strict_json_schema(CompactVisualRevisionAI.model_json_schema())
+    f_obj = s_vr["properties"]["formulas"]["items"]
+    w_obj = s_vr["properties"]["worked_examples"]["items"]
+    assert "title" in f_obj["properties"] and "title" in f_obj["required"]
+    assert "title" in w_obj["properties"] and "title" in w_obj["required"]
+
+    # Regression: CompactNoteQAAI.marks rejects malformed punctuation strings
+    with pytest.raises(Exception):
+        CompactNoteQAAI(question="Q?", answer="A", marks="}, {")
 
 
 def test_compact_assembly_and_renderer_compatibility():
@@ -233,7 +251,25 @@ def test_direct_curated_endpoints_and_zero_quota_consumption(client: TestClient,
         headers=auth_headers,
     )
     assert r_eval.status_code == 200
-    assert r_eval.json()["provenance"] == "curated_deterministic_eval"
+    assert r_eval.json()["is_authoritative"] is False
+    assert r_eval.json()["awarded_marks"] is None
+    assert r_eval.json()["evaluation_mode"] == "rubric_self_check"
+
+    # Numerical tolerance evaluation (authoritative)
+    r_num = client.post(
+        "/api/curated-knowledge/questions/QB-FND001-03/evaluate",
+        json={"student_answer": "U = 0.45, bound = 0.78, schedulable"},
+        headers=auth_headers,
+    )
+    assert r_num.status_code == 200
+    assert r_num.json()["is_authoritative"] is True
+    assert r_num.json()["evaluation_mode"] == "numeric_tolerance"
+    assert r_num.json()["awarded_marks"] == 5.0
+
+    # Unverified claims must NOT be included in authoritative AI grounding facts
+    fnd_card = match_curated_card(None, concept_id="ES.FND.001").card
+    assert fnd_card is not None
+    assert get_authoritative_grounding_facts(fnd_card) == []
 
     # Uncovered topic check
     r_cov = client.get("/api/curated-knowledge/coverage?topic_title=UART0&subject_name=Embedded%20Systems", headers=auth_headers)

@@ -201,7 +201,7 @@ class MockLLMClient(LLMClient):
                 "sections": [{"heading": s.heading, "content": s.content} for s in full.sections],
                 "definitions": [{"term": d.term, "definition": d.definition} for d in full.definitions],
                 "formulas": [{"name": f.name, "formula": f.formula, "variables": list(f.variable_definitions), "conditions": f.units_or_notes or ""} for f in full.formulas],
-                "qa_pairs": [{"question": q.question, "answer": q.answer, "marks": q.marks_weight or ""} for q in full.qa_pairs],
+                "qa_pairs": [{"question": q.question, "answer": q.answer, "marks": (q.marks_weight or "5").replace(" Marks", "").strip() if (q.marks_weight or "").replace(" Marks", "").strip() in ("1", "2", "3", "4", "5", "8", "10", "Short", "Long") else "5"} for q in full.qa_pairs],
                 "key_takeaways": full.key_takeaways,
             })
         elif schema_name == "QuestionBatchGenerationResponse":
