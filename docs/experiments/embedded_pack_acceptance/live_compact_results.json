@@ -1,0 +1,395 @@
+{
+  "calls_executed": 4,
+  "results": [
+    {
+      "id": "V-01",
+      "model": "openai/gpt-oss-120b",
+      "task": "detailed_explanation",
+      "compact_schema": "CompactExplanationAI",
+      "status": "failed",
+      "error": "InvalidStructuredOutputError: Groq Cloud output validation failed for CompactExplanationAI: 1 validation error for CompactExplanationAI\nexamples.0.title\n  Field required [type=missing, input_value={'type': 'worked', 'descr...upply switching point.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/missing",
+      "e2e_latency_ms": 4061.7,
+      "provider_latency_ms": 3252.6,
+      "input_tokens": 1623,
+      "output_tokens": 1165,
+      "total_tokens": 2788
+    },
+    {
+      "id": "V-02",
+      "model": "openai/gpt-oss-20b",
+      "task": "simple_explanation",
+      "compact_schema": "CompactExplanationAI",
+      "structured_mode": "json_schema_strict",
+      "status": "success",
+      "canonical_valid": true,
+      "extra_validation": null,
+      "e2e_latency_ms": 3508.5,
+      "provider_latency_ms": 2811.6,
+      "input_tokens": 1877,
+      "output_tokens": 1272,
+      "reasoning_tokens": 347,
+      "total_tokens": 3149,
+      "compact_output": {
+        "overview": "When an ARM7TDMI instruction at 0x1000 finishes and an IRQ or FIQ is sampled, the core performs a well\u2011defined exception entry: it saves the next instruction address plus 4 into a banked LR, copies CPSR into a banked SPSR, disables further interrupts, forces ARM state, and jumps to the vector address. The handler then clears the peripheral source and, on exit, uses the instruction SUBS PC, LR, #4 to restore the original PC and CPSR. The LPC2148 VIC requires a write to VICVectAddr to acknowledge a vectored IRQ, but this step is omitted for FIQ handlers.\n",
+        "sections": [
+          {
+            "heading": "Exception Entry Flow",
+            "content": "1. The current instruction at 0x1000 completes.\n2. The core samples the interrupt lines; if IRQ or FIQ is pending, it proceeds.\n3. It calculates the address of the next instruction (0x1004) and adds 4, yielding 0x1008.\n4. This value is stored in the banked LR for the mode that will be entered: LR_irq or LR_fiq.\n5. CPSR is copied to the corresponding banked SPSR.\n6. The I flag is set (and F flag for FIQ), T is cleared to force ARM state, and the PC is set to the vector address (0x00000018 for IRQ, 0x0000001C for FIQ)."
+          },
+          {
+            "heading": "LR and SPSR Saving",
+            "content": "The LR_<mode> holds the return address that points to the instruction following the one that was just executed. Because the core adds 4 to the next instruction address, LR_irq = 0x1008 when the handler starts at 0x1004. SPSR_<mode> preserves the original CPSR so that the processor can be restored exactly to its pre\u2011interrupt state."
+          },
+          {
+            "heading": "Return Sequence with SUBS PC, LR, #4",
+            "content": "The handler ends with the instruction SUBS PC, LR, #4. This subtracts 4 from LR, yielding 0x1004, and writes the result to PC. The S suffix causes the processor to copy SPSR_<mode> back into CPSR atomically, re\u2011enabling interrupts as appropriate. Using MOV PC, LR would skip the CPSR restoration and resume 4 bytes too late."
+          },
+          {
+            "heading": "VIC Acknowledgment: Vectored IRQ vs FIQ",
+            "content": "On the LPC2148, vectored IRQs are serviced by the VIC. After handling an IRQ, the ISR must write 0 to VICVectAddr (0xFFFFF030) to clear the interrupt and allow the VIC to update its priority logic.\n\nFIQ handlers do not use VICVectAddr; the VIC does not generate a vectored interrupt for FIQ, and the core automatically clears the FIQ line once the handler returns. Writing to VICVectAddr in an FIQ handler is unnecessary and can corrupt the VIC state."
+          }
+        ],
+        "examples": [
+          {
+            "type": "conceptual",
+            "title": "IRQ Entry Snapshot",
+            "description": "At 0x1000, an IRQ is pending. The core saves LR_irq=0x1008, SPSR_irq=CPSR, sets I=1, T=0, and jumps to 0x18."
+          },
+          {
+            "type": "worked",
+            "title": "Full Return Sequence",
+            "description": "Handler executes SUBS PC, LR, #4. PC becomes 0x1004, CPSR restored from SPSR_irq, and execution resumes at the instruction that was originally at 0x1004."
+          },
+          {
+            "type": "conceptual",
+            "title": "VIC Acknowledgment Difference",
+            "description": "After a vectored IRQ, the ISR writes 0 to VICVectAddr to clear the interrupt. No such write occurs for an FIQ handler."
+          }
+        ],
+        "key_points": [
+          "LR_<mode> holds next_instruction+4, enabling a simple return.\n",
+          "SPSR_<mode> preserves the original CPSR for atomic restoration.\n",
+          "SUBS PC, LR, #4 both restores PC and CPSR in one instruction.\n",
+          "VICVectAddr must be cleared for vectored IRQs but not for FIQs.\n",
+          "FIQ disables both IRQ and FIQ lines (I=1, F=1) while IRQ disables only IRQ (I=1)."
+        ]
+      },
+      "canonical_output": {
+        "title": "ARM7TDMI IRQ & FIQ Exception Handling",
+        "mode": "simple",
+        "overview": "When an ARM7TDMI instruction at 0x1000 finishes and an IRQ or FIQ is sampled, the core performs a well\u2011defined exception entry: it saves the next instruction address plus 4 into a banked LR, copies CPSR into a banked SPSR, disables further interrupts, forces ARM state, and jumps to the vector address. The handler then clears the peripheral source and, on exit, uses the instruction SUBS PC, LR, #4 to restore the original PC and CPSR. The LPC2148 VIC requires a write to VICVectAddr to acknowledge a vectored IRQ, but this step is omitted for FIQ handlers.\n",
+        "sections": [
+          {
+            "heading": "Exception Entry Flow",
+            "content": "1. The current instruction at 0x1000 completes.\n2. The core samples the interrupt lines; if IRQ or FIQ is pending, it proceeds.\n3. It calculates the address of the next instruction (0x1004) and adds 4, yielding 0x1008.\n4. This value is stored in the banked LR for the mode that will be entered: LR_irq or LR_fiq.\n5. CPSR is copied to the corresponding banked SPSR.\n6. The I flag is set (and F flag for FIQ), T is cleared to force ARM state, and the PC is set to the vector address (0x00000018 for IRQ, 0x0000001C for FIQ)."
+          },
+          {
+            "heading": "LR and SPSR Saving",
+            "content": "The LR_<mode> holds the return address that points to the instruction following the one that was just executed. Because the core adds 4 to the next instruction address, LR_irq = 0x1008 when the handler starts at 0x1004. SPSR_<mode> preserves the original CPSR so that the processor can be restored exactly to its pre\u2011interrupt state."
+          },
+          {
+            "heading": "Return Sequence with SUBS PC, LR, #4",
+            "content": "The handler ends with the instruction SUBS PC, LR, #4. This subtracts 4 from LR, yielding 0x1004, and writes the result to PC. The S suffix causes the processor to copy SPSR_<mode> back into CPSR atomically, re\u2011enabling interrupts as appropriate. Using MOV PC, LR would skip the CPSR restoration and resume 4 bytes too late."
+          },
+          {
+            "heading": "VIC Acknowledgment: Vectored IRQ vs FIQ",
+            "content": "On the LPC2148, vectored IRQs are serviced by the VIC. After handling an IRQ, the ISR must write 0 to VICVectAddr (0xFFFFF030) to clear the interrupt and allow the VIC to update its priority logic.\n\nFIQ handlers do not use VICVectAddr; the VIC does not generate a vectored interrupt for FIQ, and the core automatically clears the FIQ line once the handler returns. Writing to VICVectAddr in an FIQ handler is unnecessary and can corrupt the VIC state."
+          }
+        ],
+        "examples": [
+          {
+            "type": "conceptual",
+            "title": "IRQ Entry Snapshot",
+            "description": "At 0x1000, an IRQ is pending. The core saves LR_irq=0x1008, SPSR_irq=CPSR, sets I=1, T=0, and jumps to 0x18."
+          },
+          {
+            "type": "worked",
+            "title": "Full Return Sequence",
+            "description": "Handler executes SUBS PC, LR, #4. PC becomes 0x1004, CPSR restored from SPSR_irq, and execution resumes at the instruction that was originally at 0x1004."
+          },
+          {
+            "type": "conceptual",
+            "title": "VIC Acknowledgment Difference",
+            "description": "After a vectored IRQ, the ISR writes 0 to VICVectAddr to clear the interrupt. No such write occurs for an FIQ handler."
+          }
+        ],
+        "key_points": [
+          "LR_<mode> holds next_instruction+4, enabling a simple return.\n",
+          "SPSR_<mode> preserves the original CPSR for atomic restoration.\n",
+          "SUBS PC, LR, #4 both restores PC and CPSR in one instruction.\n",
+          "VICVectAddr must be cleared for vectored IRQs but not for FIQs.\n",
+          "FIQ disables both IRQ and FIQ lines (I=1, F=1) while IRQ disables only IRQ (I=1)."
+        ],
+        "approach_used": "Direct simple explanation"
+      }
+    },
+    {
+      "id": "V-03",
+      "model": "qwen/qwen3.8-27b",
+      "task": "notes_generation",
+      "compact_schema": "CompactNoteAI",
+      "structured_mode": "json_schema_strict",
+      "status": "success",
+      "canonical_valid": true,
+      "extra_validation": null,
+      "e2e_latency_ms": 5131.3,
+      "provider_latency_ms": 4532.2,
+      "input_tokens": 1469,
+      "output_tokens": 1823,
+      "reasoning_tokens": null,
+      "total_tokens": 3292,
+      "compact_output": {
+        "summary": "The LPC2148 features two 10-bit SAR ADCs (ADC0: 6 inputs, ADC1: 8 inputs). ADCCLK must be \\u2264 4.5 MHz, calculated as PCLK/(CLKDIV+1). Conversion takes 11 clocks. The 10-bit result is in AD0GDR[15:6]. ADC0 uses VIC Ch 18, ADC1 uses VIC Ch 21. Ideal code is floor(Vin/q) where q=Vref/1024.",
+        "sections": [
+          {
+            "heading": "Analog Channels & Pin Configuration",
+            "content": "### 1. Analog Channel Configuration\n- **ADC0**: 6 external inputs (AD0.1-AD0.4, AD0.6-AD0.7).\n- **ADC1**: 8 external inputs (AD1.0-AD1.7).\n- **Pin Selection**: Configure pin function in `PINSELx` registers.\n- **Power**: Enable ADC via `PCONP` (PCAD0/PCAD1 bits)."
+          },
+          {
+            "heading": "ADCCLK Calculation & Conversion Speed",
+            "content": "### 2. Clocking & Conversion Time\n- **Formula**: $ADCCLK = PCLK / (CLKDIV + 1)$.\n- **Constraint**: $ADCCLK \\le 4.5 \\text{ MHz}$.\n- **CLKDIV**: Bits [15:8] in `ADxCR`.\n- **Conversion Time**: 11 ADC clocks per 10-bit conversion.\n- **Example**: If PCLK = 15 MHz, set CLKDIV = 3 to get $15 / (3+1) = 3.75 \\text{ MHz}$."
+          },
+          {
+            "heading": "Key Register Fields",
+            "content": "### 3. Register Fields (AD0CR & AD0GDR)\n- **AD0CR (Control Register)**:\n  - `SEL [7:0]`: Channel selection.\n  - `CLKDIV [15:8]`: Clock divider.\n  - `PDN (bit 21)`: Power down (1 = active).\n  - `START [26:24]`: Start conversion (001 for immediate).\n- **AD0GDR (Global Data Register)**:\n  - `DONE (bit 31)`: Conversion complete flag.\n  - `RESULT [15:6]`: 10-bit conversion result.\n  - `STAMP [5:0]`: Reserved/Stamp bits."
+          },
+          {
+            "heading": "VIC Interrupt Channels",
+            "content": "### 4. Interrupt Handling (VIC)\n- **ADC0**: VIC Channel 18.\n- **ADC1**: VIC Channel 21.\n- **Common Error**: Confusing ADC0 with EINT3 (Ch 17) or ADC1 with I2C1 (Ch 19)."
+          },
+          {
+            "heading": "Ideal Quantization vs. Approximate Conversion",
+            "content": "### 5. Quantization & Voltage Conversion\n- **Ideal Step**: $q = V_{ref} / 1024$.\n- **Code Calculation**: $Code = \\lfloor V_{in} / q \\rfloor$.\n- **Reconstruction**: $V_{in} \\approx RESULT \\times (V_{ref} / 1024)$.\n- **Worked Example**: \n  - $V_{ref} = 3.3 \\text{ V}$, $q \\approx 3.22 \\text{ mV}$.\n  - $V_{in} = 1.65 \\text{ V}$.\n  - $Code = \\lfloor 1.65 / 0.00322 \\rfloor = 512$ (0x200).\n  - Read via `(AD0GDR >> 6) & 0x3FF`."
+          }
+        ],
+        "definitions": [
+          {
+            "term": "LPC2148 SAR ADC",
+            "definition": "A 10-bit Successive Approximation Register (SAR) ADC integrated into the LPC2148, capable of converting analog voltages to digital codes."
+          },
+          {
+            "term": "ADCCLK Limit",
+            "definition": "The maximum allowable frequency for the ADC clock, calculated as PCLK / (CLKDIV + 1)."
+          },
+          {
+            "term": "Ideal Step (q)",
+            "definition": "The ideal voltage difference represented by one Least Significant Bit (LSB) of the 10-bit ADC, calculated as V_ref / 1024."
+          },
+          {
+            "term": "RESULT Field",
+            "definition": "The 10-bit digital output of the ADC, located in bits [15:6] of the AD0GDR or AD0DRx registers."
+          }
+        ],
+        "formulas": [
+          {
+            "name": "ADC Clock Frequency",
+            "formula": "ADCCLK = PCLK / (CLKDIV + 1) \\le 4.5 \\text{ MHz}",
+            "variables": [
+              "PCLK: Peripheral Clock",
+              "CLKDIV: Clock Divider bits [15:8] in ADxCR"
+            ],
+            "conditions": "0 <= V_in <= V_ref (typically 3.3 V)"
+          },
+          {
+            "name": "Ideal Quantization Step",
+            "formula": "q = V_{ref} / 1024",
+            "variables": [
+              "V_ref: Reference Voltage"
+            ],
+            "conditions": "Ideal 10-bit quantization"
+          },
+          {
+            "name": "Digital Code Calculation",
+            "formula": "Code = \\min(1023, \\lfloor V_{in} / q \\rfloor)",
+            "variables": [
+              "V_in: Input Voltage"
+            ],
+            "conditions": "Ideal 10-bit quantization"
+          },
+          {
+            "name": "Voltage Reconstruction",
+            "formula": "V_{in} \\approx RESULT \\times (V_{ref} / 1024)",
+            "variables": [
+              "RESULT: 10-bit digital code"
+            ],
+            "conditions": "Approximate reconstruction subject to +/-1 LSB and INL/DNL errors"
+          }
+        ],
+        "qa_pairs": [
+          {
+            "question": "How many external analog inputs does ADC0 and ADC1 have on the LPC2148?",
+            "answer": "ADC0 has 6 external inputs (AD0.1-AD0.4, AD0.6-AD0.7) and ADC1 has 8 external inputs (AD1.0-AD1.7) on the 64-pin LQFP package.",
+            "marks": "}, {"
+          },
+          {
+            "question": "What is the formula for calculating ADCCLK and what is its maximum value?",
+            "answer": "ADCCLK = PCLK / (CLKDIV + 1). The maximum allowed ADCCLK is 4.5 MHz.",
+            "marks": "}, {"
+          },
+          {
+            "question": "How many ADC clocks are required for one 10-bit conversion?",
+            "answer": "A 10-bit conversion takes 11 ADC clocks. At the maximum 4.5 MHz, this is approximately 2.44 us.",
+            "marks": "}, {"
+          },
+          {
+            "question": "Which bits in the AD0GDR register contain the 10-bit conversion result?",
+            "answer": "The 10-bit RESULT is located in bits [15:6] of the AD0GDR register. Bits [5:0] are reserved.",
+            "marks": "}, {"
+          },
+          {
+            "question": "What are the VIC interrupt channel numbers for ADC0 and ADC1?",
+            "answer": "ADC0 uses VIC Channel 18 and ADC1 uses VIC Channel 21.",
+            "marks": "}, {"
+          }
+        ],
+        "key_takeaways": [
+          "ADC0 has 6 external inputs (AD0.1-AD0.4, AD0.6-AD0.7); ADC1 has 8 external inputs (AD1.0-AD1.7).",
+          "ADCCLK must not exceed 4.5 MHz; use CLKDIV in ADxCR to scale PCLK.",
+          "Each 10-bit conversion takes 11 ADC clocks (approx. 2.44 us at 4.5 MHz).",
+          "RESULT is in AD0GDR[15:6], not [9:0].",
+          "VIC Channel 18 is for ADC0; VIC Channel 21 is for ADC1.",
+          "Ideal code for V_in = 1.65 V with V_ref = 3.3 V is 512 (0x200)."
+        ]
+      },
+      "canonical_output": {
+        "title": "NXP LPC2148 10-bit SAR ADC",
+        "subtitle": "Embedded Systems \u2014 Exam Notes",
+        "summary": "The LPC2148 features two 10-bit SAR ADCs (ADC0: 6 inputs, ADC1: 8 inputs). ADCCLK must be \\u2264 4.5 MHz, calculated as PCLK/(CLKDIV+1). Conversion takes 11 clocks. The 10-bit result is in AD0GDR[15:6]. ADC0 uses VIC Ch 18, ADC1 uses VIC Ch 21. Ideal code is floor(Vin/q) where q=Vref/1024.",
+        "note_type": "exam_oriented",
+        "sections": [
+          {
+            "heading": "Analog Channels & Pin Configuration",
+            "content": "### 1. Analog Channel Configuration\n- **ADC0**: 6 external inputs (AD0.1-AD0.4, AD0.6-AD0.7).\n- **ADC1**: 8 external inputs (AD1.0-AD1.7).\n- **Pin Selection**: Configure pin function in `PINSELx` registers.\n- **Power**: Enable ADC via `PCONP` (PCAD0/PCAD1 bits).",
+            "subsections": []
+          },
+          {
+            "heading": "ADCCLK Calculation & Conversion Speed",
+            "content": "### 2. Clocking & Conversion Time\n- **Formula**: $ADCCLK = PCLK / (CLKDIV + 1)$.\n- **Constraint**: $ADCCLK \\le 4.5 \\text{ MHz}$.\n- **CLKDIV**: Bits [15:8] in `ADxCR`.\n- **Conversion Time**: 11 ADC clocks per 10-bit conversion.\n- **Example**: If PCLK = 15 MHz, set CLKDIV = 3 to get $15 / (3+1) = 3.75 \\text{ MHz}$.",
+            "subsections": []
+          },
+          {
+            "heading": "Key Register Fields",
+            "content": "### 3. Register Fields (AD0CR & AD0GDR)\n- **AD0CR (Control Register)**:\n  - `SEL [7:0]`: Channel selection.\n  - `CLKDIV [15:8]`: Clock divider.\n  - `PDN (bit 21)`: Power down (1 = active).\n  - `START [26:24]`: Start conversion (001 for immediate).\n- **AD0GDR (Global Data Register)**:\n  - `DONE (bit 31)`: Conversion complete flag.\n  - `RESULT [15:6]`: 10-bit conversion result.\n  - `STAMP [5:0]`: Reserved/Stamp bits.",
+            "subsections": []
+          },
+          {
+            "heading": "VIC Interrupt Channels",
+            "content": "### 4. Interrupt Handling (VIC)\n- **ADC0**: VIC Channel 18.\n- **ADC1**: VIC Channel 21.\n- **Common Error**: Confusing ADC0 with EINT3 (Ch 17) or ADC1 with I2C1 (Ch 19).",
+            "subsections": []
+          },
+          {
+            "heading": "Ideal Quantization vs. Approximate Conversion",
+            "content": "### 5. Quantization & Voltage Conversion\n- **Ideal Step**: $q = V_{ref} / 1024$.\n- **Code Calculation**: $Code = \\lfloor V_{in} / q \\rfloor$.\n- **Reconstruction**: $V_{in} \\approx RESULT \\times (V_{ref} / 1024)$.\n- **Worked Example**: \n  - $V_{ref} = 3.3 \\text{ V}$, $q \\approx 3.22 \\text{ mV}$.\n  - $V_{in} = 1.65 \\text{ V}$.\n  - $Code = \\lfloor 1.65 / 0.00322 \\rfloor = 512$ (0x200).\n  - Read via `(AD0GDR >> 6) & 0x3FF`.",
+            "subsections": []
+          }
+        ],
+        "qa_pairs": [
+          {
+            "question": "How many external analog inputs does ADC0 and ADC1 have on the LPC2148?",
+            "answer": "ADC0 has 6 external inputs (AD0.1-AD0.4, AD0.6-AD0.7) and ADC1 has 8 external inputs (AD1.0-AD1.7) on the 64-pin LQFP package.",
+            "marks_weight": "}, {"
+          },
+          {
+            "question": "What is the formula for calculating ADCCLK and what is its maximum value?",
+            "answer": "ADCCLK = PCLK / (CLKDIV + 1). The maximum allowed ADCCLK is 4.5 MHz.",
+            "marks_weight": "}, {"
+          },
+          {
+            "question": "How many ADC clocks are required for one 10-bit conversion?",
+            "answer": "A 10-bit conversion takes 11 ADC clocks. At the maximum 4.5 MHz, this is approximately 2.44 us.",
+            "marks_weight": "}, {"
+          },
+          {
+            "question": "Which bits in the AD0GDR register contain the 10-bit conversion result?",
+            "answer": "The 10-bit RESULT is located in bits [15:6] of the AD0GDR register. Bits [5:0] are reserved.",
+            "marks_weight": "}, {"
+          },
+          {
+            "question": "What are the VIC interrupt channel numbers for ADC0 and ADC1?",
+            "answer": "ADC0 uses VIC Channel 18 and ADC1 uses VIC Channel 21.",
+            "marks_weight": "}, {"
+          }
+        ],
+        "definitions": [
+          {
+            "term": "LPC2148 SAR ADC",
+            "definition": "A 10-bit Successive Approximation Register (SAR) ADC integrated into the LPC2148, capable of converting analog voltages to digital codes.",
+            "context_or_example": null
+          },
+          {
+            "term": "ADCCLK Limit",
+            "definition": "The maximum allowable frequency for the ADC clock, calculated as PCLK / (CLKDIV + 1).",
+            "context_or_example": null
+          },
+          {
+            "term": "Ideal Step (q)",
+            "definition": "The ideal voltage difference represented by one Least Significant Bit (LSB) of the 10-bit ADC, calculated as V_ref / 1024.",
+            "context_or_example": null
+          },
+          {
+            "term": "RESULT Field",
+            "definition": "The 10-bit digital output of the ADC, located in bits [15:6] of the AD0GDR or AD0DRx registers.",
+            "context_or_example": null
+          }
+        ],
+        "formulas": [
+          {
+            "name": "ADC Clock Frequency",
+            "formula": "ADCCLK = PCLK / (CLKDIV + 1) \\le 4.5 \\text{ MHz}",
+            "variable_definitions": [
+              "PCLK: Peripheral Clock",
+              "CLKDIV: Clock Divider bits [15:8] in ADxCR"
+            ],
+            "units_or_notes": "0 <= V_in <= V_ref (typically 3.3 V)"
+          },
+          {
+            "name": "Ideal Quantization Step",
+            "formula": "q = V_{ref} / 1024",
+            "variable_definitions": [
+              "V_ref: Reference Voltage"
+            ],
+            "units_or_notes": "Ideal 10-bit quantization"
+          },
+          {
+            "name": "Digital Code Calculation",
+            "formula": "Code = \\min(1023, \\lfloor V_{in} / q \\rfloor)",
+            "variable_definitions": [
+              "V_in: Input Voltage"
+            ],
+            "units_or_notes": "Ideal 10-bit quantization"
+          },
+          {
+            "name": "Voltage Reconstruction",
+            "formula": "V_{in} \\approx RESULT \\times (V_{ref} / 1024)",
+            "variable_definitions": [
+              "RESULT: 10-bit digital code"
+            ],
+            "units_or_notes": "Approximate reconstruction subject to +/-1 LSB and INL/DNL errors"
+          }
+        ],
+        "key_takeaways": [
+          "ADC0 has 6 external inputs (AD0.1-AD0.4, AD0.6-AD0.7); ADC1 has 8 external inputs (AD1.0-AD1.7).",
+          "ADCCLK must not exceed 4.5 MHz; use CLKDIV in ADxCR to scale PCLK.",
+          "Each 10-bit conversion takes 11 ADC clocks (approx. 2.44 us at 4.5 MHz).",
+          "RESULT is in AD0GDR[15:6], not [9:0].",
+          "VIC Channel 18 is for ADC0; VIC Channel 21 is for ADC1.",
+          "Ideal code for V_in = 1.65 V with V_ref = 3.3 V is 512 (0x200)."
+        ],
+        "custom_notes_metadata": null
+      }
+    },
+    {
+      "id": "V-04",
+      "model": "qwen/qwen3.8-27b",
+      "task": "visual_revision_generation",
+      "compact_schema": "CompactVisualRevisionAI",
+      "status": "failed",
+      "error": "InvalidStructuredOutputError: Groq Cloud output validation failed for CompactVisualRevisionAI: 2 validation errors for CompactVisualRevisionAI\nformulas.0.title\n  Field required [type=missing, input_value={'conditions': 'Assuming ... = W_{pB} = W_{p,inv}$'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/missing\nworked_examples.0.title\n  Field required [type=missing, input_value={'final_answer': 'Balance... C_{in,inv} = 4 / 3$.']}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/missing",
+      "e2e_latency_ms": 2185.4,
+      "provider_latency_ms": 1494.0,
+      "input_tokens": 693,
+      "output_tokens": 645,
+      "total_tokens": 1338
+    }
+  ]
+}

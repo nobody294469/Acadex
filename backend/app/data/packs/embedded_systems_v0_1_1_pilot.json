@@ -1,0 +1,3267 @@
+{
+  "pack_id": "embedded_systems_v0_1_1_pilot",
+  "library": "Acadex Embedded Systems",
+  "schema_version": "1.0",
+  "pack_version": "0.1.1-pilot",
+  "verification_vocabulary": [
+    "primary-verified",
+    "secondary-corroborated",
+    "derived",
+    "unverified-model-knowledge"
+  ],
+  "source_registry": {
+    "S-NXP-UM10139-R4": {
+      "title": "UM10139 LPC214x User manual",
+      "publisher": "NXP Semiconductors",
+      "revision": "Rev. 4 — 23 April 2012",
+      "url": "https://cache.nxp.com/docs/en/user-guide/UM10139.pdf",
+      "inspected": "PDF pages 1-53 of 354 (Ch.1-4, start of Ch.5) via text extraction; v0.1.1 ChatGPT directly inspected pp.59–62, 70, 287–293",
+      "access": "primary, partial"
+    },
+    "S-ARM-DDI0210C": {
+      "title": "ARM7TDMI Technical Reference Manual (r4p1)",
+      "publisher": "ARM Limited",
+      "revision": "ARM DDI 0210C, 26 Nov 2004",
+      "url": "https://documentation-service.arm.com/static/5f4786a179ff4c392c0ff819",
+      "inspected": "Only front matter plus excerpts of Table 2-3/2-4/2-5 seen via search results on third-party mirrors; primary body not read; v0.1.1 ChatGPT directly inspected printed pp.2-16, 2-17, 2-21",
+      "access": "secondary excerpts"
+    },
+    "S-ARM-DDI0234B": {
+      "title": "ARM7TDMI-S (r4p3) errata",
+      "publisher": "ARM Limited",
+      "revision": "ARM DDI 0234B",
+      "url": "https://documentation-service.arm.com/static/5ed62dc5ca06a95ce53f9214",
+      "inspected": "search snippet only",
+      "access": "secondary snippet"
+    },
+    "S-SEC-OCFREAKS-ADC": {
+      "title": "LPC2148 ADC Programming Tutorial",
+      "publisher": "OCFreaks (third party)",
+      "revision": "n/a",
+      "url": "https://www.ocfreaks.com/lpc2148-adc-programming-tutorial/",
+      "inspected": "search snippet only",
+      "access": "secondary tutorial"
+    },
+    "S-SEC-ADC-LECTURE": {
+      "title": "LPC214x ADC lecture/assignment excerpts (Slideshare, lab sheet, journal reprint)",
+      "publisher": "third parties",
+      "revision": "n/a",
+      "url": "https://www.slideshare.net/slideshow/assignment-71005950/71005950",
+      "inspected": "search snippets only",
+      "access": "secondary"
+    },
+    "S-SEC-ARM-EXC-APPNOTE": {
+      "title": "Exception Handling on the ARM (application note excerpt)",
+      "publisher": "mirror at fdi.ucm.es",
+      "revision": "n/a",
+      "url": "https://www.fdi.ucm.es/profesor/mendias/PSyD/docs/Apps25vE.pdf",
+      "inspected": "search snippet only",
+      "access": "secondary"
+    },
+    "S-SEC-S3C4530A": {
+      "title": "Samsung S3C4530A manual, Programmer's Model exception table",
+      "publisher": "Samsung (via alldatasheet)",
+      "revision": "n/a",
+      "url": "https://html.alldatasheet.com/html-pdf/80287/SAMSUNG/S3C4530A/9571/38/S3C4530A.html",
+      "inspected": "search snippet only; different ARM7TDMI-based chip, used only to corroborate the generic ARM7TDMI table",
+      "access": "secondary"
+    },
+    "S-MODEL": {
+      "title": "Model knowledge (no document inspected)",
+      "publisher": "-",
+      "revision": "-",
+      "url": "",
+      "inspected": "none",
+      "access": "unverified"
+    }
+  },
+  "sources_and_audit_summary": "# Embedded Systems Pilot — Source Registry and Factual Audit\n\n**Pack version:** 0.1.1-pilot  **Date:** 2026-12-05  **Author:** AI model (Claude). **Human review:** none. **Independent audit:** targeted AI-assisted source audit completed; full audit pending.\n\nThis document states plainly what was and was not checked. Nothing in the pilot should be described as \"verified\" without reading the status tag on the specific claim.\n\n## 1. Verification vocabulary\n| Tag | Meaning |\n|---|---|\n| primary-verified | Text of the primary document was read this session at the stated location. |\n| secondary-corroborated | Seen only in excerpts of third-party pages (mirrors, tutorials, lecture notes) that quote or paraphrase a primary document; multiple agreeing excerpts raise confidence but do not replace the primary. |\n| derived | Computed/deduced from facts above; derivation shown in the master file. |\n| unverified-model-knowledge | From model knowledge; no document seen. Requires audit. |\n\n## 2. Sources actually inspected\n\n| ID | Document | Revision | How accessed | What was seen |\n|---|---|---|---|---|\n| S-NXP-UM10139-R4 | NXP **UM10139 LPC214x User manual** | Rev. 4, 23 April 2012 (354 pp.) | Full-text fetch of `https://cache.nxp.com/docs/en/user-guide/UM10139.pdf` (text extraction, truncated by the tool's token limit) | **PDF pages 1–53 only**: revision history, Ch.1 (features, Table 1, ARM7TDMI-S §1.6, flash/SRAM, block diagram), Ch.2 (memory map, Table 2 APB peripheral bases, Table 3 vectors, Table 4 modes, re-mapping, abort conditions), Ch.3 (MAM, MAMCR/MAMTIM, §3.9), Ch.4 (oscillator limits, external interrupts, MEMMAP, PLL, power control, PCONP, reset, APBDIV, wake-up timer, BOD), Ch.5 (pinout figures 13–15 and Table 35 pin descriptions up to P0.8). |\n| S-ARM-DDI0210C | ARM **ARM7TDMI TRM r4p1**, ARM DDI 0210C (26 Nov 2004) | 2004 | Search-result excerpts only (third-party mirrors: manualslib, manualsonline, a MIT-hosted copy whose body was not fetched) | Excerpts of Table 2-3/2-4 (exception entry/exit, LR values), Table 2-5 (priority), section \"Programmer's model\". **Primary body not read.** |\n| S-ARM-DDI0234B | ARM7TDMI-S (r4p3) errata, DDI 0234B | – | Search snippet | One sentence about a return instruction with stored T bit transitioning to Thumb. |\n| S-SEC-OCFREAKS-ADC | OCFreaks, LPC2148 ADC Programming Tutorial | n/a | Search snippet | CLKDIV, CLKS table, V = result·VREF/1024 formula, example setup. |\n| S-SEC-ADC-LECTURE | Slideshare assignment, lab sheets and journal reprints on LPC214x ADC | n/a | Search snippets | AD0CR/AD0GDR fields, 4.5 MHz limit, CLKS table. |\n| S-SEC-ARM-EXC-APPNOTE | \"Exception Handling on the ARM\" (mirror at fdi.ucm.es) | n/a | Search snippet | Priority table fragments (IRQ 4, FIQ 3), LR offsets, SUBS idioms. |\n| S-SEC-S3C4530A | Samsung S3C4530A manual excerpt (ARM7TDMI-based chip) | n/a | Search snippet | Exception entry/exit table agreeing with ARM7TDMI table. Different device, used only as corroboration of the generic core table. |\n| Forums/Q&A | Keil/ARM community, NXP community, StackExchange-style pages | n/a | Search snippets | Burst-mode behaviour comment; reference to an \"accuracy vs digital receiver\" section; a different-device (LPC2378) vector idiom. Low authority; used only as pointers. |\n\n**Sources named in the brief but NOT accessed:** official Arm architecture documentation (ARM ARM), Cortex-M3/M4 TRMs, NXP LPC2148 datasheet and errata, LPC1768 user manual (UM10360), CMSIS and FreeRTOS documentation, Raspberry Pi documentation, any textbook. The ADC, Pin Connect Block (PINSEL), GPIO, VIC, timers, UART, SPI, I2C chapters of UM10139 were **not read**.\n\n**No syllabus file was attached** to the request; the coverage matrix uses the topic list in the brief and typical UG curricula.\n\n## 3. Verification methods used\n1. Direct reading of extracted text of UM10139 pp.1–53 for device-specific facts.\n2. Cross-agreement of independent third-party excerpts for ARM7TDMI exception tables and ADC register fields.\n3. Arithmetic derivations (register count 31+6=37; LR_irq=IA+4 from PC=A+8; PLL M/P selection; 2.44 µs = 11/4.5 MHz; PINSEL bit positions from 2-bits-per-pin).\n4. Independent recomputation: all numerical examples and question-bank numeric answers were re-evaluated in a separate Python snippet (results matched: U=0.45; 0.7798 bound; 14.7456 MHz → M=4, P=2, 0x23; PCLK=30 MHz → CLKDIV=6, 2.567 µs, 389.6 kS/s; 0.8 V → code 248; 0xC0004000 → RESULT 256 = 0.825 V; CPSR 0x200000D7 decode).\n5. JSON validity: both JSON files were loaded with a standard parser after generation.\n\n## 4. Source coverage by concept\n\n| Concept | Primary-verified | Secondary | Unverified |\n|---|---|---|---|\n| ES.FND.001 | – | – | all |\n| ES.FND.002 | LPC2148 memory map, MAM buffers | ARM7TDMI single bus | general definitions; Cortex-M contrast |\n| ES.ARM7.001 | endianness (LPC214x), reset starts at 0 | – | mode encodings, register counts (derived), CPSR layout, reset CPSR |",
+  "coverage_matrix": [
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.FND.001",
+      "concept_id": "Embedded system architecture and design",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.FND.002",
+      "concept_id": "Harvard vs Von Neumann",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.ARM7.001",
+      "concept_id": "ARM7TDMI programming model",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.ARM7.002",
+      "concept_id": "ARM vs Thumb state",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.ARM7.003",
+      "concept_id": "Pipeline and PC value",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.ARM7.004",
+      "concept_id": "Exceptions and IRQ return",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.LPC2148.001",
+      "concept_id": "Clock system (osc, PLL, APBDIV, MAM)",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Pilot",
+      "topic": "ES.LPC2148.002",
+      "concept_id": "ADC architecture and operation",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Embedded system definition, classification, applications",
+      "concept_id": "ES.FND.001",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Hardware/software architecture, design lifecycle, design metrics",
+      "concept_id": "ES.FND.001",
+      "status": "PARTIAL (lifecycle brief)"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Microprocessor vs microcontroller",
+      "concept_id": "ES.FND.003",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Harvard vs Von Neumann",
+      "concept_id": "ES.FND.002",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "RISC vs CISC",
+      "concept_id": "ES.FND.004",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Memory technologies (ROM, EPROM, EEPROM, Flash, SRAM, DRAM) and selection",
+      "concept_id": "ES.FND.005",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Memory organisation, endianness, alignment",
+      "concept_id": "ES.FND.006",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Real-time system concepts (hard/firm/soft, latency, jitter, deadlines)",
+      "concept_id": "ES.FND.007",
+      "status": "PARTIAL (in FND.001)"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Power management, low-power modes, reliability, watchdog",
+      "concept_id": "ES.FND.008",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 1 — Foundations",
+      "topic": "Embedded design tools (compiler, linker, debugger, JTAG)",
+      "concept_id": "ES.FND.009",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "ARM7TDMI features, naming (T D M I)",
+      "concept_id": "ES.ARM7.001",
+      "status": "DONE-PILOT (name expansion unverified)"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Programming model, registers, CPSR/SPSR, modes",
+      "concept_id": "ES.ARM7.001",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "ARM and Thumb states, interworking",
+      "concept_id": "ES.ARM7.002",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Pipeline",
+      "concept_id": "ES.ARM7.003",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Exception and interrupt handling",
+      "concept_id": "ES.ARM7.004",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "ARM instruction set: data processing, shifter, conditional execution",
+      "concept_id": "ES.ARM7.005",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Load/store, LDM/STM, addressing modes",
+      "concept_id": "ES.ARM7.006",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Branch, BL, SWI, status register instructions",
+      "concept_id": "ES.ARM7.007",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Thumb instruction set",
+      "concept_id": "ES.ARM7.008",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Assembler directives, AAPCS calling convention",
+      "concept_id": "ES.ARM7.009",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Cortex-M3 architecture, modes, registers",
+      "concept_id": "ES.CM.001",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Cortex-M exceptions, NVIC, stacking, EXC_RETURN",
+      "concept_id": "ES.CM.002",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "CMSIS overview",
+      "concept_id": "ES.CM.003",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "ARM7 vs Cortex-M comparison",
+      "concept_id": "ES.CM.004",
+      "status": "TODO (needs CM.001–002)"
+    },
+    {
+      "unit_group": "Unit 2 — ARM processor architecture",
+      "topic": "Cortex-M4 additions (DSP, FPU)",
+      "concept_id": "ES.CM.005",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "LPC2148 overview, memory map, boot",
+      "concept_id": "ES.LPC2148.003",
+      "status": "PARTIAL (memory map read)"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "LPC2148 clock, PLL, APB divider",
+      "concept_id": "ES.LPC2148.001",
+      "status": "DONE-PILOT"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "MAM and flash timing",
+      "concept_id": "ES.LPC2148.001",
+      "status": "PARTIAL (inside .001)"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "Pin connect block (PINSEL)",
+      "concept_id": "ES.LPC2148.004",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "GPIO, fast GPIO",
+      "concept_id": "ES.LPC2148.005",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "VIC and vectored interrupts",
+      "concept_id": "ES.LPC2148.006",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "External interrupts (EINT)",
+      "concept_id": "ES.LPC2148.007",
+      "status": "PARTIAL (registers read)"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "Timers/counters, capture/match",
+      "concept_id": "ES.LPC2148.008",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "PWM",
+      "concept_id": "ES.LPC2148.009",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "ADC",
+      "concept_id": "ES.LPC2148.002",
+      "status": "DONE-PILOT (partial verification)"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "DAC",
+      "concept_id": "ES.LPC2148.010",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "UART, baud-rate generation",
+      "concept_id": "ES.LPC2148.011",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "SPI / SSP",
+      "concept_id": "ES.LPC2148.012",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "I2C",
+      "concept_id": "ES.LPC2148.013",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "RTC, watchdog",
+      "concept_id": "ES.LPC2148.014",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "Power control (Idle/Power-down, PCONP)",
+      "concept_id": "ES.LPC2148.015",
+      "status": "PARTIAL (registers read)"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "LPC1768 architecture (Cortex-M3)",
+      "concept_id": "ES.LPC1768.001",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 3 — Microcontrollers and peripherals",
+      "topic": "LPC1768 clocking/PLL0, GPIO, timers, ADC, DAC, UART, SPI/SSP, I2C, PWM",
+      "concept_id": "ES.LPC1768.002–010",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Embedded C: volatile, bit ops, structs, memory-mapped I/O",
+      "concept_id": "ES.SW.001",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Startup code, linker scripts, vector table setup",
+      "concept_id": "ES.SW.002",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Polling vs interrupts, ISR design, shared data",
+      "concept_id": "ES.SW.003",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Device drivers",
+      "concept_id": "ES.SW.004",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "RTOS fundamentals, task states, context switch",
+      "concept_id": "ES.RTOS.001",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Scheduling (RMS, EDF, round-robin, priority inversion)",
+      "concept_id": "ES.RTOS.002",
+      "status": "PARTIAL (RMS/EDF intro)"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Semaphores, mutexes, queues, event groups",
+      "concept_id": "ES.RTOS.003",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "FreeRTOS specifics",
+      "concept_id": "ES.RTOS.004",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Embedded Linux basics, boot flow, kernel/user space",
+      "concept_id": "ES.LNX.001",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 4 — Embedded software and OS",
+      "topic": "Raspberry Pi fundamentals (SoC, GPIO, interfaces)",
+      "concept_id": "ES.RPI.001",
+      "status": "TODO RESEARCH"
+    },
+    {
+      "unit_group": "Unit 5 — Communication and system design (expansion)",
+      "topic": "Serial/parallel protocols overview, CAN, USB, Ethernet",
+      "concept_id": "ES.COM.001",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 5 — Communication and system design (expansion)",
+      "topic": "Sensors and actuators interfacing, signal conditioning",
+      "concept_id": "ES.IO.001",
+      "status": "TODO"
+    },
+    {
+      "unit_group": "Unit 5 — Communication and system design (expansion)",
+      "topic": "Case studies / design examples",
+      "concept_id": "ES.CS.001",
+      "status": "TODO"
+    }
+  ],
+  "reconciliations": [
+    {
+      "pack_concept_id": "ES.ARM7.004",
+      "legacy_feasibility_card_id": "arm7_interrupt_handling",
+      "resolution": "coexist_pack_preferred_for_embedded_systems_subject",
+      "factual_conflicts": [],
+      "epistemic_differences": "Pack card 'ES.ARM7.004' preserves claim-level verification tags and explicit unresolved_claims (3 open items); legacy card 'arm7_interrupt_handling' was author-audited during the feasibility experiment against ARM DUI 0056D / NXP UM10139 Ch. 7 & 19.",
+      "unresolved_claims_preserved": [
+        "Confirm LR offsets and entry actions in DDI 0210C primary section 2.8",
+        "Read UM10139 VIC chapter for VICVectAddr/VICVectCntl and vectored IRQ procedure",
+        "Thumb-state LR adjustment mechanism not verified"
+      ],
+      "unverified_claims_promoted": false
+    },
+    {
+      "pack_concept_id": "ES.LPC2148.002",
+      "legacy_feasibility_card_id": "lpc2148_adc_operation",
+      "resolution": "coexist_pack_preferred_for_embedded_systems_subject",
+      "factual_conflicts": [],
+      "epistemic_differences": "Pack card 'ES.LPC2148.002' preserves claim-level verification tags and explicit unresolved_claims (4 open items); legacy card 'lpc2148_adc_operation' was author-audited during the feasibility experiment against ARM DUI 0056D / NXP UM10139 Ch. 7 & 19.",
+      "unresolved_claims_preserved": [
+        "VREF allowed range and maximum input voltage unverified (Rev.3 changelog says max voltage was updated in the ADC pin table)",
+        "Transfer-function convention x1024 vs x1023 unresolved",
+        "Burst-mode global data register reliability on LPC2148 unverified (another family has errata)",
+        "Block diagram label AD0[4:0] vs absent AD0.0 pin: resolved by count only"
+      ],
+      "unverified_claims_promoted": false
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "ES.FND.001",
+      "title": "Embedded system architecture and design",
+      "compact_card": {
+        "concept_id": "ES.FND.001",
+        "title": "Embedded system architecture and design",
+        "subject_aliases": [
+          "Embedded System Design",
+          "Embedded Systems"
+        ],
+        "topic_aliases": [
+          "embedded system",
+          "embedded computing system",
+          "ES architecture",
+          "design metrics",
+          "design lifecycle"
+        ],
+        "prerequisites": [
+          "digital logic basics",
+          "computer organisation basics"
+        ],
+        "related_concepts": [
+          "ES.FND.002",
+          "ES.ARM7.001",
+          "real-time systems",
+          "memory technologies"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "An embedded system is a computing system within a larger product, performing dedicated functions under resource (cost, power, size, memory) and often timing constraints.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F2",
+            "text": "Hardware: processing element (MCU/MPU/DSP/FPGA/ASIC), memory, I/O (sensors, actuators), communication interfaces, clock/reset/power. Software: boot, drivers, optional RTOS, application.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F3",
+            "text": "Design metrics conflict: unit cost, NRE cost, size, performance, power, flexibility, time-to-market, maintainability, safety.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F4",
+            "text": "Real-time means bounded predictable response relative to a deadline, not merely fast.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F5",
+            "text": "Classification must state the axis: complexity, timing criticality (hard/firm/soft), triggering, connectivity.",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "equations_and_applicability": [
+          {
+            "equation": "U = sum_i (C_i / T_i)",
+            "variables": {
+              "C_i": "computation time of task i (s)",
+              "T_i": "period of task i (s)",
+              "U": "CPU utilisation (dimensionless)"
+            },
+            "assumptions": [
+              "independent periodic tasks",
+              "deadline equals period",
+              "negligible context-switch and blocking time",
+              "single CPU, preemptive"
+            ],
+            "applicability": "Schedulability tests below",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "equation": "RMS sufficient test: U <= n(2^(1/n) - 1)",
+            "variables": {
+              "n": "number of tasks"
+            },
+            "assumptions": [
+              "same as above",
+              "fixed priorities by rate"
+            ],
+            "applicability": "Sufficient, not necessary; failing the bound does not prove unschedulable",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "equation": "EDF: U <= 1",
+            "assumptions": [
+              "same as above"
+            ],
+            "applicability": "Necessary and sufficient under these assumptions",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "working_principle_or_algorithm": "Specify -> partition HW/SW -> design -> implement -> integrate -> test -> deploy -> maintain; iterate. Evaluate metrics against requirements; for timing, compute utilisation and apply a schedulability test.",
+        "worked_examples": [
+          {
+            "id": "WE-FND001-1",
+            "problem": "Tasks (C,T) in ms: (4,100), (10,500), (5,50). RMS schedulable?",
+            "given": {
+              "tasks": [
+                [
+                  4,
+                  100
+                ],
+                [
+                  10,
+                  500
+                ],
+                [
+                  5,
+                  50
+                ]
+              ]
+            },
+            "steps": [
+              "U = 4/100 + 10/500 + 5/50 = 0.04 + 0.02 + 0.10 = 0.16",
+              "Bound n=3: 3*(2^(1/3)-1) = 3*(1.2599-1) = 0.7798",
+              "0.16 <= 0.7798 so schedulable"
+            ],
+            "final_answer": "Schedulable; U = 0.16",
+            "verification": "Per 500 ms: 5*4 + 1*10 + 10*5 = 80 ms; 80/500 = 0.16"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "Embedded = microcontroller",
+            "correction": "The processing element may be an MCU, MPU, DSP, FPGA or SoC."
+          },
+          {
+            "misconception": "Real-time = fast",
+            "correction": "Real-time = bounded, predictable response."
+          },
+          {
+            "misconception": "Every embedded system needs an RTOS",
+            "correction": "Bare-metal super-loop plus ISRs is common."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-FND001-1",
+            "type": "block",
+            "format": "mermaid",
+            "description": "Sensors -> conditioning -> ADC -> processor <-> memory; processor -> DAC/PWM/GPIO -> drivers -> actuators; comm interfaces; clock/reset/power."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-MODEL",
+            "section": "general textbook knowledge",
+            "note": "No source inspected. Cite named textbook edition and Liu & Layland (1973) before release."
+          }
+        ],
+        "verification_status": "unverified-model-knowledge",
+        "unresolved_claims": [
+          "Schedulability bounds need citation to Liu & Layland 1973",
+          "Classification schemes vary by textbook; choose a reference text"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.FND.001 — Embedded system architecture and design\n\n## A. Identity\n- **Concept ID:** ES.FND.001  **Subject:** Embedded System Design  **Category:** Foundations\n- **Aliases:** embedded system, embedded computing system, ES architecture\n- **Prerequisites:** digital logic basics, basic computer organisation\n- **Related:** ES.FND.002, ES.ARM7.001, real-time systems, memory technologies\n- **Difficulty:** Introductory (UG year 2–3)\n\n## B. Foundational knowledge\n\n**Definition.** An embedded system is a computing system built into a larger product to perform a dedicated set of functions, usually under resource constraints (cost, power, size, memory) and often under timing constraints. It is not a general-purpose computer that users reprogram for arbitrary tasks.\n\n**Motivation.** Dedicated function allows the designer to trade generality for lower cost, lower power, smaller size and predictable behaviour.\n\n**Essential characteristics** (typical, not universal): dedicated function; reactive interaction with the physical world through sensors and actuators; resource constraints; frequently real-time deadlines; high reliability expectations; long product life; firmware stored in non-volatile memory.\n\n**Structure — hardware.** Processing element (microcontroller, microprocessor, DSP, FPGA or ASIC), memory (program and data), clock/reset/power, input interfaces (sensors, ADC, switches), output interfaces (actuators, DAC, PWM, displays), communication interfaces (UART, SPI, I2C, CAN, USB, Ethernet).\n\n**Structure — software.** Boot code → hardware initialisation → device drivers → (optional) RTOS kernel → middleware → application tasks. Small systems may be a single \"super-loop\" with interrupt service routines.\n\n```mermaid\nflowchart LR\n  S[Sensors] --> C[Signal conditioning] --> A[ADC / digital inputs]\n  A --> P[Processor core]\n  M[(Program memory<br/>Flash/ROM)] <--> P\n  R[(Data memory<br/>SRAM)] <--> P\n  P --> O[DAC / PWM / GPIO outputs] --> D[Drivers] --> AC[Actuators]\n  P <--> CM[Comm interfaces<br/>UART SPI I2C CAN USB]\n  CK[Clock + reset + power] --> P\n```\n\n**Classification (any one axis is valid; state the axis).**\n- By performance/complexity: small-scale (8/16-bit MCU, no OS), medium-scale (32-bit, optional RTOS), sophisticated (SoC, embedded Linux).\n- By timing: hard real-time, firm real-time, soft real-time, non-real-time.\n- By triggering: event-triggered vs time-triggered.\n- By connectivity: standalone vs networked.\n\n**Design metrics** (they conflict — this is the core of the design problem): unit cost, non-recurring engineering (NRE) cost, size, performance (latency, throughput), power/energy, flexibility, time-to-prototype, time-to-market, maintainability, correctness, safety.\n\n**Design lifecycle (generic V-model/waterfall view).** Requirements → specification → architecture/HW-SW partitioning → detailed design (HW, SW) → implementation → integration → test and verification → deployment → maintenance. Iteration between stages is normal.\n\n**Applicability/limitations.** \"Dedicated function\" is a tendency: a smartphone SoC is embedded hardware yet runs general-purpose software. Classification schemes differ between textbooks; always state which one you use.\n\n## C. Technical knowledge\n\n**Real-time schedulability (introduced here, developed later).** For a periodic task set with computation times *Cᵢ* and periods *Tᵢ*, CPU utilisation is\n\nU = Σ (Cᵢ / Tᵢ)\n\n*Assumptions:* independent periodic tasks, deadline = period, negligible context-switch cost, preemptive scheduling on one CPU. *Rate-monotonic sufficient bound:* U ≤ n(2^(1/n) − 1) ⇒ schedulable. *EDF:* U ≤ 1 is necessary and sufficient under these assumptions. `[UNVERIFIED]` — standard Liu & Layland (1973) result; confirm citation in the next pass.\n\n## D. Worked example\n**Problem.** A thermostat samples a sensor every 100 ms (computation 4 ms), updates a display every 500 ms (computation 10 ms) and runs a control loop every 50 ms (computation 5 ms). Is the task set schedulable under RMS on one CPU?\n\n**Solution.** U = 4/100 + 10/500 + 5/50 = 0.04 + 0.02 + 0.10 = 0.16. Bound for n = 3: 3(2^(1/3) − 1) = 3(1.2599 − 1) = 0.7798. Since 0.16 ≤ 0.7798 → schedulable (sufficient condition satisfied).\n\n**Verification.** Total CPU demand per 500 ms hyperperiod: sensor 5 × 4 = 20 ms; display 1 × 10 = 10 ms; control 10 × 5 = 50 ms; total 80 ms of 500 ms = 0.16 ✓.\n\n## E. Visual — see Mermaid above.\n\n## F. Misconceptions\n| Misconception | Correction |\n|---|---|\n| \"Embedded = microcontroller.\" | An embedded system may use an MCU, MPU, DSP, FPGA or SoC. The MCU is one possible processing element. |\n| \"Real-time means fast.\" | Real-time means *bounded and predictable* response relative to a deadline. A slow but guaranteed response can be real-time; a fast average with unbounded worst case is not. |\n| \"Every embedded system needs an RTOS.\" | Many run bare-metal with interrupts. An RTOS is a design choice driven by task count and timing complexity. |\n\n## G. Examination preparation — see `embedded_systems_question_bank.json` (QB-FND001-*).\n\n## H. AI grounding card (ES.FND.001)\n> Embedded system = computing system inside a larger product, dedicated function, resource-constrained, often real-time. HW: processing element + memory + I/O + comms + clock/power. SW: boot → drivers → (RTOS) → application. Design metrics conflict (cost, NRE, size, performance, power, flexibility, time-to-market). Classify by stating axis (complexity, timing, triggering, connectivity). Real-time = predictable bounded response, not \"fast\". U = ΣCᵢ/Tᵢ; RMS sufficient bound n(2^(1/n)−1) assuming independent periodic tasks, deadline=period, negligible overhead; EDF U≤1 under same assumptions. Example: C/T = 4/100, 10/500, 5/50 → U=0.16 schedulable. Misconceptions: embedded≠MCU only; real-time≠fast; RTOS optional. Sources: textbook-level general knowledge `[UNVERIFIED]`.\n\n## I. Sources/verification\nGeneral textbook knowledge; **no source inspected** for this concept. Status: `[UNVERIFIED]`. Needs citation to a named textbook edition (e.g., Vahid & Givargis; Wolf; Lee & Seshia) and Liu & Layland 1973 before release.\n\n---",
+      "question_ids": [
+        "QB-FND001-01",
+        "QB-FND001-02",
+        "QB-FND001-03",
+        "QB-FND001-04"
+      ]
+    },
+    {
+      "concept_id": "ES.FND.002",
+      "title": "Harvard vs Von Neumann architecture",
+      "compact_card": {
+        "concept_id": "ES.FND.002",
+        "title": "Harvard vs Von Neumann architecture",
+        "subject_aliases": [
+          "Embedded System Design",
+          "Computer Architecture"
+        ],
+        "topic_aliases": [
+          "Princeton architecture",
+          "modified Harvard",
+          "Von Neumann bottleneck",
+          "stored-program computer"
+        ],
+        "prerequisites": [
+          "ES.FND.001"
+        ],
+        "related_concepts": [
+          "ES.ARM7.003",
+          "memory technologies"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "Von Neumann: code and data share one memory and one bus set, so instruction fetch and data access serialise on that bus.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F2",
+            "text": "Harvard: separate instruction and data memories/buses; fetch and data access can overlap.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F3",
+            "text": "Modified Harvard: separate instruction/data paths near the CPU (e.g., split caches or bus ports) with a unified address space beyond.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F4",
+            "text": "ARM7TDMI(-S) core interface uses a single bus for instructions and data.",
+            "status": "secondary-corroborated",
+            "source": "S-ARM-DDI0210C (not confirmed in primary)"
+          },
+          {
+            "id": "F5",
+            "text": "LPC2148 presents a unified 4 GB address map: flash from 0x0000 0000, SRAM from 0x4000 0000, APB peripherals from 0xE000 0000, AHB peripherals at top 2 MB.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Ch.1-2, Fig 2-4"
+          },
+          {
+            "id": "F6",
+            "text": "LPC2148 MAM keeps separate 128-bit prefetch, branch-trail and data buffers; this is a flash-interface feature and does not make the ARM7 core Harvard.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 3.2-3.3"
+          }
+        ],
+        "equations_and_applicability": [
+          {
+            "equation": "Cycles per instruction (bus only): VN = 1 + f ; Harvard = max(1, f)",
+            "variables": {
+              "f": "data accesses per instruction"
+            },
+            "assumptions": [
+              "one access per bus per cycle",
+              "zero wait states",
+              "no cache",
+              "no other stalls"
+            ],
+            "applicability": "Illustrative toy model only",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "working_principle_or_algorithm": "Compare bus occupancy: a single bus serves fetch and data sequentially; two buses allow concurrent fetch and data.",
+        "worked_examples": [
+          {
+            "id": "WE-FND002-1",
+            "problem": "30% of instructions are load/store. Bus cycles per instruction for VN vs Harvard?",
+            "given": {
+              "f": 0.3
+            },
+            "steps": [
+              "VN: 1+0.3=1.3",
+              "Harvard: max(1,0.3)=1.0",
+              "Ratio 1.3"
+            ],
+            "final_answer": "1.3 vs 1.0 cycles/instruction",
+            "verification": "1000 instr: 1000+300=1300 vs 1000 cycles"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "ARM is Harvard",
+            "correction": "Must name the core; ARM7TDMI interface is single-bus."
+          },
+          {
+            "misconception": "Separate caches mean Harvard",
+            "correction": "That is modified Harvard with unified address space."
+          },
+          {
+            "misconception": "LPC2148 MAM buffers make it Harvard",
+            "correction": "MAM is a flash accelerator, not a core bus architecture."
+          },
+          {
+            "misconception": "Cortex-M facts apply to ARM7",
+            "correction": "Do not transfer bus structure between families."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-FND002-1",
+            "type": "block",
+            "format": "mermaid",
+            "description": "Two panels: CPU-single bus-unified memory; CPU-instruction bus-instruction memory plus CPU-data bus-data memory."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "Ch.2 memory map; section 3.2-3.3 MAM"
+          },
+          {
+            "id": "S-ARM-DDI0210C",
+            "section": "bus interface description (not read in primary)"
+          }
+        ],
+        "verification_status": "partially-verified: LPC2148 facts primary; ARM7 core bus structure secondary; general definitions model knowledge",
+        "unresolved_claims": [
+          "Confirm ARM7TDMI single-bus statement in DDI 0210C primary",
+          "Cortex-M3 bus structure not verified (contrast only)"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.FND.002 — Harvard vs Von Neumann architecture\n\n## A. Identity\n- **ID:** ES.FND.002  **Category:** Foundations  **Aliases:** stored-program architecture, Princeton architecture (=Von Neumann), modified Harvard\n- **Prerequisites:** ES.FND.001, basic computer organisation  **Related:** ES.ARM7.003, memory technologies\n- **Difficulty:** Introductory\n\n## B. Foundational knowledge\n\n**Von Neumann (Princeton):** instructions and data share one memory space and one set of address/data buses. Consequence: an instruction fetch and a data access cannot occur simultaneously on that bus — the \"Von Neumann bottleneck\".\n\n**Harvard:** separate instruction memory/bus and data memory/bus (separate address spaces or at least separate paths). Instruction fetch and data access can occur in the same cycle.\n\n**Modified Harvard:** separate instruction and data paths *close to the CPU* (e.g., split caches or separate bus ports) but a single unified address space beyond. Many modern cores fall here. Pure Harvard and \"modified Harvard\" are different things; textbooks often blur them.\n\n```mermaid\nflowchart LR\n  subgraph VN[Von Neumann]\n    C1[CPU] <--> B1((Single bus)) <--> M1[(Unified memory<br/>code + data)]\n  end\n  subgraph H[Harvard]\n    C2[CPU] <--> IB((Instr bus)) <--> IM[(Instruction memory)]\n    C2 <--> DB((Data bus)) <--> DM[(Data memory)]\n  end\n```\n\n**Comparison table**\n\n| Aspect | Von Neumann | Harvard |\n|---|---|---|\n| Memory | Unified code+data | Separate code and data |\n| Buses | One address/data set | Two sets |\n| Simultaneous fetch+data access | No (on the shared bus) | Yes |\n| Hardware cost | Lower | Higher (more pins/buses) |\n| Self-modifying/loaded code | Natural | Needs special mechanism |\n| Typical examples | Classic ARM7TDMI core interface `[V-SECONDARY]`; many PCs at the programmer's view | 8051, PIC, AVR (separate address spaces) |\n\n**Device-specific placement — do not conflate.**\n- *ARM7TDMI / ARM7TDMI-S:* single bus for instructions and data (Von Neumann at the core interface) `[V-SECONDARY]` (ARM7TDMI TRM family descriptions; to be confirmed in DDI 0210C primary).\n- *LPC2148:* the manual presents one 4 GB address space containing flash at 0x0000 0000, SRAM at 0x4000 0000 and peripherals at 0xE000 0000 `[V-PRIMARY]` (UM10139 Rev.4 Fig 2, Chapter 2). A *unified address space* is therefore established. The on-chip memory accelerator (MAM) uses **separate 128-bit buffers for code and data** `[V-PRIMARY]` (UM10139 §3.2–3.3) — this is an implementation detail of the flash interface and does **not** make the ARM7 core Harvard.\n- *Cortex-M3/M4* **[CONTRAST ONLY]:** commonly described as Harvard-style bus interfaces (separate instruction/data buses) with a unified memory map `[UNVERIFIED]` — confirm against the Cortex-M3 TRM before use. Not applicable to ARM7/LPC2148.\n\n## C. Technical knowledge\nPeak memory bandwidth intuition. Let each access take one bus cycle and a program issue *f* data accesses per instruction (f = fraction of instructions that load/store). Ideal fetch+data cycles per instruction:\n- Von Neumann (one bus): 1 + f\n- Harvard (two buses, fully overlapped): max(1, f) = 1 for f ≤ 1\n\n*Assumptions:* one access per bus per cycle, no wait states, no caches, no pipeline stalls other than bus conflict. Illustrative model only.\n\n## D. Worked example\n**Problem.** 30 % of instructions are loads/stores. Compare bus cycles per instruction.\n**Solution.** Von Neumann: 1 + 0.30 = 1.30. Harvard: max(1, 0.30) = 1.00. Speed-up from bus alone = 1.30 / 1.00 = 1.30.\n**Verification.** Over 1000 instructions: Von Neumann 1000 fetches + 300 data = 1300 cycles; Harvard 1000 cycles (data overlapped) → ratio 1.3 ✓.\n\n## F. Misconceptions\n| Misconception | Correction |\n|---|---|\n| \"ARM is Harvard.\" | The statement is meaningless without naming the core. ARM7TDMI interfaces through a single bus; other ARM cores differ. |\n| \"Separate caches ⇒ Harvard.\" | That is modified Harvard; the address space is unified. |\n| \"Harvard cannot run code from RAM.\" | Depends on the device; some Harvard MCUs cannot, others have mechanisms. |\n| \"MAM's separate buffers make LPC2148 Harvard.\" | No — see above. |\n\n## H. AI grounding card (ES.FND.002)\n> Von Neumann: one memory/bus for code+data → fetch and data access serialise. Harvard: separate code/data paths → can overlap. Modified Harvard: separate paths near CPU, unified address space. ARM7TDMI(-S): single-bus core interface `[V-SECONDARY]`; LPC2148: unified 4 GB map (flash 0x0000 0000, SRAM 0x4000 0000, peripherals 0xE000 0000) `[V-PRIMARY]`; MAM has separate code/data 128-bit buffers but that is not core-level Harvard. Toy model: cycles/instr VN = 1+f, Harvard = max(1,f) (no wait states, no cache). Example f=0.3 → 1.3 vs 1.0. Do not assign Cortex-M bus facts to ARM7. Sources: UM10139 Rev4 Ch.2–3; DDI 0210C (secondary).\n\n## I. Sources\nUM10139 Rev. 4 (primary, partial) for LPC2148 memory map and MAM; ARM7TDMI TRM (secondary excerpts). Status: partially verified.\n\n---",
+      "question_ids": [
+        "QB-FND002-01",
+        "QB-FND002-02",
+        "QB-FND002-03",
+        "QB-FND002-04"
+      ]
+    },
+    {
+      "concept_id": "ES.ARM7.001",
+      "title": "ARM7TDMI programming model: registers, modes, CPSR/SPSR",
+      "compact_card": {
+        "concept_id": "ES.ARM7.001",
+        "title": "ARM7TDMI programming model: registers, modes, CPSR/SPSR",
+        "subject_aliases": [
+          "Embedded System Design",
+          "ARM Architecture"
+        ],
+        "topic_aliases": [
+          "ARM7 register set",
+          "banked registers",
+          "processor modes",
+          "CPSR",
+          "SPSR",
+          "ARMv4T"
+        ],
+        "prerequisites": [
+          "ES.FND.002"
+        ],
+        "related_concepts": [
+          "ES.ARM7.002",
+          "ES.ARM7.003",
+          "ES.ARM7.004"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "Seven modes (M[4:0]): User 10000 (0x10), FIQ 10001 (0x11), IRQ 10010 (0x12), Supervisor 10011 (0x13), Abort 10111 (0x17), Undefined 11011 (0x1B), System 11111 (0x1F).",
+            "status": "unverified-model-knowledge",
+            "source": "S-ARM-DDI0210C section 2 (to confirm)"
+          },
+          {
+            "id": "F2",
+            "text": "37 registers: 31 general-purpose (incl. PC) + CPSR + 5 SPSR (fiq, irq, svc, abt, und). User and System modes have no SPSR.",
+            "status": "derived",
+            "derivation": "16 shared (R0-R12, usr R13,R14, PC) + 7 FIQ (R8-R14) + 4 modes x 2 (R13,R14) = 31; 1+5 = 6 status"
+          },
+          {
+            "id": "F3",
+            "text": "Banked: FIQ R8-R14; IRQ, SVC, ABT, UND R13 and R14. System shares User registers.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F4",
+            "text": "CPSR: N31 Z30 C29 V28; bits 27:8 reserved on ARM7TDMI; I7 (1=IRQ disabled); F6 (1=FIQ disabled); T5 (1=Thumb); M[4:0] mode.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F5",
+            "text": "After reset: Supervisor mode, ARM state, I=F=1 so CPSR=0x000000D3; execution starts at address 0.",
+            "status": "unverified-model-knowledge",
+            "note": "Execution at address 0 after reset is primary-verified for LPC214x (UM10139 section 4.10)"
+          },
+          {
+            "id": "F6",
+            "text": "LPC214x configures the ARM7TDMI-S little-endian.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 1.5"
+          },
+          {
+            "id": "F7",
+            "text": "Software must initialise each mode's stack pointer; hardware does not.",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "equations_and_applicability": [],
+        "working_principle_or_algorithm": "On exception: SPSR_mode <- CPSR; CPSR.M <- new mode; banked R13/R14 become visible. On return with S-suffix PC-destination instruction in a privileged mode: CPSR <- SPSR_mode.",
+        "worked_examples": [
+          {
+            "id": "WE-ARM7001-1",
+            "problem": "Decode CPSR=0x60000093.",
+            "given": {
+              "CPSR": "0x60000093"
+            },
+            "steps": [
+              "0x6 in 31:28 -> N=0,Z=1,C=1,V=0",
+              "0x93=1001 0011 -> I=1,F=0,T=0,M=10011",
+              "M=10011 -> Supervisor"
+            ],
+            "final_answer": "Z,C set; IRQ disabled; FIQ enabled; ARM state; SVC mode",
+            "verification": "(Z<<30)|(C<<29)=0x60000000; +0x80 (I) +0x13 (mode)=0x60000093"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "ARM7 has only 16 registers",
+            "correction": "16 visible per mode; 31 GPR + 6 status physically."
+          },
+          {
+            "misconception": "System mode is an exception mode",
+            "correction": "Entered only by software writing CPSR; shares User registers."
+          },
+          {
+            "misconception": "User mode has SPSR",
+            "correction": "No."
+          },
+          {
+            "misconception": "Cortex-M has the same banked-mode model",
+            "correction": "Cortex-M uses Thread/Handler modes; contrast only."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-ARM7001-1",
+            "type": "state",
+            "format": "mermaid",
+            "description": "Reset->SVC; User<->exception modes; return arrows with SUBS/MOVS PC,LR."
+          },
+          {
+            "id": "D-ARM7001-2",
+            "type": "register_layout",
+            "format": "table",
+            "description": "CPSR bit layout 31..0 with N,Z,C,V,reserved,I,F,T,M[4:0]."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-ARM-DDI0210C",
+            "section": "section 2 Programmer's model (not read in primary)"
+          },
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "1.5, 4.10"
+          }
+        ],
+        "verification_status": "mostly unverified-model-knowledge; endianness primary-verified",
+        "unresolved_claims": [
+          "Mode encodings, reserved bit ranges, reset CPSR need confirmation in DDI 0210C primary",
+          "Privilege rule for CPSR control bits in User mode needs confirmation"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.ARM7.001 — ARM7TDMI programming model\n\n## A. Identity\n- **ID:** ES.ARM7.001  **Aliases:** ARM7 register set, ARM7 modes, CPSR SPSR, banked registers\n- **Prerequisites:** ES.FND.002  **Related:** ES.ARM7.002, ES.ARM7.004  **Difficulty:** Intermediate\n- **Architecture level:** ARMv4T (ARM7TDMI). *T* = Thumb, *D* = debug, *M* = enhanced multiplier, *I* = EmbeddedICE. `[UNVERIFIED]` (naming expansion is standard; confirm in TRM).\n\n## B. Foundational knowledge\n\n**Data size:** 32-bit registers; ARM instruction 32-bit, Thumb instruction 16-bit. LPC214x configures the core little-endian `[V-PRIMARY]` (UM10139 §1.5).\n\n**Operating modes (7).**\n\n| Mode | M[4:0] | Privilege | Entered by | Banked regs |\n|---|---|---|---|---|\n| User (usr) | 10000 (0x10) | Unprivileged | Normal program | none |\n| FIQ (fiq) | 10001 (0x11) | Privileged | FIQ | R8–R14, SPSR |\n| IRQ (irq) | 10010 (0x12) | Privileged | IRQ | R13, R14, SPSR |\n| Supervisor (svc) | 10011 (0x13) | Privileged | Reset, SWI | R13, R14, SPSR |\n| Abort (abt) | 10111 (0x17) | Privileged | Prefetch/Data abort | R13, R14, SPSR |\n| Undefined (und) | 11011 (0x1B) | Privileged | Undefined instruction | R13, R14, SPSR |\n| System (sys) | 11111 (0x1F) | Privileged | Software only (writing CPSR) | none (uses User regs) |\n\n`[UNVERIFIED]` for the encodings and privilege (standard ARMv4T; to be confirmed in DDI 0210C §2). Six modes (all except User) are *privileged*; five (all except User and System) are *exception modes*.\n\n**Register file (ARM state).** 37 registers total: 31 general-purpose (including PC) + 6 status registers `[UNVERIFIED]`. Derivation `[DERIVED]`:\n- Shared/unbanked: R0–R7 (8) + R8–R12 (5, shared by all modes except FIQ) + R13, R14 (User/System copy: 2) + R15 PC (1) = 16\n- FIQ-banked: R8_fiq–R12_fiq (5) + R13_fiq, R14_fiq (2) = 7\n- IRQ, SVC, ABT, UND banked R13, R14: 4 × 2 = 8\n- General-purpose total: 16 + 7 + 8 = **31** ✓\n- Status: 1 CPSR + 5 SPSR (fiq, irq, svc, abt, und) = **6**. Total **37** ✓. User/System mode have *no* SPSR.\n\n| Register | Role |\n|---|---|\n| R13 (SP) | Stack pointer by convention; each exception mode has its own — software must initialise each. Hardware does not. |\n| R14 (LR) | Link register: return address on BL; exception return address on exception entry. |\n| R15 (PC) | Program counter; reads as *current instruction address + 8* in ARM state (see ES.ARM7.003). |\n| CPSR | Current Program Status Register (one, visible in all modes). |\n| SPSR_mode | Saved copy of CPSR on exception entry; only in exception modes. |\n\n**CPSR layout (ARMv4T / ARM7TDMI).** `[UNVERIFIED]`\n\n| Bits | Name | Meaning |\n|---|---|---|\n| 31 | N | Negative/less-than flag |\n| 30 | Z | Zero |\n| 29 | C | Carry / not-borrow |\n| 28 | V | Signed overflow |\n| 27:8 | – | Reserved (preserve; no Q/J/GE flags on ARM7TDMI — those belong to later architectures) |\n| 7 | I | 1 = IRQ disabled |\n| 6 | F | 1 = FIQ disabled |\n| 5 | T | 0 = ARM state, 1 = Thumb state |\n| 4:0 | M[4:0] | Mode (table above) |\n\n**Reset state** `[UNVERIFIED]`: Processor enters Supervisor mode, ARM state, I = 1, F = 1 ⇒ CPSR = 0x0000 00D3. Derivation: bits 7 and 6 set = 0xC0; T = 0; M = 10011 = 0x13; 0xC0 + 0x13 = 0xD3 ✓. Execution begins at 0x0000 0000 (LPC2148: \"processor begins executing at address 0\" after reset `[V-PRIMARY]`, UM10139 §4.10; the manual says this address is initially the Reset vector mapped from the Boot Block).\n\n**Privilege rule.** User mode cannot write the control bits (I, F, T, M) of CPSR; privileged modes can. `[UNVERIFIED]`.\n\n```mermaid\nstateDiagram-v2\n  [*] --> SVC: Reset (I=1,F=1)\n  SVC --> USR: write CPSR mode\n  USR --> SVC: SWI\n  USR --> IRQ: IRQ (if I=0)\n  USR --> FIQ: FIQ (if F=0)\n  USR --> ABT: Prefetch/Data abort\n  USR --> UND: Undefined instruction\n  IRQ --> USR: SUBS PC,LR,#4 (CPSR←SPSR_irq)\n  FIQ --> USR: SUBS PC,LR,#4\n  SVC --> USR: MOVS PC,LR\n  ABT --> USR: SUBS PC,LR,#4 or #8\n  UND --> USR: MOVS PC,LR\n  USR --> SYS: privileged code only\n```\n(Simplified: any privileged mode can move to any mode by writing CPSR; exceptions can occur from any mode, not only User.)\n\n## C. Technical — equations\nNone. Key *procedure*: **Why banking matters** — an exception handler can use its private R13/R14 immediately without saving them; FIQ's extra banked R8–R12 let a short handler run without pushing registers.\n\n## D. Worked example — decode a CPSR\n**Problem.** CPSR = 0x6000 0093. Give flags, interrupt masks, state and mode.\n**Solution.** 0x6 = 0110 in bits 31:28 → N=0, Z=1, C=1, V=0. Low byte 0x93 = 1001 0011 → bit7 I=1, bit6 F=0, bit5 T=0, M = 10011 = SVC. → Zero and Carry set; IRQ disabled; FIQ enabled; ARM state; Supervisor mode.\n**Verification.** Re-encode: (Z<<30)|(C<<29)=0x6000 0000; I<<7 = 0x80; mode 0x13 → 0x6000 0000 + 0x93 = 0x6000 0093 ✓.\n\n## F. Misconceptions\n| Misconception | Correction |\n|---|---|\n| \"ARM7 has 16 registers.\" | Only 16 are *visible* at one time in a given mode; the physical file has 31 GPRs + 6 status. |\n| \"SP is a dedicated hardware stack pointer.\" | R13 is a convention; any register can be a stack pointer for LDM/STM; each mode has its own R13 that software must initialise. |\n| \"System mode is an exception mode.\" | System mode is entered only by software writing CPSR and shares the User registers. |\n| \"User mode has an SPSR.\" | It does not. |\n| \"Cortex-M has the same modes.\" | Cortex-M uses Thread/Handler modes and no banked-by-mode register set like ARM7. **[CONTRAST ONLY]** |\n\n## H. AI grounding card (ES.ARM7.001)\n> ARM7TDMI (ARMv4T): 7 modes: usr 0x10, fiq 0x11, irq 0x12, svc 0x13, abt 0x17, und 0x1B, sys 0x1F (M[4:0]). 37 regs = 31 GPR (incl PC) + CPSR + 5 SPSR (fiq,irq,svc,abt,und; none for usr/sys). Banked: FIQ R8–R14; irq/svc/abt/und R13,R14. CPSR: N31 Z30 C29 V28, I7 F6 T5, M[4:0]; 27:8 reserved. Reset: SVC, ARM, I=F=1 → CPSR 0xD3; PC=0. Software must init SP for each mode. PC reads +8 (ARM). Little-endian on LPC214x `[V-PRIMARY]`; rest `[UNVERIFIED]` pending DDI 0210C. Misconceptions: 16 vs 37 regs; sys≠exception mode; Cortex-M differs.\n\n## I. Sources\nRegister/mode facts: ARM7TDMI TRM (DDI 0210C) §2 — `[UNVERIFIED]` for this pack (excerpts of Table 2-3/2-4 seen only). Endianness: UM10139 §1.5 `[V-PRIMARY]`.\n\n---",
+      "question_ids": [
+        "QB-ARM7001-01",
+        "QB-ARM7001-02",
+        "QB-ARM7001-03",
+        "QB-ARM7001-04",
+        "QB-ARM7001-05"
+      ]
+    },
+    {
+      "concept_id": "ES.ARM7.002",
+      "title": "ARM state vs Thumb state",
+      "compact_card": {
+        "concept_id": "ES.ARM7.002",
+        "title": "ARM state vs Thumb state",
+        "subject_aliases": [
+          "Embedded System Design",
+          "ARM Architecture"
+        ],
+        "topic_aliases": [
+          "Thumb mode (misnomer)",
+          "instruction-set state",
+          "BX interworking",
+          "T bit"
+        ],
+        "prerequisites": [
+          "ES.ARM7.001"
+        ],
+        "related_concepts": [
+          "ES.ARM7.003",
+          "ES.ARM7.004"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "ARM7TDMI-S has two instruction sets: 32-bit ARM and 16-bit Thumb; Thumb operates on the same 32-bit register set.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 1.6"
+          },
+          {
+            "id": "F2",
+            "text": "UM10139 states Thumb can reach up to 65% of ARM code size and 160% of ARM performance when connected to a 16-bit memory system; conditional on memory width.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 1.6"
+          },
+          {
+            "id": "F3",
+            "text": "State is selected by CPSR.T (0=ARM,1=Thumb); it is a state, not one of the seven processor modes.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F4",
+            "text": "BX Rm switches state according to Rm bit 0 (1=Thumb, 0=ARM).",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F5",
+            "text": "Exceptions always begin in ARM state (T cleared); previous T is saved in SPSR and restored on return.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F6",
+            "text": "MAM prefetch/branch-trail buffer line holds 4 ARM or 8 Thumb instructions.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 3.2"
+          },
+          {
+            "id": "F7",
+            "text": "PC reads instruction address +8 in ARM state, +4 in Thumb state.",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "equations_and_applicability": [],
+        "working_principle_or_algorithm": "To enter Thumb: set bit 0 of target in Rm and execute BX Rm. To return to ARM: BX with bit 0 = 0. Exception entry forces ARM; return instruction restores T from SPSR.",
+        "worked_examples": [
+          {
+            "id": "WE-ARM7002-1",
+            "problem": "Thumb function at 0x1000: what must R0 hold for BX R0?",
+            "given": {
+              "target": "0x1000 Thumb"
+            },
+            "steps": [
+              "Set bit 0: 0x1000|1=0x1001",
+              "BX R0 sets T=1, PC=0x1000"
+            ],
+            "final_answer": "R0=0x00001001",
+            "verification": "0x1001 & 1 = 1"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "Thumb is a processor mode",
+            "correction": "It is an instruction-set state."
+          },
+          {
+            "misconception": "Thumb is always faster",
+            "correction": "Depends on memory width and code."
+          },
+          {
+            "misconception": "Vector entry can be Thumb",
+            "correction": "Exception entry is ARM state."
+          },
+          {
+            "misconception": "Cortex-M switches ARM/Thumb",
+            "correction": "Cortex-M runs Thumb-2 only; contrast only, unverified."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-ARM7002-1",
+            "type": "comparison_table",
+            "format": "table",
+            "description": "ARM vs Thumb: width, alignment, conditional execution, density, PC offset."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "1.6, 3.2"
+          },
+          {
+            "id": "S-ARM-DDI0234B",
+            "section": "errata snippet about stored T bit on return"
+          }
+        ],
+        "verification_status": "partially-verified",
+        "unresolved_claims": [
+          "BX semantics, exception entry state, MSR T-bit behaviour need DDI 0210C primary",
+          "Thumb register-visibility details not included in card"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.ARM7.002 — ARM state vs Thumb state\n\n## A. Identity\n- **ID:** ES.ARM7.002  **Aliases:** Thumb mode (misnomer), instruction-set state, interworking  **Prerequisites:** ES.ARM7.001  **Related:** ES.ARM7.004  **Difficulty:** Intermediate\n\n## B. Foundational\nARM7TDMI(-S) has two instruction sets selected by the **T bit** of CPSR: the 32-bit ARM set and the 16-bit Thumb set. Thumb code operates on the same 32-bit register set `[V-PRIMARY]` (UM10139 §1.6). The manual states Thumb can achieve up to 65 % of ARM code size and 160 % of ARM performance *when connected to a 16-bit memory system* `[V-PRIMARY]` (UM10139 §1.6) — both figures depend on memory width and code; do not quote them as universal.\n\n**\"State\" not \"mode\".** ARM/Thumb is an *instruction-set state*, orthogonal to the seven *processor modes*. A processor in IRQ *mode* may be in ARM *state* (always, on exception entry — see below).\n\n**Switching.** By `BX Rm`: the state is selected by bit 0 of Rm (1 → Thumb, 0 → ARM), and the target address is Rm with bit 0 cleared `[UNVERIFIED]`. Writing T via MSR is not the supported method `[UNVERIFIED]`.\n\n**Exceptions always begin in ARM state** `[UNVERIFIED]`: hardware clears T on entry, so the vector table and handler entry stubs must be ARM code. The previous T bit is preserved in SPSR_mode and restored by the return instruction (`SUBS PC, LR, #n` / `MOVS PC, LR` copy SPSR→CPSR). An ARM7TDMI-S erratum note (DDI 0234B, snippet only) describes a case where a stored T bit set causes a transition into Thumb on such a return `[V-SECONDARY]` — consistent with the normal design but see the errata doc for the exact condition.\n\n**Register visibility in Thumb state** `[UNVERIFIED]`: R0–R7 freely; R8–R12 only via a few high-register instructions; SP (R13), LR (R14), PC (R15) via specific instructions; CPSR flags updated by data-processing instructions (most Thumb ALU ops set flags).\n\n**Comparison**\n\n| Feature | ARM state | Thumb state |\n|---|---|---|\n| Instruction width | 32 bit | 16 bit |\n| Alignment | word (4 B) | halfword (2 B) |\n| Conditional execution | every instruction | branches only (Thumb-1) `[UNVERIFIED]` |\n| Code density | baseline | higher |\n| Exception entry | always ARM | – (switches to ARM) |\n| PC reads as | instruction address + 8 | instruction address + 4 |\n\nLPC2148 note: the MAM prefetch/branch-trail buffers each hold four ARM or eight Thumb instructions `[V-PRIMARY]` (UM10139 §3.2).\n\n## D. Worked example\n**Problem.** `LDR R0,=thumb_func; BX R0` — if `thumb_func` is at 0x0000 1000 and is Thumb code, what must R0 contain?\n**Solution.** R0 = 0x0000 1001 (address with bit 0 set). BX sets T = 1 and jumps to 0x1000. If R0 = 0x1000, T = 0 and the CPU would decode Thumb bytes as ARM instructions — typically a crash. Assemblers/linkers set bit 0 automatically for Thumb symbols on interworking-aware toolchains `[UNVERIFIED]`.\n**Verification.** Bit 0 test: 0x1001 & 1 = 1 ✓.\n\n## F. Misconceptions\n| Misconception | Correction |\n|---|---|\n| \"Thumb mode\" | It is a *state*; modes are usr/fiq/irq/svc/abt/und/sys. |\n| \"Thumb is always faster.\" | It depends on memory width. Thumb gains on 16-bit buses; ARM may be faster on 32-bit zero-wait-state memory. |\n| \"Handlers can be Thumb code from the vector.\" | Entry is ARM state; a Thumb handler needs an ARM stub with BX. |\n| \"Cortex-M3 switches ARM/Thumb.\" | Cortex-M executes Thumb-2 only; a BX with bit 0 = 0 faults. **[CONTRAST ONLY]** `[UNVERIFIED]` |\n\n## H. AI grounding card (ES.ARM7.002)\n> ARM7TDMI-S: T bit (CPSR[5]) selects ARM (0, 32-bit) or Thumb (1, 16-bit) state; same 32-bit register file `[V-PRIMARY]`. State ≠ mode. Switch with BX Rm (Rm[0]=1→Thumb). Exceptions always enter ARM state; previous T saved in SPSR and restored by return. PC reads +8 (ARM)/+4 (Thumb). UM10139 §1.6: Thumb up to 65% of ARM code size, 160% performance on 16-bit memory — conditional claim. MAM line = 4 ARM or 8 Thumb instructions `[V-PRIMARY]`. Misconceptions: Thumb \"mode\"; always faster; Cortex-M differs.\n\n## I. Sources — UM10139 §1.6, §3.2 (primary); other claims `[UNVERIFIED]` pending DDI 0210C.\n\n---",
+      "question_ids": [
+        "QB-ARM7002-01",
+        "QB-ARM7002-02",
+        "QB-ARM7002-03",
+        "QB-ARM7002-04"
+      ]
+    },
+    {
+      "concept_id": "ES.ARM7.003",
+      "title": "ARM7TDMI three-stage pipeline and PC value",
+      "compact_card": {
+        "concept_id": "ES.ARM7.003",
+        "title": "ARM7TDMI three-stage pipeline and PC value",
+        "subject_aliases": [
+          "Embedded System Design",
+          "ARM Architecture"
+        ],
+        "topic_aliases": [
+          "fetch decode execute",
+          "pipeline flush",
+          "PC+8"
+        ],
+        "prerequisites": [
+          "ES.ARM7.001",
+          "ES.FND.002"
+        ],
+        "related_concepts": [
+          "ES.ARM7.004"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "While one instruction executes, its successor is decoded and a third is fetched (three overlapped instructions).",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 1.6"
+          },
+          {
+            "id": "F2",
+            "text": "Stages are Fetch, Decode, Execute.",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F3",
+            "text": "Executing instruction at address A sees R15 = A+8 (ARM) or A+4 (Thumb).",
+            "status": "unverified-model-knowledge"
+          },
+          {
+            "id": "F4",
+            "text": "Taken branches flush the pipeline; multi-cycle instructions stall it.",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "equations_and_applicability": [
+          {
+            "equation": "PC_read = A + 8 (ARM) ; A + 4 (Thumb)",
+            "variables": {
+              "A": "address of executing instruction"
+            },
+            "assumptions": [
+              "ARM7TDMI 3-stage pipeline",
+              "not valid for other cores"
+            ],
+            "applicability": "ARM7TDMI only",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "working_principle_or_algorithm": "PC addresses the instruction being fetched, two instruction slots ahead of the one in Execute.",
+        "worked_examples": [
+          {
+            "id": "WE-ARM7003-1",
+            "problem": "ADD R1,PC,#0 at 0x100 (ARM). R1?",
+            "given": {
+              "A": "0x100"
+            },
+            "steps": [
+              "R15 = 0x100+8 = 0x108",
+              "R1 = 0x108+0"
+            ],
+            "final_answer": "0x00000108",
+            "verification": "Decode slot 0x104, fetch slot 0x108"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "PC holds executing instruction address",
+            "correction": "On ARM7 it is ahead (+8 ARM, +4 Thumb)."
+          },
+          {
+            "misconception": "All instructions take one cycle",
+            "correction": "Only ideal single-cycle ones."
+          },
+          {
+            "misconception": "Cortex-M has same pipeline",
+            "correction": "Do not transfer."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-ARM7003-1",
+            "type": "timing",
+            "format": "mermaid-gantt",
+            "description": "Three instructions overlapped across fetch/decode/execute."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "1.6"
+          },
+          {
+            "id": "S-ARM-DDI0210C",
+            "section": "pipeline description (secondary)"
+          }
+        ],
+        "verification_status": "partially-verified",
+        "unresolved_claims": [
+          "PC+8 rule and branch penalty to confirm in DDI 0210C"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.ARM7.003 — Three-stage pipeline and the PC value\n\n## B. Foundational\nARM7TDMI uses a **3-stage pipeline: Fetch → Decode → Execute**. UM10139 §1.6 describes the same principle: while one instruction executes its successor is decoded and a third is fetched `[V-PRIMARY]`. Stage detail (fetch from memory; decode of registers/control; execute = register read, ALU, write-back) is standard `[UNVERIFIED]`.\n\n**PC value rule** `[UNVERIFIED]`: when an instruction at address A executes, R15 reads as **A + 8** (ARM state) or **A + 4** (Thumb state), because PC points at the instruction being *fetched*, two instructions ahead of the one executing.\n\n```mermaid\ngantt\n  dateFormat X\n  axisFormat %s\n  title Pipeline (cycle view)\n  section Instr 1\n  Fetch  :0,1\n  Decode :1,2\n  Execute:2,3\n  section Instr 2\n  Fetch  :1,2\n  Decode :2,3\n  Execute:3,4\n  section Instr 3\n  Fetch  :2,3\n  Decode :3,4\n  Execute:4,5\n```\nThroughput ideal 1 instruction/cycle for single-cycle instructions; branches flush the pipeline; multi-cycle instructions (LDR, LDM, multiply) stall it. Taken branch penalty on ARM7TDMI ≈ 2 extra cycles `[UNVERIFIED]`.\n\n## D. Worked example\n**Problem.** `0x0000 0100: ADD R1, PC, #0`. What does R1 contain (ARM state)?\n**Solution.** R1 = 0x100 + 8 = 0x108.\n**Verification.** The two fetched-ahead instructions are at 0x104 (decode) and 0x108 (fetch); PC = fetch address = 0x108 ✓.\n\n## F. Misconceptions\n\"PC holds the address of the executing instruction\" — false on ARM7. \"Pipelining makes every instruction take one cycle\" — only ideal single-cycle instructions.\n\n## H. AI grounding card (ES.ARM7.003)\n> ARM7TDMI: 3 stages fetch/decode/execute `[V-PRIMARY for concept; details UNVERIFIED]`. R15 reads instruction addr +8 (ARM) / +4 (Thumb). Branch flushes pipeline. Relevance: explains exception LR offsets (LR_irq = next-instruction+4). Example: ADD R1,PC,#0 at 0x100 → R1=0x108. Cortex-M3 has a different pipeline — do not transfer. Source: UM10139 §1.6; DDI 0210C (secondary).\n\n---",
+      "question_ids": [
+        "QB-ARM7003-01",
+        "QB-ARM7003-02",
+        "QB-ARM7003-03"
+      ]
+    },
+    {
+      "concept_id": "ES.ARM7.004",
+      "title": "ARM7 exception and interrupt handling (ARM7TDMI / LPC214x)",
+      "compact_card": {
+        "concept_id": "ES.ARM7.004",
+        "title": "ARM7 exception and interrupt handling (ARM7TDMI / LPC214x)",
+        "subject_aliases": [
+          "Embedded System Design",
+          "ARM Architecture"
+        ],
+        "topic_aliases": [
+          "IRQ",
+          "FIQ",
+          "exception vectors",
+          "exception return",
+          "LR offset",
+          "SUBS PC,LR,#4",
+          "interrupt latency"
+        ],
+        "prerequisites": [
+          "ES.ARM7.001",
+          "ES.ARM7.002",
+          "ES.ARM7.003"
+        ],
+        "related_concepts": [
+          "VIC",
+          "ES.LPC2148.002",
+          "NVIC (contrast)",
+          "RTOS context switch"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "Vectors (LPC214x): 0x00 Reset, 0x04 Undefined, 0x08 SWI, 0x0C Prefetch abort, 0x10 Data abort, 0x14 reserved (used by LPC214x boot loader as Valid User Program key), 0x18 IRQ, 0x1C FIQ.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 3"
+          },
+          {
+            "id": "F2",
+            "text": "Priority: Reset > Data abort > FIQ > IRQ > Prefetch abort > Undefined/SWI.",
+            "status": "secondary-corroborated",
+            "source": "S-ARM-DDI0210C Table 2-5 excerpt; S-SEC-ARM-EXC-APPNOTE"
+          },
+          {
+            "id": "F3",
+            "text": "Entry: SPSR_mode <- CPSR; mode <- exception mode; T <- 0 (ARM state); I <- 1; F <- 1 for Reset and FIQ; LR_mode <- return value; PC <- vector.",
+            "status": "secondary-corroborated",
+            "source": "multiple lecture/app-note excerpts; DDI 0210C primary not read"
+          },
+          {
+            "id": "F4",
+            "text": "IRQ and FIQ: LR = IA + 4 where IA is the address of the instruction not executed because the interrupt took priority; same in ARM and Thumb state.",
+            "status": "primary-verified",
+            "source": "S-ARM-DDI0210C Table 2-3 pp.2-16–2-17"
+          },
+          {
+            "id": "F5",
+            "text": "Return from IRQ/FIQ: SUBS PC, LR, #4 (resumes at IA and restores CPSR from SPSR).",
+            "status": "primary-verified",
+            "source": "S-ARM-DDI0210C Table 2-3 pp.2-16–2-17"
+          },
+          {
+            "id": "F6",
+            "text": "Prefetch abort: LR=IA+4, return SUBS PC,LR,#4. Data abort: LR=IA+8, return SUBS PC,LR,#8 to retry the access. SWI/Undefined: LR=IA+4 (ARM) or IA+2 (Thumb), return MOVS PC,LR.",
+            "status": "primary-verified",
+            "source": "S-ARM-DDI0210C Table 2-3 pp.2-16–2-17"
+          },
+          {
+            "id": "F7",
+            "text": "LPC2148 MEMMAP (0xE01F C040) MAP[1:0]: 00 boot loader, 01 user flash, 10 user RAM, 11 reserved; 64 bytes remapped at 0x0000 0000-0x0000 003F.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 19, section 2.2.2"
+          },
+          {
+            "id": "F8",
+            "text": "LPC2148 FIQ handler can sit at 0x1C without a branch in flash mode.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 2.2.2"
+          },
+          {
+            "id": "F9",
+            "text": "VIC base is 0xFFFF F000 (AHB peripheral 0); VICIntEnable 0xFFFF F010, VICIntEnClear 0xFFFF F014, VICRawIntr 0xFFFF F008.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Fig 4 and text refs"
+          },
+          {
+            "id": "F10",
+            "text": "Vectored-IRQ idiom LDR PC,[PC,#-0xFF0] at 0x18 relies on VICVectAddr=0xFFFF F030.",
+            "status": "unverified-model-knowledge",
+            "note": "Arithmetic consistent: 0x20-0xFF0 = 0xFFFFF030 mod 2^32; VIC chapter not read"
+          },
+          {
+            "id": "F11",
+            "text": "Nested IRQs require saving LR_irq and SPSR_irq and changing mode before clearing I.",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "equations_and_applicability": [
+          {
+            "equation": "Resume address (IRQ/FIQ) = LR - 4 = IA",
+            "variables": {
+              "LR": "link register of exception mode",
+              "IA": "address of next instruction not executed"
+            },
+            "assumptions": [
+              "ARM7TDMI",
+              "entry from ARM or Thumb"
+            ],
+            "applicability": "IRQ, FIQ, prefetch abort; data abort uses LR-8",
+            "status": "secondary-corroborated"
+          }
+        ],
+        "working_principle_or_algorithm": "1 Finish current instruction. 2 Hardware entry actions (SPSR, mode, T, I/F, LR, PC). 3 Vector instruction branches to handler. 4 Handler saves registers, services, clears source. 5 Return with SUBS PC,LR,#4 (IRQ/FIQ). ARM state in handler; CPSR restored from SPSR.",
+        "worked_examples": [
+          {
+            "id": "WE-ARM7004-1",
+            "problem": "IRQ while instruction at 0x208 executes. LR_irq and return?",
+            "given": {
+              "executing": "0x208",
+              "ARM state": true
+            },
+            "steps": [
+              "IA=0x20C (next not executed)",
+              "LR_irq=IA+4=0x210",
+              "SUBS PC,LR,#4 -> 0x20C"
+            ],
+            "final_answer": "LR_irq=0x210; resume 0x20C",
+            "verification": "PC at execute=0x208+8=0x210=LR"
+          },
+          {
+            "id": "WE-ARM7004-2",
+            "problem": "LDR at 0x400 data-aborts. LR_abt and retry return?",
+            "given": {
+              "IA": "0x400"
+            },
+            "steps": [
+              "LR_abt=IA+8=0x408",
+              "SUBS PC,LR,#8 -> 0x400 (retry)",
+              "#4 would skip to 0x404"
+            ],
+            "final_answer": "LR_abt=0x408; return with #8",
+            "verification": "PC at execute=0x400+8"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "LR_irq is the interrupted instruction address",
+            "correction": "It is IA+4; subtract 4."
+          },
+          {
+            "misconception": "MOVS PC,LR works for IRQ",
+            "correction": "It skips one instruction."
+          },
+          {
+            "misconception": "Vector table holds addresses",
+            "correction": "ARM7 holds instructions; Cortex-M holds addresses."
+          },
+          {
+            "misconception": "Vector order = priority",
+            "correction": "Reset>DAbt>FIQ>IRQ>PAbt>Und/SWI."
+          },
+          {
+            "misconception": "Setting I=0 in IRQ handler is enough for nesting",
+            "correction": "Must save LR_irq/SPSR_irq and change mode."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-ARM7004-1",
+            "type": "flowchart",
+            "format": "mermaid",
+            "description": "IRQ asserted -> finish instruction -> entry actions -> vector -> handler -> SUBS PC,LR,#4 -> resume at IA."
+          },
+          {
+            "id": "D-ARM7004-2",
+            "type": "table",
+            "format": "table",
+            "description": "Exception vector/mode/priority/LR/return table."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "Table 3, 4; 2.2-2.3; 4.5; 4.7"
+          },
+          {
+            "id": "S-ARM-DDI0210C",
+            "section": "2.8 Exceptions, Tables 2-3..2-5 (secondary excerpts)"
+          },
+          {
+            "id": "S-SEC-ARM-EXC-APPNOTE",
+            "section": "excerpt"
+          },
+          {
+            "id": "S-SEC-S3C4530A",
+            "section": "Programmer's model exception table excerpt"
+          },
+          {
+            "id": "S-ARM-DDI0210C",
+            "section": "Table 2-3, pp.2-16–2-17, directly inspected v0.1.1"
+          }
+        ],
+        "verification_status": "partially-verified: vectors/MEMMAP primary; entry actions, LR offsets and priorities secondary; VIC details unverified",
+        "unresolved_claims": [
+          "Confirm LR offsets and entry actions in DDI 0210C primary section 2.8",
+          "Read UM10139 VIC chapter for VICVectAddr/VICVectCntl and vectored IRQ procedure",
+          "Thumb-state LR adjustment mechanism not verified"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.ARM7.004 — Exception and interrupt handling (ARM7TDMI)\n\n## A. Identity\n- **ID:** ES.ARM7.004  **Aliases:** ARM7 interrupts, IRQ/FIQ handling, exception vectors, exception return  **Prerequisites:** ES.ARM7.001–003  **Related:** VIC (LPC2148), NVIC (contrast), RTOS context switch  **Difficulty:** Intermediate–Advanced\n\n## B. Foundational\n\n**Seven exception types and their vectors** — vector addresses verified for LPC214x in UM10139 Table 3 `[V-PRIMARY]`:\n\n| Vector addr | Exception | Mode on entry | I | F | Priority (1 = highest) |\n|---|---|---|---|---|---|\n| 0x0000 0000 | Reset | SVC | set | set | 1 |\n| 0x0000 0004 | Undefined instruction | UND | set | – | 6 |\n| 0x0000 0008 | Software interrupt (SWI) | SVC | set | – | 6 |\n| 0x0000 000C | Prefetch abort | ABT | set | – | 5 |\n| 0x0000 0010 | Data abort | ABT | set | – | 2 |\n| 0x0000 0014 | Reserved* | – | – | – | – |\n| 0x0000 0018 | IRQ | IRQ | set | – | 4 |\n| 0x0000 001C | FIQ | FIQ | set | set | 3 |\n\n\\*Reserved by ARM; **LPC214x boot loader uses this word as the Valid User Program key** `[V-PRIMARY]` (UM10139 Table 3 note). Vector addresses and the priority order (Reset > Data abort > FIQ > IRQ > Prefetch abort > Undefined/SWI) are consistent with excerpts of ARM DDI 0210C Table 2-5 `[V-SECONDARY]`. \"Mode on entry\" and I/F handling are `[V-SECONDARY]`/`[UNVERIFIED]` (Table 2-4 excerpt shows \"I state on entry: Set\" for abort/IRQ/FIQ).\n\n**Hardware actions on exception entry** `[V-SECONDARY]` (multiple lecture/app-note excerpts agree; DDI 0210C primary not read):\n1. Copy CPSR to SPSR_<mode>.\n2. Set CPSR mode bits to the exception mode; clear T (enter ARM state).\n3. Set I (disable IRQ); additionally set F for Reset and FIQ.\n4. Save the return address in R14_<mode> (value depends on exception).\n5. Set PC to the vector address.\n\n**IRQ return-address semantics — the critical point.**\n\nFor IRQ and FIQ, **R14_x = address of the instruction that would have executed next (IA) + 4**, *irrespective of whether the interrupted code was in ARM or Thumb state* `[V-SECONDARY]` (DDI 0210C Table 2-3, pp. 2-16–2-17 (directly inspected in v0.1.1); Samsung S3C4530A manual excerpt for the same ARM7TDMI table).\nTherefore the handler returns with\n\n`SUBS PC, LR, #4`\n\nwhich both sets PC = LR − 4 = IA and copies SPSR_irq → CPSR (restoring mode, T, I, F, flags) because the S suffix with PC as destination in a privileged mode performs that copy `[V-SECONDARY]`.\n\n| Exception | LR value (IA = address of the relevant instruction) | Recommended return | Resumes at |\n|---|---|---|---|\n| IRQ | IA + 4 (IA = next instruction not executed) | `SUBS PC, LR, #4` | IA (the interrupted flow continues) |\n| FIQ | IA + 4 | `SUBS PC, LR, #4` | IA |\n| SWI / Undefined | ARM: IA + 4, Thumb: IA + 2 (IA = the SWI/undef instruction) | `MOVS PC, LR` | instruction after SWI/undef |\n| Prefetch abort | IA + 4 (IA = aborted fetch) | `SUBS PC, LR, #4` | IA (retry fetch) |\n| Data abort | IA + 8 (IA = the load/store) | `SUBS PC, LR, #8` | IA (retry); `#4` would skip it |\n| Reset | not meaningful | – | – |\n\nThe SWI/Undefined and abort rows are from the same excerpts `[V-SECONDARY]`.\n\n**Why +4 for IRQ?** In ARM state `[DERIVED]`: when the IRQ is taken the instruction in Execute is at A, so the next-not-executed instruction is IA = A + 4 and the PC (fetch address) is A + 8 = IA + 4. LR captures that PC-derived value. In Thumb state the PC-derived value would differ, so hardware adjusts so that LR = IA + 4 in both states (the table says so; the adjustment mechanism is `[UNVERIFIED]`).\n\n**Common error (flagged risk).** Using `SUBS PC, LR, #4` is correct for IRQ/FIQ/prefetch abort; `MOVS PC, LR` is for SWI/undefined; `SUBS PC, LR, #8` is for data abort. Using `MOVS PC, LR` after an IRQ skips one instruction.\n\n**FIQ advantages.** (1) Vector at the highest address 0x1C, so the handler can be placed directly there without a branch; UM10139 states this for LPC214x flash mode `[V-PRIMARY]` (§2.2.2). (2) Private R8–R14 reduce save/restore `[V-SECONDARY]`.\n\n**Nested/re-entrant IRQ** (general ARM practice `[UNVERIFIED]`): IRQ entry sets I = 1. To allow nesting, the handler must (a) save SPSR_irq and LR_irq (e.g., push on the IRQ stack), (b) switch to SYS/SVC mode with its own stack *before* clearing I, because re-enabling IRQs in IRQ mode and taking a second IRQ would overwrite LR_irq/SPSR_irq.\n\n**Interrupt latency components** (conceptual): hardware synchronisation, completion of the current instruction (long LDM/multiply extend this), pipeline refill at the vector, vector-fetch/branch, register save in software, VIC lookup.\n\n### LPC2148 specifics (not a general ARM property)\n- Vector table remapping by MEMMAP (0xE01F C040): `00` Boot loader mode, `01` User flash mode, `10` User RAM mode, `11` reserved; remapped region = 64 bytes (32 bytes vectors + 32 bytes) overlaid at 0x0000 0000–0x0000 003F `[V-PRIMARY]` (UM10139 §2.2.2, Table 19, §4.7). In User RAM mode a fetch from 0x0000 0008 returns data at 0x4000 0008; in boot loader mode it returns data at 0x7FFF E008 `[V-PRIMARY]` (§4.7.2).\n- Reset flow: after any reset the boot loader runs first `[V-PRIMARY]` (Table 4).\n- Vectored Interrupt Controller (VIC) at AHB peripheral #0, base 0xFFFF F000 `[V-PRIMARY]` (Fig 4); VICIntEnable at 0xFFFF F010, VICIntEnClear 0xFFFF F014, VICRawIntr 0xFFFF F008 `[V-PRIMARY]` (text references §4.5.4, §4.8.5). The VIC chapter itself was **not read**: VICVectAddr (0xFFFF F030), VICVectCntl, VICIRQStatus and the vectored-IRQ idiom `LDR PC, [PC, #-0xFF0]` at 0x18 are `[UNVERIFIED]`. Address check `[DERIVED]`: at 0x18 the PC reads 0x20; 0x20 − 0xFF0 = 0xFFFF F030 (mod 2³²) — consistent *if* VICVectAddr = 0xFFFF F030. A forum excerpt for LPC2378 shows a *different* offset (−0x120) because that device's VIC is elsewhere — do not mix families.\n- Abort conditions: access to reserved/unassigned address space triggers data/prefetch abort; instruction fetch from AHB/APB peripheral space triggers prefetch abort `[V-PRIMARY]` (§2.3).\n- Writing a 1 to the EXTINT bit clears the EINT flag (except while a level-sensitive source is still active) `[V-PRIMARY]` (§4.5.2). An ISR that does not clear the source will re-enter immediately.\n\n**Cortex-M contrast (CONTRAST ONLY, `[UNVERIFIED]`):** Cortex-M automatically stacks R0–R3, R12, LR, PC, xPSR, uses vector table of *addresses* (not instructions) and returns via EXC_RETURN in LR (no `SUBS PC,LR,#4`). None of that applies to ARM7.\n\n## C. Technical — IRQ handler skeleton (assembly, ARM state, original)\n\n```asm\n; Vector table at 0x00000000 (User flash mode)\n        B   Reset_Handler        ; 0x00\n        B   Undef_Handler        ; 0x04\n        B   SWI_Handler          ; 0x08\n        B   PAbt_Handler         ; 0x0C\n        B   DAbt_Handler         ; 0x10\n        NOP                      ; 0x14 reserved (LPC214x: checksum word, see UM10139 Table 3 note)\n        LDR PC, =IRQ_Handler     ; 0x18 (or VIC vector idiom — UNVERIFIED for LPC2148)\n        ; FIQ handler may start here at 0x1C\n\nIRQ_Handler:\n        SUB   LR, LR, #4         ; LR now = address of interrupted instruction\n        STMFD SP!, {R0-R3, R12, LR}  ; SP_irq must be initialised earlier\n        ; ... identify source, clear source flag, service ...\n        LDMFD SP!, {R0-R3, R12, PC}^ ; ^ with PC in list copies SPSR_irq -> CPSR\n```\n`[UNVERIFIED]` Idiom (\"SUB LR first, then LDM with ^\") is standard ARM practice; verify against ARM Application Note and toolchain docs. Equivalent single return: `SUBS PC, LR, #4` when nothing is stacked.\n\n```mermaid\nflowchart TD\n  A[IRQ asserted, I=0] --> B[Finish current instruction]\n  B --> C[\"SPSR_irq ← CPSR<br/>mode ← IRQ, T←0, I←1<br/>LR_irq ← IA+4<br/>PC ← 0x18\"]\n  C --> D[Vector: branch to handler]\n  D --> E[Save regs, service device, clear source]\n  E --> F[\"SUBS PC, LR, #4<br/>(PC ← IA, CPSR ← SPSR_irq)\"]\n  F --> G[Interrupted program resumes at IA]\n```\n\n## D. Worked examples\n\n**Example 1 — IRQ return address.** *Problem:* IRQ arrives while the instruction at 0x0000 0208 (a 4-byte ARM instruction) is executing; it completes. Find LR_irq and the resume address.\n*Solution:* The next instruction not executed is IA = 0x0000 020C. LR_irq = IA + 4 = 0x0000 0210. Handler runs `SUBS PC, LR, #4` → PC = 0x0000 020C ✓; CPSR ← SPSR_irq.\n*Verification:* Derivation from pipeline: executing at 0x208 ⇒ PC = 0x210 = LR_irq ✓ (ARM state, consistent with ES.ARM7.003).\n\n**Example 2 — Data abort retry.** *Problem:* `LDR R0,[R1]` at 0x0000 0400 aborts. Find LR_abt and the return that retries the load.\n*Solution:* LR_abt = IA + 8 = 0x0000 0408. Return `SUBS PC, LR, #8` → 0x0000 0400, re-executing the load (after the handler fixes the cause). `#4` would resume at 0x0000 0404, skipping it.\n*Verification:* Offset table: DABT IA+8 `[V-SECONDARY]`. PC at execute = 0x400 + 8 = 0x408 = LR ✓.\n\n**Example 3 — Wrong return instruction.** IRQ handler ends with `MOVS PC, LR` with LR = IA + 4: resumes at IA + 4, skipping the instruction at IA (one instruction silently lost) — a classic bug.\n\n## E. Visuals — see the mermaid diagrams above (state diagram in ES.ARM7.001; IRQ flowchart here).\n\n## F. Misconceptions\n\n| Misconception | Correction |\n|---|---|\n| \"LR_irq = address of interrupted instruction.\" | LR_irq = IA + 4 where IA = *next instruction not yet executed*; return with `SUBS PC,LR,#4`. |\n| \"IRQ vs FIQ use different offsets.\" | Both use IA+4 and `SUBS PC,LR,#4`. |\n| \"Same return instruction for all exceptions.\" | IRQ/FIQ/PABT: #4; DABT: #8; SWI/UND: `MOVS PC,LR`. |\n| \"Nested IRQs just need `CPSR I=0`.\" | Must save LR_irq/SPSR_irq first and typically switch mode. |\n| \"ARM7 vector table holds handler addresses.\" | Holds *instructions* (branches/loads of PC). **Cortex-M holds addresses.** |\n| \"FIQ is always faster because it is higher priority.\" | FIQ is faster mainly due to banked registers and vector position; priority only matters when both pend. |\n| \"Priority = vector order.\" | Priorities: Reset > DABT > FIQ > IRQ > PABT > UND/SWI, not address order. |\n\n## H. AI grounding card (ES.ARM7.004)\n> ARM7TDMI vectors: 0x00 Reset, 04 Undef, 08 SWI, 0C PAbt, 10 DAbt, 14 reserved (LPC214x boot-loader key), 18 IRQ, 1C FIQ `[V-PRIMARY LPC214x Table 3]`. Priority: Reset > DAbt > FIQ > IRQ > PAbt > Undef/SWI `[V-SECONDARY]`. Entry: SPSR←CPSR; mode←exception; T←0 (ARM state); I←1 (F←1 for Reset, FIQ); LR←return value; PC←vector. LR: IRQ/FIQ = IA+4 (IA = next unexecuted instr) in ARM or Thumb; PAbt IA+4; DAbt IA+8; SWI/Und ARM IA+4, Thumb IA+2. Return: IRQ/FIQ/PAbt `SUBS PC,LR,#4`; DAbt `SUBS PC,LR,#8` (retry) ; SWI/Und `MOVS PC,LR`. S-suffix with PC dest in privileged mode copies SPSR→CPSR. Nesting: save LR_irq/SPSR_irq, change mode before clearing I. LPC2148: MEMMAP 0xE01F C040 (00 boot, 01 flash, 10 RAM) `[V-PRIMARY]`; VIC base 0xFFFF F000 `[V-PRIMARY]`; VICVectAddr & `LDR PC,[PC,#-0xFF0]` `[UNVERIFIED]`. Example: executing at 0x208 → LR_irq=0x210, return →0x20C. Not Cortex-M. Sources: UM10139 Ch.2,4; DDI 0210C (secondary).\n\n## I. Sources/verification — Vector addresses, MEMMAP, abort sources: primary. Entry actions, LR offsets, priorities: secondary excerpts of DDI 0210C and mirrors — **needs primary confirmation**. VIC register details: not read.\n\n---",
+      "question_ids": [
+        "QB-ARM7004-01",
+        "QB-ARM7004-02",
+        "QB-ARM7004-03",
+        "QB-ARM7004-04",
+        "QB-ARM7004-05",
+        "QB-ARM7004-06",
+        "QB-ARM7004-07",
+        "QB-ARM7004-08"
+      ]
+    },
+    {
+      "concept_id": "ES.LPC2148.001",
+      "title": "LPC2148 clock system: oscillator, PLL0, APBDIV, MAM timing",
+      "compact_card": {
+        "concept_id": "ES.LPC2148.001",
+        "title": "LPC2148 clock system: oscillator, PLL0, APBDIV, MAM timing",
+        "subject_aliases": [
+          "Embedded System Design",
+          "LPC214x"
+        ],
+        "topic_aliases": [
+          "CCLK",
+          "PCLK",
+          "FOSC",
+          "FCCO",
+          "PLL",
+          "VPBDIV (misnomer)",
+          "APBDIV",
+          "PLLFEED"
+        ],
+        "prerequisites": [
+          "ES.ARM7.001"
+        ],
+        "related_concepts": [
+          "ES.LPC2148.002",
+          "UART baud",
+          "timers"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "Crystal oscillator mode FOSC 1-30 MHz; slave (external clock) mode 1-50 MHz; with PLL or ISP boot loader FOSC must be 10-25 MHz.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 4.4, Fig 8"
+          },
+          {
+            "id": "F2",
+            "text": "PLL0 makes CCLK; PLL1 makes the 48 MHz USB clock. CCLK = M*FOSC; FCCO = CCLK*2*P; M=1..32 (MSEL=M-1); P in {1,2,4,8} (PSEL 00,01,10,11); FCCO 156-320 MHz; CCLK max 60 MHz.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 4.8"
+          },
+          {
+            "id": "F3",
+            "text": "Registers: PLL0CON 0xE01F C080 (PLLE b0, PLLC b1), PLL0CFG 0xE01F C084 (MSEL 4:0, PSEL 6:5), PLL0STAT 0xE01F C088 (PLOCK b10), PLL0FEED 0xE01F C08C.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Tables 20-25"
+          },
+          {
+            "id": "F4",
+            "text": "Feed: write 0xAA then 0x55 in consecutive APB cycles with interrupts disabled; otherwise changes do not take effect.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 4.8.7"
+          },
+          {
+            "id": "F5",
+            "text": "Order: configure PLLCFG, enable PLLE, feed, wait PLOCK=1, then set PLLC, feed. Hardware does not verify lock before connect.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 sections 4.8.2, 4.8.8"
+          },
+          {
+            "id": "F6",
+            "text": "APBDIV 0xE01F C100: 00 PCLK=CCLK/4 (reset), 01 CCLK, 10 CCLK/2, 11 reserved (write ignored).",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 34"
+          },
+          {
+            "id": "F7",
+            "text": "PCONP 0xE01F C0C4: bit 12 PCAD0, bit 20 PCAD1; peripheral registers valid only when enabled; ADC note: clear PDN before clearing PCADx, set PCADx before setting PDN.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 4.9.3, Table 31"
+          },
+          {
+            "id": "F8",
+            "text": "MAMTIM guidance: CCLK<20 MHz -> 1; 20-40 MHz -> 2; >40 MHz -> 3 CCLKs. Change: MAMCR=0, set MAMTIM, then MAMCR=1 or 2.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 3.9"
+          }
+        ],
+        "equations_and_applicability": [
+          {
+            "equation": "CCLK = M * FOSC",
+            "variables": {
+              "M": "1..32",
+              "FOSC": "10-25 MHz"
+            },
+            "assumptions": [
+              "PLL enabled, locked and connected"
+            ],
+            "applicability": "LPC214x; CCLK<=60 MHz",
+            "status": "primary-verified"
+          },
+          {
+            "equation": "FCCO = CCLK * 2 * P = FOSC * M * 2 * P",
+            "variables": {
+              "P": "1,2,4,8"
+            },
+            "assumptions": [
+              "PLL active"
+            ],
+            "applicability": "156 MHz <= FCCO <= 320 MHz",
+            "status": "primary-verified"
+          },
+          {
+            "equation": "PLLCFG = (PSEL << 5) | (M - 1)",
+            "variables": {},
+            "assumptions": [
+              "PSEL encoding per table"
+            ],
+            "applicability": "value written before feed",
+            "status": "derived"
+          }
+        ],
+        "working_principle_or_algorithm": "Choose CCLK, FOSC; M=CCLK/FOSC; choose P so FCCO in range; write PLLCFG; PLLCON=PLLE; feed; poll PLOCK; PLLCON=PLLE|PLLC; feed; set APBDIV and MAMTIM (MAM off while changing).",
+        "worked_examples": [
+          {
+            "id": "WE-LPC001-1",
+            "problem": "12 MHz crystal -> 60 MHz CCLK; find PLLCFG.",
+            "given": {
+              "FOSC": 12,
+              "CCLK": 60
+            },
+            "steps": [
+              "M=5, MSEL=4",
+              "P=1 -> FCCO=120 (too low); P=2 -> 240 OK; P=4 -> 480 (too high)",
+              "PSEL=01 -> PLLCFG=(1<<5)|4=0x24"
+            ],
+            "final_answer": "PLLCFG=0x24, FCCO=240 MHz, PCLK=15 MHz at APBDIV=00",
+            "verification": "60*2*2=240 within 156-320; manual's own 10 MHz example gives M=6,P=2"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "PLL works with 4 MHz crystal",
+            "correction": "FOSC must be 10-25 MHz with PLL."
+          },
+          {
+            "misconception": "PCLK=CCLK at reset",
+            "correction": "Reset PCLK=CCLK/4."
+          },
+          {
+            "misconception": "PLL change is immediate",
+            "correction": "Needs feed sequence."
+          },
+          {
+            "misconception": "Connect PLL immediately",
+            "correction": "Wait for PLOCK."
+          },
+          {
+            "misconception": "VPBDIV is separate register",
+            "correction": "NXP UM10139 names it APBDIV."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-LPC001-1",
+            "type": "block",
+            "format": "mermaid",
+            "description": "Oscillator -> PLL0 (xM, CCO, /2P) -> CCLK -> CPU/MAM; CCLK -> APBDIV -> PCLK -> peripherals."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "3.9; 4.4; 4.8; 4.9; 4.11"
+          }
+        ],
+        "verification_status": "primary-verified (UM10139 Rev.4 as read)",
+        "unresolved_claims": [
+          "PCONP reset value is inconsistent inside the manual: Table 11 0x03BE vs Table 29 0x0018 17BE",
+          "Later NXP errata/datasheet limits not checked (max CCLK, temperature/voltage dependence)"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.LPC2148.001 — Clock system: oscillator, PLL0, APBDIV, MAM timing\n\n## A. Identity\n- **ID:** ES.LPC2148.001  **Device scope:** LPC2141/2/4/6/8 (LPC214x); identical clock block described for all `[V-PRIMARY]`.  **Aliases:** CCLK, PCLK, FOSC, FCCO, VPBDIV (common misnomer), APBDIV  **Prerequisites:** ES.ARM7.001  **Related:** ES.LPC2148.002  **Difficulty:** Intermediate\n\n## B. Foundational\n\n**Names.** FOSC = oscillator/external clock frequency; CCLK = processor clock; PCLK = peripheral (APB) clock; FCCO = PLL current-controlled-oscillator frequency `[V-PRIMARY]` (UM10139 Table 26, §4.4). The NXP manual's register is called **APBDIV**; many tutorials call it VPBDIV (an older/LPC2100 name) `[V-PRIMARY]` for APBDIV.\n\n**Oscillator limits** `[V-PRIMARY]` (§4.4, Fig 8):\n- External crystal in oscillation mode: 1–30 MHz.\n- External clock in slave mode: 1–50 MHz.\n- **If the PLL or the boot loader/ISP is used, FOSC is restricted to 10–25 MHz.**\n\n**PLL0** (generates CCLK; PLL1 generates the 48 MHz USB clock) `[V-PRIMARY]` (§4.8):\n- Input 10–25 MHz; M integer 1–32 (MSEL = M − 1); P ∈ {1, 2, 4, 8} (PSEL 00, 01, 10, 11); the CCO range 156–320 MHz; CCLK max for LPC214x = 60 MHz.\n- **CCLK = M × FOSC;  FCCO = CCLK × 2 × P = FOSC × M × 2 × P.**\n- Constraints: FOSC 10–25 MHz; CCLK 10 MHz to Fmax (60 MHz here); FCCO 156–320 MHz.\n- PLLCFG (0xE01F C084): MSEL bits 4:0, PSEL bits 6:5, bit 7 reserved. PLLCON (0xE01F C080): PLLE bit 0, PLLC bit 1. PLLSTAT (0xE01F C088): MSEL 4:0, PSEL 6:5, PLLE bit 8, PLLC bit 9, **PLOCK bit 10**. PLLFEED (0xE01F C08C) `[V-PRIMARY]`.\n- **Feed sequence:** write 0xAA then 0x55 to PLLFEED in *consecutive APB cycles*; interrupts must be disabled during the pair; otherwise the changes to PLLCON/PLLCFG don't take effect `[V-PRIMARY]` (§4.8.7).\n- **Sequence to use PLL:** configure PLLCFG → set PLLE → feed → wait for PLOCK = 1 → set PLLC (with PLLE) → feed. The hardware does not check lock before connecting; connecting before lock is a software error `[V-PRIMARY]` (§4.8.2, §4.8.8).\n- Both PLLs are off/bypassed after reset and after Power-down; wake-up does not restore them `[V-PRIMARY]`.\n- Note the manual's \"multiplier cannot exceed 6 in practice\" because CCLK ≤ 60 MHz and FOSC ≥ 10 MHz `[V-PRIMARY]` (§4.8) — `[DERIVED]`: 60/10 = 6.\n\n**APB divider (APBDIV, 0xE01F C100)** `[V-PRIMARY]` (Table 34):\n\n| APBDIV[1:0] | PCLK |\n|---|---|\n| 00 (reset) | CCLK / 4 |\n| 01 | CCLK |\n| 10 | CCLK / 2 |\n| 11 | reserved — write has no effect, previous setting retained |\n\n**Peripheral gating — PCONP (0xE01F C0C4)** `[V-PRIMARY]` (Table 31): bit 12 PCAD0, bit 20 PCAD1; a peripheral's registers are readable/writable only if its PCONP bit is 1; The ADC power bits are enabled at reset; other peripheral reset settings must be checked individually. Note on ADC: *clear PDN in ADxCR before clearing PCADx; set PCADx before setting PDN.*\n\n**MAM (flash accelerator) timing** `[V-PRIMARY]` (§3.9): for CCLK < 20 MHz MAMTIM = 001; 20–40 MHz: 2 CCLKs suggested; > 40 MHz: 3 CCLKs. Change procedure: MAMCR = 0 → write MAMTIM → set MAMCR (1 or 2). MAMCR 0xE01F C000; MAMTIM 0xE01F C004.\n\n```mermaid\nflowchart LR\n  X[Crystal / ext. clock<br/>FOSC 10–25 MHz if PLL] --> PLL[\"PLL0<br/>× M (1–32)<br/>CCO 156–320 MHz<br/>÷2P\"]\n  PLL --> CC[CCLK ≤ 60 MHz] --> CPU[ARM7TDMI-S + MAM]\n  CC --> AD[\"APBDIV<br/>/4 reset, /1, /2\"] --> PC[PCLK] --> PER[ADC, UART, timers, I2C...]\n  X -. bypass .-> CC\n```\n\n## C. Technical — procedure to compute PLL settings `[V-PRIMARY]` §4.8.10 (original wording)\n1. Choose CCLK. 2. Choose FOSC (10–25 MHz) so CCLK is an integer multiple. 3. M = CCLK / FOSC, 1 ≤ M ≤ 32; MSEL = M − 1. 4. Choose P ∈ {1,2,4,8} giving 156 ≤ CCLK·2P ≤ 320 MHz; PSEL = 0,1,2,3 respectively. 5. PLLCFG = (PSEL << 5) | MSEL.\n\n## D. Worked examples\n\n**Example 1 — 60 MHz from a 12 MHz crystal.** M = 60/12 = 5 → MSEL = 4. Candidate P: P = 1 → FCCO = 120 MHz (< 156 ✗); P = 2 → 240 MHz ✓; P = 4 → 480 MHz (> 320 ✗). Choose P = 2, PSEL = 01. PLLCFG = (1 << 5) | 4 = 0x20 + 0x04 = **0x24**.\n*Verification:* CCLK = 5 × 12 = 60 MHz; FCCO = 60 × 2 × 2 = 240 MHz, inside 156–320 ✓. Cross-check with the manual's own Example 1 (FOSC = 10 MHz → M = 6, P = 2, MSEL = 5, PSEL = 1) using the same method ✓ `[V-PRIMARY]`.\n\n**Example 2 — PCLK options at 60 MHz CCLK.** APBDIV = 00 → 15 MHz; 01 → 60 MHz; 10 → 30 MHz.\n\n**Example 3 — MAMTIM at 60 MHz.** CCLK > 40 MHz → 3 CCLKs (value 011).\n\n## F. Misconceptions\n| Misconception | Correction |\n|---|---|\n| \"The crystal can be 4 MHz and PLL still works.\" | With PLL (or ISP) FOSC must be 10–25 MHz. |\n| \"PCLK always equals CCLK.\" | After reset PCLK = CCLK/4; software must program APBDIV. |\n| \"Writing PLLCON takes effect immediately.\" | Only after a valid 0xAA/0x55 feed. |\n| \"Connect PLL right after enabling.\" | Wait for PLOCK. |\n| \"VPBDIV is a different register.\" | Same function; NXP UM10139 calls it APBDIV. |\n| \"Max CCLK is set by PLL range.\" | Device max is 60 MHz; the PLL could produce more. |\n\n## H. AI grounding card (ES.LPC2148.001)\n> LPC214x clocks `[V-PRIMARY UM10139 Rev4 Ch.4]`: FOSC 1–30 MHz (crystal) / 1–50 (slave); with PLL or ISP: 10–25 MHz. PLL0: CCLK = M·FOSC (M=1–32, MSEL=M−1); FCCO = CCLK·2P ∈ [156,320] MHz; P∈{1,2,4,8} ↔ PSEL 00..11; CCLK ≤ 60 MHz. PLLCFG 0xE01F C084 (MSEL[4:0], PSEL[6:5]); PLLCON 0xE01F C080 (PLLE b0, PLLC b1); PLLSTAT 0xE01F C088 (PLOCK b10); PLLFEED 0xE01F C08C: write 0xAA,0x55 consecutively, IRQs off. Order: configure→enable→feed→wait PLOCK→connect→feed. APBDIV 0xE01F C100: 00 PCLK=CCLK/4 (reset), 01 =CCLK, 10 =CCLK/2, 11 ignored. PCONP bit12=ADC0, bit20=ADC1. MAMTIM: <20 MHz 1, 20–40 MHz 2, >40 MHz 3 CCLK. Example: 12 MHz→60 MHz: M=5, P=2, PLLCFG=0x24, FCCO=240. Misconceptions: PCLK≠CCLK at reset; feed required; wait lock.\n\n## I. Sources — UM10139 Rev.4 §3.9, §4.4–4.11, Table 20–34 (primary, read). Status: primary-verified for everything above; the PCONP reset value is inconsistent in the manual (Table 11 says 0x03BE; Table 29 says 0x0018 17BE) — see audit.\n\n---",
+      "question_ids": [
+        "QB-LPC001-01",
+        "QB-LPC001-02",
+        "QB-LPC001-03",
+        "QB-LPC001-04",
+        "QB-LPC001-05"
+      ]
+    },
+    {
+      "concept_id": "ES.LPC2148.002",
+      "title": "LPC2148 ADC architecture and operation",
+      "compact_card": {
+        "concept_id": "ES.LPC2148.002",
+        "title": "LPC2148 ADC architecture and operation",
+        "subject_aliases": [
+          "Embedded System Design",
+          "LPC214x"
+        ],
+        "topic_aliases": [
+          "AD0",
+          "AD1",
+          "ADC0",
+          "ADC1",
+          "AD0CR",
+          "AD0GDR",
+          "burst mode",
+          "SAR ADC",
+          "quantisation"
+        ],
+        "prerequisites": [
+          "ES.LPC2148.001",
+          "ES.ARM7.004"
+        ],
+        "related_concepts": [
+          "DAC AOUT",
+          "PINSEL",
+          "timer match trigger",
+          "VIC"
+        ],
+        "core_facts": [
+          {
+            "id": "F1",
+            "text": "LPC2148 has two 10-bit ADCs with 14 analog inputs in total and conversion time as low as 2.44 us; one 10-bit DAC.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 section 1.2, Table 1"
+          },
+          {
+            "id": "F2",
+            "text": "ADC0 base 0xE003 4000; ADC1 base 0xE006 0000.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 2"
+          },
+          {
+            "id": "F3",
+            "text": "ADC0 channels (6): AD0.1 P0.28, AD0.2 P0.29, AD0.3 P0.30, AD0.4 P0.25 (shared with AOUT), AD0.6 P0.4, AD0.7 P0.5. AD0.0 and AD0.5 are not on the LPC2148 pin list.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Fig 15, Table 35",
+            "note": "AD0.0/AD0.5 absence is inferred from their absence in the pin list; block diagram label is generic"
+          },
+          {
+            "id": "F4",
+            "text": "ADC1 channels (8): AD1.0 P0.6, AD1.1 P0.8, AD1.2 P0.10, AD1.3 P0.12, AD1.4 P0.13, AD1.5 P0.15, AD1.6 P0.21, AD1.7 P0.22.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Fig 15"
+          },
+          {
+            "id": "F5",
+            "text": "PINSEL selection bits checked against Tables 37–38: AD0.1 PINSEL1[25:24]=01; AD0.2 [27:26]=01; AD0.3 [29:28]=01; AD0.4 [19:18]=01; AD0.6 PINSEL0[9:8]=11; AD0.7 [11:10]=11; AD1.0 [13:12]=11; AD1.1 [17:16]=11; AD1.2 [21:20]=11; AD1.3 [25:24]=11; AD1.4 [27:26]=11; AD1.5 [31:30]=11; AD1.6 PINSEL1[11:10]=10; AD1.7 [13:12]=01.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Tables 37–38 pp.59–62"
+          },
+          {
+            "id": "F6",
+            "text": "AD0CR fields: SEL 7:0, CLKDIV 15:8, BURST 16, CLKS 19:17, PDN 21, START 26:24, EDGE 27. Bits 23:22 reserved; write zero. In software-controlled mode select one channel; BURST=1 requires START=000.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 280 pp.288–289"
+          },
+          {
+            "id": "F7",
+            "text": "ADC clock = PCLK/(CLKDIV+1) and must be <= 4.5 MHz.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 280 p.288"
+          },
+          {
+            "id": "F8",
+            "text": "CLKS (burst): 000=11 clocks/10 bits ... 111=4 clocks/3 bits. Software-controlled conversion takes 11 clocks.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 280 p.288"
+          },
+          {
+            "id": "F9",
+            "text": "GDR: RESULT 15:6, CHN 26:24, OVERRUN 30 (burst), DONE 31; reading clears DONE and OVERRUN. DRn has no CHN field; bits 29:16 reserved. GDR DONE is also affected by ADCR writes.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Tables 281, 285 pp.289,292"
+          },
+          {
+            "id": "F10",
+            "text": "Register offsets from base: CR 0x00, GDR 0x04, INTEN 0x0C, DR0-7 0x10+4n, STAT 0x30.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 279 p.287"
+          },
+          {
+            "id": "F11",
+            "text": "PCONP bit 12 (ADC0)/bit 20 (ADC1) must be 1 for register access; default after reset is enabled.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 31, 4.9.4"
+          },
+          {
+            "id": "F12",
+            "text": "ADC VIC channels: ADC0=18, ADC1=21.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 54 p.70"
+          },
+          {
+            "id": "F13",
+            "text": "Select the ADC analog function in PINSEL; digital selection disconnects the ADC hardware from the pin for valid measurements.",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 §19.5.3 p.293"
+          }
+        ],
+        "equations_and_applicability": [
+          {
+            "equation": "f_ADC = PCLK/(CLKDIV+1) <= 4.5 MHz",
+            "variables": {
+              "PCLK": "Hz",
+              "CLKDIV": "0..255"
+            },
+            "assumptions": [
+              "integer divider"
+            ],
+            "applicability": "both ADCs",
+            "status": "primary-verified",
+            "source": "S-NXP-UM10139-R4 Table 280"
+          },
+          {
+            "equation": "t_conv = 11 / f_ADC (10-bit)",
+            "variables": {},
+            "assumptions": [
+              "software or burst CLKS=000"
+            ],
+            "applicability": "2.44 us = 11/4.5 MHz",
+            "status": "derived"
+          },
+          {
+            "equation": "f_sample_max = f_ADC / 11",
+            "variables": {},
+            "assumptions": [
+              "single channel",
+              "ignores software overhead"
+            ],
+            "applicability": "upper bound",
+            "status": "derived"
+          },
+          {
+            "equation": "LSB = VREF / 1024",
+            "variables": {
+              "VREF": "V"
+            },
+            "assumptions": [
+              "ideal 10-bit"
+            ],
+            "applicability": "3.223 mV at 3.3 V; ignores offset/gain/INL/DNL",
+            "status": "derived"
+          },
+          {
+            "equation": "code ~ floor(Vin/VREF * 1024), clipped 0..1023",
+            "variables": {},
+            "assumptions": [
+              "VSSA=0",
+              "ideal transfer"
+            ],
+            "applicability": "convention open (x1023 alternative); verify against datasheet",
+            "status": "secondary-corroborated"
+          },
+          {
+            "equation": "SQNR ~ 6.02*N + 1.76 dB",
+            "variables": {
+              "N": "bits"
+            },
+            "assumptions": [
+              "full-scale sine",
+              "ideal uniform quantiser"
+            ],
+            "applicability": "61.96 dB for N=10",
+            "status": "unverified-model-knowledge"
+          }
+        ],
+        "working_principle_or_algorithm": "Enable ADC (PCONP). Set PINSEL for channel. Compute CLKDIV=ceil(PCLK/4.5MHz)-1. Write AD0CR: SEL=1<<ch, CLKDIV, PDN=1, BURST=0. Set START=001. Poll by reading the volatile data register into a local uint32_t snapshot until snapshot DONE=1; extract RESULT=(snapshot>>6)&0x3FF from that same read. Convert V=RESULT*VREF/1024 (state convention).",
+        "worked_examples": [
+          {
+            "id": "WE-LPC002-1",
+            "problem": "PCLK=15 MHz: CLKDIV, conversion time, max sample rate?",
+            "given": {
+              "PCLK": 15000000.0
+            },
+            "steps": [
+              "15/4.5=3.33 -> divisor>=4 -> CLKDIV=3",
+              "f_ADC=3.75 MHz",
+              "t=11/3.75 us=2.933 us",
+              "f_s=340.9 kS/s"
+            ],
+            "final_answer": "CLKDIV=3; 2.933 us; 340.9 kS/s",
+            "verification": "CLKDIV=2 gives 5 MHz > 4.5"
+          },
+          {
+            "id": "WE-LPC002-2",
+            "problem": "PCLK=60 MHz: CLKDIV and conversion time?",
+            "given": {
+              "PCLK": 60000000.0
+            },
+            "steps": [
+              "60/4.5=13.33 -> divisor 14 -> CLKDIV=13",
+              "f_ADC=4.2857 MHz",
+              "t=2.567 us"
+            ],
+            "final_answer": "CLKDIV=13; 2.567 us; 389.6 kS/s",
+            "verification": "divisor 13 -> 4.615 MHz > 4.5"
+          },
+          {
+            "id": "WE-LPC002-3",
+            "problem": "VREF=3.3 V, Vin=2.5 V: code and error?",
+            "given": {
+              "VREF": 3.3,
+              "Vin": 2.5
+            },
+            "steps": [
+              "LSB=3.2227 mV",
+              "2.5/3.3*1024=775.76 -> code 775",
+              "775*LSB=2.4976 V; error -2.4 mV"
+            ],
+            "final_answer": "775 (0x307); error < 1 LSB",
+            "verification": "776*LSB=2.5008 V >= 2.5"
+          },
+          {
+            "id": "WE-LPC002-4",
+            "problem": "AD0GDR=0x80008000: DONE and result?",
+            "given": {
+              "AD0GDR": "0x80008000"
+            },
+            "steps": [
+              "bit31=1 DONE",
+              "(reg>>6)&0x3FF = 0x02000200 & 0x3FF = 0x200 = 512",
+              "1.65 V at 3.3 V"
+            ],
+            "final_answer": "512",
+            "verification": "0x200<<6=0x8000"
+          }
+        ],
+        "common_misconceptions": [
+          {
+            "misconception": "ADC0 has AD0.0-AD0.7 on LPC2148",
+            "correction": "Six channels: AD0.1-.4, .6, .7."
+          },
+          {
+            "misconception": "ADC clock=PCLK/CLKDIV",
+            "correction": "PCLK/(CLKDIV+1)."
+          },
+          {
+            "misconception": "ADC clock may equal 60 MHz",
+            "correction": "<=4.5 MHz."
+          },
+          {
+            "misconception": "Conversion in one clock",
+            "correction": "11 clocks for 10 bits."
+          },
+          {
+            "misconception": "AD0.4 and AOUT simultaneously on P0.25",
+            "correction": "Shared pin."
+          },
+          {
+            "misconception": "Resolution is 10 mV",
+            "correction": "VREF/1024."
+          },
+          {
+            "misconception": "DONE persists after reading",
+            "correction": "Reading clears DONE."
+          }
+        ],
+        "diagram_specifications": [
+          {
+            "id": "D-LPC002-1",
+            "type": "block",
+            "format": "mermaid",
+            "description": "6 analog pins -> mux (SEL) -> S/H -> SAR core (clock PCLK/(CLKDIV+1)) -> result registers -> interrupt."
+          },
+          {
+            "id": "D-LPC002-2",
+            "type": "sequence",
+            "format": "mermaid",
+            "description": "SW writes AD0CR, START=001, ADC converts 11 clocks, DONE set, SW reads result."
+          },
+          {
+            "id": "D-LPC002-3",
+            "type": "register_layout",
+            "format": "table",
+            "description": "AD0CR and result register bit fields."
+          }
+        ],
+        "sources": [
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "1.2, Table 1, Table 2, Fig 15, Table 31, Table 35 (partial)"
+          },
+          {
+            "id": "S-SEC-ADC-LECTURE",
+            "section": "register field excerpts"
+          },
+          {
+            "id": "S-SEC-OCFREAKS-ADC",
+            "section": "conversion formula and burst example"
+          },
+          {
+            "id": "S-NXP-UM10139-R4",
+            "section": "Tables 37–38, 54, 279–285; §19.5.3; pp.59–62,70,287–293"
+          }
+        ],
+        "verification_status": "partial source audit: ADC register tables, pin selections, VIC channels verified; electrical limits, errata and other claims pending",
+        "unresolved_claims": [
+          "VREF allowed range and maximum input voltage unverified (Rev.3 changelog says max voltage was updated in the ADC pin table)",
+          "Transfer-function convention x1024 vs x1023 unresolved",
+          "Burst-mode global data register reliability on LPC2148 unverified (another family has errata)",
+          "Block diagram label AD0[4:0] vs absent AD0.0 pin: resolved by count only"
+        ],
+        "version": "0.1.1-pilot",
+        "reuse_and_attribution": "Original explanatory text written for Acadex. Facts from NXP/ARM documents are cited by identifier only; no passages or figures reproduced. NXP and ARM documents remain under their owners' copyright/terms; check terms before quoting beyond short factual references. Diagrams are original (Mermaid)."
+      },
+      "master_reference_markdown": "# ES.LPC2148.002 — ADC architecture and operation\n\n> **Verification warning (v0.1.1).** ADC register and pin-selection tables and VIC channel assignments have been directly checked against UM10139 Rev.4 pp.59–62, 70, 287–293. Electrical limits, errata and hardware testing remain open.\n\n## A. Identity\n- **ID:** ES.LPC2148.002  **Aliases:** AD0, AD1, A/D converter, ADC0, ADC1, successive approximation ADC  **Prerequisites:** ES.LPC2148.001, ES.ARM7.004 (for interrupts)  **Related:** DAC (AOUT), timers (match triggers), PINSEL  **Difficulty:** Intermediate\n\n## B. Foundational\n\n**Resources** `[V-PRIMARY]` (UM10139 §1.2, Table 1): LPC2148 has two 10-bit ADCs with a **total of 14 analog inputs**, conversion time as low as **2.44 µs per channel**, plus one 10-bit DAC. LPC2141/2 have one ADC with 6 channels; LPC2144/6/8 have two ADCs, 14 channels in total. Since ADC1 has AD1.0–AD1.7 (8 inputs), ADC0 has 6 `[DERIVED]`.\n\n**Architecture.** 10-bit successive approximation register (SAR) ADC with an analog multiplexer in front, sample-and-hold, a DAC-based comparison loop and result registers; ADC0 at APB peripheral #13 base **0xE003 4000**, ADC1 at peripheral #24 base **0xE006 0000** `[V-PRIMARY]` (UM10139 Table 2). Internals (SAR loop, S/H) are standard SAR theory `[UNVERIFIED]` for this device.\n\n**Channel mapping — LPC2148 (pins from UM10139 Fig 15 and Table 35) `[V-PRIMARY]`:**\n\n| ADC input | Port pin | LQFP64 pin* | PINSEL register & bits `[V-PRIMARY]` | PINSEL value |\n|---|---|---|---|---|\n| AD0.1 | P0.28 | – | PINSEL1[25:24] | 01 |\n| AD0.2 | P0.29 | – | PINSEL1[27:26] | 01 |\n| AD0.3 | P0.30 | – | PINSEL1[29:28] | 01 |\n| AD0.4 | P0.25 (shared with AOUT) | – | PINSEL1[19:18] | 01 (10 = AOUT) |\n| AD0.6 | P0.4 | 27 | PINSEL0[9:8] | 11 |\n| AD0.7 | P0.5 | 29 | PINSEL0[11:10] | 11 |\n| AD1.0 | P0.6 | 30 | PINSEL0[13:12] | 11 |\n| AD1.1 | P0.8 | 33 | PINSEL0[17:16] | 11 |\n| AD1.2 | P0.10 | – | PINSEL0[21:20] | 11 |\n| AD1.3 | P0.12 | – | PINSEL0[25:24] | 11 |\n| AD1.4 | P0.13 | – | PINSEL0[27:26] | 11 |\n| AD1.5 | P0.15 | – | PINSEL0[31:30] | 11 |\n| AD1.6 | P0.21 | – | PINSEL1[11:10] | 10 |\n| AD1.7 | P0.22 | – | PINSEL1[13:12] | 01 |\n\n\\*Pin numbers shown only where they appeared in the text read (Table 35 reached pin 33). Others left blank rather than guessed.\n\n**Derivation of the PINSEL columns.** Each port-0 pin uses 2 bits; PINSEL0 covers P0.0–P0.15, PINSEL1 covers P0.16–P0.31, so P0.n is at bits [2n+1 : 2n] of PINSEL0 (n ≤ 15) and [2(n−16)+1 : 2(n−16)] of PINSEL1. The *value* (01/10/11) is read from the position of the function in the pin name string, which lists functions in selection order after GPIO (00): e.g. \"P0.4/SCK0/CAP0.1/AD0.6\" ⇒ 01 SCK0, 10 CAP0.1, 11 AD0.6. This ordering convention is corroborated by two external code examples: P0.30/AD0.3 uses PINSEL1 |= (1<<28) (value 01) and P0.5/AD0.7 uses bits 11:10 = 11 `[V-SECONDARY]`. All 14 selection entries were cross-checked against UM10139 Rev.4 Tables 37–38, pp.59–62 in v0.1.1.\n\n**Not present on LPC2148:** AD0.0 and AD0.5 — they appear in no pin name in Fig 15 `[V-PRIMARY]`; the generic block diagram label \"AD0[7:6], AD0[4:0]\" could suggest AD0.0, which is not brought out on the pin list: **ambiguity noted** (see audit). The 6 + 8 = 14 count resolves it.\n\n**Analog input behaviour.** For AD0.6/AD0.7/AD1.x pins the manual says \"This analog input is always connected to its pin\" `[V-PRIMARY]` (Table 35). Practical consequence: selecting the ADC function in PINSEL (and not leaving the pin as digital GPIO with a floating/active digital input) matters for accuracy — UM10139 §19.5.3 explicitly requires analog function selection for valid ADC readings; a digital function disconnects the ADC path. Prefer this operational rule over the ambiguous pin-description wording.\n\n**Register summary** (`AD0xxx`; ADC1 is `AD1xxx` at 0xE006 0000):\n\n| Register | Address (ADC0) | Notes |\n|---|---|---|\n| AD0CR | 0xE003 4000 | Control `[V-PRIMARY: Table 279]` |\n| AD0GDR | 0xE003 4004 | Global data `[V-PRIMARY: Table 279]` |\n| AD0INTEN | 0xE003 400C | Interrupt enable `[V-PRIMARY: Table 279]` |\n| AD0DR0…AD0DR7 | 0xE003 4010 + 4·n | Per-channel results `[V-PRIMARY: Table 279]` |\n| AD0STAT | 0xE003 4030 | Status `[V-PRIMARY: Table 279]` |\n\nBase addresses and offsets checked against Table 279 (p.287). All peripheral register addresses are word-aligned, and word/half-word registers must be accessed all at once (no separate byte access) `[V-PRIMARY]` (UM10139 §2.1).\n\n**AD0CR bit fields** (`[V-PRIMARY]`: UM10139 Table 280, pp.288–289):\n\n| Bits | Field | Function |\n|---|---|---|\n| 7:0 | SEL | Channel select mask; bit x selects ADx.x. In software-controlled mode **exactly one bit should be set** (more bits would be burst-mode scan) `[V-PRIMARY]` |\n| 15:8 | CLKDIV | ADC clock = PCLK / (CLKDIV + 1), **must be ≤ 4.5 MHz** |\n| 16 | BURST | 1 = repeated conversions on selected channels; 0 = software/hardware-started single conversion |\n| 19:17 | CLKS | Burst-mode only: 000 → 11 clocks/10 bits … 111 → 4 clocks/3 bits (each step lowers clocks and accuracy by 1) |\n| 20 | – | Reserved |\n| 21 | PDN | 1 = operational, 0 = power-down |\n| 23:22 | Reserved | Write zero; readback unspecified. `[V-PRIMARY]` |\n| 26:24 | START | 000 none; 001 start now; 010–111 hardware triggers (selected pin/timer match edges) `[V-PRIMARY]` |\n| 27 | EDGE | Hardware trigger edge: 0 rising, 1 falling `[V-PRIMARY]` |\n\n**Result registers** `[V-PRIMARY]` (Tables 281, 285). CHN exists only in GDR; channel-specific DRn has reserved bits 29:16:\n\n| Bits | Field | Meaning |\n|---|---|---|\n| 5:0 | – | Reserved |\n| 15:6 | RESULT (V/VREF) | 10-bit binary fraction: pin voltage / VREF (valid when DONE = 1) |\n| 26:24 | CHN | Channel that produced the result (GDR) |\n| 30 | OVERRUN | Previous result overwritten unread (burst) |\n| 31 | DONE | Conversion complete; cleared on register read. For GDR, writing ADCR also affects DONE; see Table 281. `[V-PRIMARY]` |\n\n**Software-controlled conversion time** = 11 ADC clocks for a full 10-bit result `[V-PRIMARY]` (Table 280) — consistent with the manual's 2.44 µs: 11 / 4.5 MHz = 2.444 µs `[DERIVED]` ✓. This arithmetic is a strong independent check that the 4.5 MHz and 11-clock figures are mutually consistent.\n\n**Operation — polled, software-controlled (single channel).**\n1. Ensure PCONP bit 12 (ADC0) or bit 20 (ADC1) = 1 (default after reset) `[V-PRIMARY]`.\n2. Select pin function in PINSEL (table above).\n3. Compute CLKDIV = ⌈PCLK / 4.5 MHz⌉ − 1 (so that PCLK/(CLKDIV+1) ≤ 4.5 MHz).\n4. Write AD0CR = (1 << channel) | (CLKDIV << 8) | (1 << 21) [PDN] with BURST = 0, START = 000.\n5. Set START = 001 (write AD0CR |= 1 << 24).\n6. Read the selected data register into a local unsigned 32-bit variable in each polling iteration; stop when the saved value has DONE bit 31 set.\n7. Extract RESULT = (reg >> 6) & 0x3FF from that same saved value; do not reread the hardware register after DONE is observed. Use a timeout in production.\n8. (Optional) clear START bits before the next trigger by writing START = 000 then 001.\n\n**Interrupt-driven operation.** ADC interrupt flag → VIC channel (ADC0 = 18, ADC1 = 21 `[V-PRIMARY: Table 54]`); enable via ADINTEN; DONE bit clears on read; in burst mode with several channels enable the interrupt of the *last-converted* channel and read all result registers (forum guidance, `[V-SECONDARY]`). Use of the global data register in burst/hardware-triggered modes is known to be unreliable on *another* NXP family (LPC11Cxx errata) — **not necessarily applicable to LPC2148; check the LPC2148 errata sheet** `[UNVERIFIED]`.\n\n```mermaid\nsequenceDiagram\n  participant SW as Software\n  participant CR as ADxCR\n  participant ADC as ADC core (SAR)\n  participant DR as ADxDRn / ADxGDR\n  SW->>CR: SEL, CLKDIV, PDN=1, BURST=0\n  SW->>CR: START=001\n  CR->>ADC: select channel, sample, start (11 ADC clocks)\n  ADC->>DR: RESULT[15:6], DONE=1, CHN\n  SW->>DR: poll DONE, read, extract RESULT\n  Note over DR: Reading clears DONE\n```\n\n## C. Technical — equations and applicability\n\n| # | Equation | Variables/units | Assumptions & applicability |\n|---|---|---|---|\n| E1 | f_ADC = PCLK / (CLKDIV + 1) | Hz | Integer CLKDIV 0–255; **requires f_ADC ≤ 4.5 MHz** |\n| E2 | t_conv = N_clk / f_ADC, N_clk = 11 (10-bit) | s | Software-controlled or burst with CLKS = 000; N_clk = 11 − CLKS_value in burst `[V-SECONDARY]` pattern |\n| E3 | f_sample,max = f_ADC / 11 | S/s | Single channel; excludes software overhead, sample/hold settling limits, source impedance |\n| E4 | LSB = VREF / 2¹⁰ = VREF / 1024 | V | Ideal 10-bit; nominal; ignores offset, gain, DNL/INL errors |\n| E5 | code = ⌊(Vin − VSSA)/(VREF − VSSA) × 1024⌋, clipped to 0…1023 | – | **Convention is an open point** — see below |\n| E6 | Vin ≈ code × LSB (mid-bin estimate under the stated floor model: (code + ½)·LSB) | V | Ideal ADC |\n| E7 | Quantisation error range ±½ LSB (after rounding convention) or 0…−1 LSB (floor convention) | V | Ideal transfer function, no noise |\n| E8 | SQNR_ideal ≈ 6.02·N + 1.76 dB (N = 10 → 61.96 dB) | dB | Full-scale sine, ideal N-bit converter, uniform quantisation noise `[UNVERIFIED citation: standard]` |\n| E9 | Nyquist: f_signal < f_s / 2 | Hz | Bandlimited signal; use anti-alias filter |\n\n**Open point on E5.** Secondary sources use `volts = result × VREF / 1024` (OCFreaks tutorial); the datasheet language is \"binary fraction V/VREF\". An alternative convention is ×1023 for full-scale mapping. Differences are ≤ 1 LSB (3.2 mV at 3.3 V). The authoritative transfer function should be taken from the electrical-characteristics/ADC description in the datasheet and manual. **Do not assert one convention as definitive in an exam answer; state your assumption.**\n\n## D. Worked examples\n\n**Example 1 — clock divider (PCLK = 15 MHz).** Need ≤ 4.5 MHz: 15/4.5 = 3.33 → divide by ≥ 4 → CLKDIV = 3 → f_ADC = 15/4 = 3.75 MHz ✓. t_conv = 11/3.75 MHz = 2.933 µs; f_sample,max = 3.75/11 = 340.9 kS/s.\n*Verification:* CLKDIV = 2 → 5 MHz > 4.5 ✗ (violates); CLKDIV = 3 → 3.75 MHz ✓. If CCLK has subsequently been configured to 60 MHz while APBDIV retains 00, PCLK is 15 MHz.\n\n**Example 2 — PCLK = 60 MHz.** 60/4.5 = 13.33 → divisor 14 → CLKDIV = 13 → f_ADC = 4.2857 MHz; t_conv = 11/4.2857 = 2.567 µs; f_s,max = 389.6 kS/s.\n*Verification:* divisor 13 gives 4.615 MHz > 4.5 ✗.\n\n**Example 3 — quantisation, VREF = 3.3 V.** LSB = 3.3/1024 = 3.2227 mV. Vin = 1.65 V → code = ⌊1.65/3.3 × 1024⌋ = ⌊512⌋ = 512 → RESULT = 0x200; the register value (bits 15:6) = 512 << 6 = 0x8000. Vin = 2.5 V → 2.5/3.3 × 1024 = 775.76 → code 775 (floor). Reconstructed voltage (code × LSB) = 775 × 3.2227 mV = 2.4976 V; error = −2.4 mV (< 1 LSB ✓).\n*Verification:* 776 × 3.2227 = 2.5008 V ≥ 2.5 so code 776 would correspond to ≥ 2.5 V; thus floor gives 775 ✓.\n\n**Example 4 — extracting result from register.** AD0GDR = 0x8000_8000 → DONE (bit 31) = 1; RESULT = (0x8000_8000 >> 6) & 0x3FF: 0x8000_8000 >> 6 = 0x0200_0200, and 0x0200_0200 & 0x3FF = 0x200 = 512 → Vin ≈ 1.65 V at VREF = 3.3 V. CHN (26:24) = 0 here; this is a synthetic register word, not evidence of an externally accessible AD0.0 pin.\n*Verification:* 0x200 << 6 = 0x8000 ✓ (matches low halfword).\n\n**Example 5 — resolution vs CLKS (burst).** CLKS = 010 ⇒ 9 clocks / 8 bits (`[V-SECONDARY]`). At f_ADC = 4 MHz: t = 9/4 µs = 2.25 µs; LSB = 3.3/256 = 12.9 mV.\n\n## E. Visuals — see sequence diagram; block diagram:\n\n```mermaid\nflowchart LR\n  P1[AD0.1 P0.28] --> MUX\n  P2[AD0.2 P0.29] --> MUX\n  P3[AD0.3 P0.30] --> MUX\n  P4[AD0.4 P0.25] --> MUX\n  P6[AD0.6 P0.4] --> MUX\n  P7[AD0.7 P0.5] --> MUX\n  MUX[Analog mux<br/>SEL 7:0] --> SH[Sample & hold] --> SAR[10-bit SAR core<br/>CLK = PCLK/(CLKDIV+1) ≤ 4.5 MHz] --> RES[ADDR0..7, GDR]\n  VR[VREF] --> SAR\n  RES --> INT[Interrupt → VIC]\n  CTL[AD0CR: SEL CLKDIV BURST CLKS PDN START] --> SAR\n```\n(ADC1 identical with AD1.0–AD1.7.)\n\n## F. Misconceptions\n| Misconception | Correction |\n|---|---|\n| \"ADC0 has 8 channels AD0.0–AD0.7 on LPC2148.\" | Only AD0.1, .2, .3, .4, .6, .7 (6); the 14-channel total = 6 + 8. |\n| \"ADC clock = PCLK/CLKDIV.\" | PCLK / (CLKDIV + 1). |\n| \"ADC clock = CCLK-based; 60 MHz is fine.\" | Must be ≤ 4.5 MHz after the PCLK division. |\n| \"Conversion takes one ADC clock.\" | 11 clocks for 10 bits. |\n| \"Setting several SEL bits converts several channels in a single software start.\" | In software-controlled mode use one bit; multiple bits need burst scan (verify). |\n| \"AD0.4 and AOUT can be used together.\" | Same pin P0.25; PINSEL selects one. |\n| \"Reading ADDR doesn't affect DONE.\" | Reading clears DONE `[V-SECONDARY]`. |\n| \"PINSEL isn't needed — the ADC pin is always connected.\" | Select the analog function: §19.5.3 explicitly rules out valid ADC readings with a digital function selected. |\n| \"Resolution = 10 mV.\" | Resolution = VREF/1024; at 3.3 V ≈ 3.22 mV. |\n\n## H. AI grounding card (ES.LPC2148.002)\n> LPC2148: two 10-bit SAR ADCs, 14 inputs total (UM10139 Rev4 Table 1) [V-PRIMARY]. ADC0 (base 0xE003 4000): AD0.1 P0.28, .2 P0.29, .3 P0.30, .4 P0.25 (shared AOUT), .6 P0.4, .7 P0.5 — no AD0.0/AD0.5. ADC1 (base 0xE006 0000): AD1.0 P0.6, .1 P0.8, .2 P0.10, .3 P0.12, .4 P0.13, .5 P0.15, .6 P0.21, .7 P0.22. Enable via PCONP bit12/bit20 (default 1). PINSEL select analog function (Tables 37–38 verified). AD0CR [V-PRIMARY]: SEL 7:0, CLKDIV 15:8, BURST 16, CLKS 19:17, PDN 21, reserved 23:22, START 26:24, EDGE 27. f_ADC=PCLK/(CLKDIV+1) ≤ 4.5 MHz. Software conversion = 11 clocks (2.44 µs at 4.5 MHz [V-PRIMARY 2.44 µs]). Data reg: RESULT[15:6], CHN[26:24], OVERRUN[30], DONE[31]; reading clears DONE. LSB=VREF/1024 (3.22 mV @3.3 V); code≈⌊Vin/VREF·1024⌋ (convention ±1 LSB open). CLKDIV example: PCLK 15 MHz → CLKDIV=3 (3.75 MHz, 340.9 kS/s); PCLK 60 MHz → CLKDIV=13 (4.286 MHz). Register offsets and VIC channel numbers (ADC0=18, ADC1=21) verified against Tables 279 and 54. Poll into a local snapshot and extract from the same DONE=1 read. Misconceptions: 8 ch on ADC0; CLKDIV off-by-one; 4.5 MHz limit.\n\n## I. Sources — UM10139 Rev.4 pp.1–53 (primary: Table 1, Table 2, §1.2, Fig 15, Table 35 up to AD1.1, Table 31); tutorials/lecture notes (secondary); v0.1.1 additionally inspected UM10139 pp.59–62, 70, 287–293. Electrical characteristics and errata remain open.\n\n---",
+      "question_ids": [
+        "QB-LPC002-01",
+        "QB-LPC002-02",
+        "QB-LPC002-03",
+        "QB-LPC002-04",
+        "QB-LPC002-05",
+        "QB-LPC002-06",
+        "QB-LPC002-07",
+        "QB-LPC002-08",
+        "QB-LPC002-09"
+      ]
+    }
+  ],
+  "question_bank": {
+    "note": "All questions are original and AI-generated, not previous-year questions. Answer keys inherit uncertainty from the concept cards; numerical answers were recomputed in a script (see audit).",
+    "count": 42,
+    "questions": [
+      {
+        "question_id": "QB-FND001-01",
+        "concept_id": "ES.FND.001",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "Define an embedded system and give two defining constraints.",
+        "reference_answer": "A computing system built into a larger product to perform dedicated functions, typically under constraints such as cost, power, size, memory and often real-time deadlines.",
+        "expected_answer_points": [
+          "dedicated function",
+          "embedded in larger product",
+          "two valid constraints"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "definition",
+            "marks": 1
+          },
+          {
+            "criterion": "two constraints",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-FND001-02",
+        "concept_id": "ES.FND.001",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Explain why design metrics of an embedded system conflict, with three examples.",
+        "reference_answer": "Metrics such as cost, power, performance, size, flexibility and time-to-market cannot all be optimised together. Examples: higher clock raises performance but also power; custom ASIC lowers unit cost at volume but raises NRE and time-to-market; small memory lowers cost but limits features and flexibility.",
+        "expected_answer_points": [
+          "metrics listed",
+          "trade-off principle",
+          "three correct examples"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "list of metrics",
+            "marks": 1
+          },
+          {
+            "criterion": "trade-off principle",
+            "marks": 1
+          },
+          {
+            "criterion": "three examples (1 each)",
+            "marks": 3
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-FND001-03",
+        "concept_id": "ES.FND.001",
+        "type": "numerical",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Tasks have (C,T) in ms: (2,10), (3,20), (5,50). Compute utilisation and test RMS schedulability.",
+        "reference_answer": "U = 0.2 + 0.15 + 0.1 = 0.45; RMS bound for n=3 is 0.7798; 0.45 <= 0.7798 so schedulable (sufficient test).",
+        "expected_answer_points": [
+          "formula U=sum C/T",
+          "U=0.45",
+          "bound 0.7798",
+          "conclusion with assumptions"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "formula",
+            "marks": 1
+          },
+          {
+            "criterion": "U",
+            "marks": 1
+          },
+          {
+            "criterion": "bound",
+            "marks": 1
+          },
+          {
+            "criterion": "conclusion",
+            "marks": 1
+          },
+          {
+            "criterion": "states assumptions (independent periodic, D=T)",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "2/10=0.2",
+            "3/20=0.15",
+            "5/50=0.1",
+            "sum=0.45",
+            "3(2^(1/3)-1)=0.7798"
+          ],
+          "answer": "U=0.45 schedulable",
+          "verification": "hyperperiod 100 ms: 10*2+5*3+2*5=45 ms -> 0.45"
+        }
+      },
+      {
+        "question_id": "QB-FND001-04",
+        "concept_id": "ES.FND.001",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "Does real-time mean fast? Justify.",
+        "reference_answer": "No. Real-time means the response is guaranteed within a deadline; a slow system with bounded response can be real-time while a fast one with unbounded worst-case latency is not.",
+        "expected_answer_points": [
+          "bounded response",
+          "deadline",
+          "counter-example"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "correct claim",
+            "marks": 1
+          },
+          {
+            "criterion": "justification",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-FND002-01",
+        "concept_id": "ES.FND.002",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "State the key difference between Von Neumann and Harvard architectures.",
+        "reference_answer": "Von Neumann uses a single memory and bus for code and data; Harvard uses separate memories/buses so fetch and data access can overlap.",
+        "expected_answer_points": [
+          "unified vs separate",
+          "overlap of access"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "VN",
+            "marks": 1
+          },
+          {
+            "criterion": "Harvard",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-FND002-02",
+        "concept_id": "ES.FND.002",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Compare Von Neumann, Harvard and modified Harvard architectures. Where does the ARM7TDMI core interface fit?",
+        "reference_answer": "Compare memory, buses, simultaneous access, cost, examples. Modified Harvard has split paths near CPU but unified address space. ARM7TDMI(-S) core interface is single-bus Von Neumann (confirm in TRM); LPC2148 has unified address map; MAM buffers do not make it Harvard.",
+        "expected_answer_points": [
+          "three definitions",
+          "comparison on at least 3 attributes",
+          "ARM7 placement",
+          "MAM clarification"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "definitions",
+            "marks": 2
+          },
+          {
+            "criterion": "comparison",
+            "marks": 1
+          },
+          {
+            "criterion": "ARM7 placement",
+            "marks": 1
+          },
+          {
+            "criterion": "modified Harvard clarity",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "caution": "ARM7 bus-structure claim is secondary-corroborated."
+      },
+      {
+        "question_id": "QB-FND002-03",
+        "concept_id": "ES.FND.002",
+        "type": "numerical",
+        "marks": 3,
+        "difficulty": "easy",
+        "question": "If 40% of instructions access data, compute bus cycles per instruction for a single-bus and a two-bus design using the toy model.",
+        "reference_answer": "VN = 1 + 0.4 = 1.4; Harvard = max(1,0.4) = 1.0.",
+        "expected_answer_points": [
+          "formulas",
+          "values",
+          "assumptions stated"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "VN",
+            "marks": 1
+          },
+          {
+            "criterion": "Harvard",
+            "marks": 1
+          },
+          {
+            "criterion": "assumptions",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "1+0.4=1.4",
+            "max(1,0.4)=1"
+          ],
+          "answer": "1.4 vs 1.0",
+          "verification": "1000 instr: 1400 vs 1000 cycles"
+        }
+      },
+      {
+        "question_id": "QB-FND002-04",
+        "concept_id": "ES.FND.002",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "medium",
+        "question": "Does a separate instruction cache and data cache make a processor Harvard?",
+        "reference_answer": "No - it is modified Harvard: split near the CPU with a unified address space behind.",
+        "expected_answer_points": [
+          "modified Harvard",
+          "unified address space"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "answer",
+            "marks": 1
+          },
+          {
+            "criterion": "reason",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7001-01",
+        "concept_id": "ES.ARM7.001",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "List the seven ARM7TDMI processor modes.",
+        "reference_answer": "User, FIQ, IRQ, Supervisor, Abort, Undefined, System.",
+        "expected_answer_points": [
+          "all seven"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "7 correct=2, 5-6 correct=1",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7001-02",
+        "concept_id": "ES.ARM7.001",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Describe the ARM7TDMI register organisation including banking. How many physical registers exist?",
+        "reference_answer": "Sixteen visible per mode; R0-R7 shared; R8-R12 shared except FIQ; R13/R14 banked per exception mode; FIQ banks R8-R14; R15 PC; CPSR plus five SPSRs. 31 general-purpose + 6 status = 37.",
+        "expected_answer_points": [
+          "16 visible",
+          "banking rules",
+          "SPSR list",
+          "total 37"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "visible set",
+            "marks": 1
+          },
+          {
+            "criterion": "banking",
+            "marks": 2
+          },
+          {
+            "criterion": "SPSR/CPSR",
+            "marks": 1
+          },
+          {
+            "criterion": "count",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "derivation": "16+7+8=31 GPR; 1+5=6 status"
+      },
+      {
+        "question_id": "QB-ARM7001-03",
+        "concept_id": "ES.ARM7.001",
+        "type": "ten_mark",
+        "marks": 10,
+        "difficulty": "hard",
+        "question": "Draw and explain the CPSR layout. Explain the effect of the I, F, T and M bits and give the CPSR value after reset.",
+        "reference_answer": "N31 Z30 C29 V28; 27:8 reserved; I7 F6 T5 M[4:0]. I=1 disables IRQ; F=1 disables FIQ; T selects Thumb; M mode. Reset: SVC, ARM, I=F=1 -> 0xD3. Include mode encodings.",
+        "expected_answer_points": [
+          "layout",
+          "each bit effect",
+          "mode encodings",
+          "reset value 0xD3",
+          "derivation"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "layout diagram",
+            "marks": 3
+          },
+          {
+            "criterion": "I/F/T/M effects",
+            "marks": 3
+          },
+          {
+            "criterion": "mode encodings",
+            "marks": 2
+          },
+          {
+            "criterion": "reset value with derivation",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "caution": "Bit details unverified-model-knowledge pending TRM check."
+      },
+      {
+        "question_id": "QB-ARM7001-04",
+        "concept_id": "ES.ARM7.001",
+        "type": "numerical",
+        "marks": 3,
+        "difficulty": "medium",
+        "question": "Decode CPSR = 0x200000D7.",
+        "reference_answer": "N=0,Z=0,C=1,V=0; I=1,F=1,T=0; M=10111 = Abort mode.",
+        "expected_answer_points": [
+          "flags",
+          "control bits",
+          "mode"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "flags",
+            "marks": 1
+          },
+          {
+            "criterion": "I,F,T",
+            "marks": 1
+          },
+          {
+            "criterion": "mode",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "0x2 -> 0010: C=1",
+            "0xD7=1101 0111 -> I=1,F=1,T=0,M=10111"
+          ],
+          "answer": "C set; IRQ and FIQ disabled; ARM state; Abort mode",
+          "verification": "0x20000000+0x80+0x40+0x17=0x200000D7"
+        }
+      },
+      {
+        "question_id": "QB-ARM7001-05",
+        "concept_id": "ES.ARM7.001",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "medium",
+        "question": "Why does FIQ bank R8-R12 too?",
+        "reference_answer": "So a short FIQ handler can use five registers without saving them, reducing latency.",
+        "expected_answer_points": [
+          "banked R8-R12",
+          "no save/restore"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "point",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7002-01",
+        "concept_id": "ES.ARM7.002",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "Which CPSR bit selects ARM or Thumb state? Which value is Thumb?",
+        "reference_answer": "T bit (bit 5); 1 = Thumb.",
+        "expected_answer_points": [
+          "bit 5",
+          "1=Thumb"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "bit",
+            "marks": 1
+          },
+          {
+            "criterion": "value",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7002-02",
+        "concept_id": "ES.ARM7.002",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Differentiate ARM state and Thumb state, and explain how the processor switches.",
+        "reference_answer": "16 vs 32 bit instructions, density, conditional execution, PC offset, alignment; switching with BX using bit 0; exceptions always enter ARM state. Note that Thumb advantage depends on memory width.",
+        "expected_answer_points": [
+          "width",
+          "density",
+          "BX bit0",
+          "exception entry ARM",
+          "performance caveat"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "comparison",
+            "marks": 2
+          },
+          {
+            "criterion": "BX switching",
+            "marks": 1
+          },
+          {
+            "criterion": "exception entry",
+            "marks": 1
+          },
+          {
+            "criterion": "caveat",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7002-03",
+        "concept_id": "ES.ARM7.002",
+        "type": "numerical",
+        "marks": 3,
+        "difficulty": "easy",
+        "question": "A Thumb routine is at 0x00004200. What value should be in Rm for BX Rm?",
+        "reference_answer": "0x00004201",
+        "expected_answer_points": [
+          "set bit 0"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "value",
+            "marks": 2
+          },
+          {
+            "criterion": "reason",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "0x4200|1=0x4201"
+          ],
+          "answer": "0x00004201",
+          "verification": "bit0=1"
+        }
+      },
+      {
+        "question_id": "QB-ARM7002-04",
+        "concept_id": "ES.ARM7.002",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "medium",
+        "question": "Is Thumb a processor mode?",
+        "reference_answer": "No; it is an instruction-set state selected by T; modes are the seven privilege/exception modes.",
+        "expected_answer_points": [
+          "state vs mode"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "answer",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7003-01",
+        "concept_id": "ES.ARM7.003",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "Name the stages of the ARM7TDMI pipeline.",
+        "reference_answer": "Fetch, Decode, Execute.",
+        "expected_answer_points": [
+          "three stages"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "stages",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7003-02",
+        "concept_id": "ES.ARM7.003",
+        "type": "numerical",
+        "marks": 3,
+        "difficulty": "medium",
+        "question": "An ARM-state instruction MOV R0, PC is at 0x00000300. What is R0? What if it were Thumb at the same address?",
+        "reference_answer": "ARM: 0x308; Thumb: 0x304.",
+        "expected_answer_points": [
+          "+8 and +4 rules"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "ARM",
+            "marks": 1
+          },
+          {
+            "criterion": "Thumb",
+            "marks": 1
+          },
+          {
+            "criterion": "reason",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "ARM: 0x300+8",
+            "Thumb: 0x300+4"
+          ],
+          "answer": "0x308 / 0x304",
+          "verification": "PC points to fetch stage"
+        }
+      },
+      {
+        "question_id": "QB-ARM7003-03",
+        "concept_id": "ES.ARM7.003",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Explain how pipelining affects the PC value and branch execution on ARM7TDMI.",
+        "reference_answer": "Overlapped fetch/decode/execute; PC two instructions ahead; branch flushes pipeline; multi-cycle instructions stall; ideal 1 instr/cycle.",
+        "expected_answer_points": [
+          "overlap",
+          "PC offset",
+          "flush",
+          "stall"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "overlap",
+            "marks": 1
+          },
+          {
+            "criterion": "PC",
+            "marks": 2
+          },
+          {
+            "criterion": "branch",
+            "marks": 1
+          },
+          {
+            "criterion": "stall",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7004-01",
+        "concept_id": "ES.ARM7.004",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "Give the vector addresses of IRQ and FIQ on ARM7.",
+        "reference_answer": "IRQ 0x18; FIQ 0x1C.",
+        "expected_answer_points": [
+          "two addresses"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "each 1",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7004-02",
+        "concept_id": "ES.ARM7.004",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "List the actions performed by ARM7TDMI hardware when an IRQ is taken.",
+        "reference_answer": "Complete current instruction; copy CPSR to SPSR_irq; enter IRQ mode; clear T (ARM state); set I; save return value in LR_irq (IA+4); PC=0x18.",
+        "expected_answer_points": [
+          "SPSR",
+          "mode",
+          "T cleared",
+          "I set",
+          "LR",
+          "PC vector"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "Save CPSR to SPSR_irq",
+            "marks": 1
+          },
+          {
+            "criterion": "Enter IRQ mode and ARM state",
+            "marks": 1
+          },
+          {
+            "criterion": "Set I mask",
+            "marks": 1
+          },
+          {
+            "criterion": "Save LR_irq = next unexecuted address + 4",
+            "marks": 1
+          },
+          {
+            "criterion": "Branch to 0x18",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7004-03",
+        "concept_id": "ES.ARM7.004",
+        "type": "ten_mark",
+        "marks": 10,
+        "difficulty": "hard",
+        "question": "With a flowchart, explain IRQ handling on ARM7TDMI including the return instruction and why the offset is needed. Compare with return from data abort and SWI.",
+        "reference_answer": "Flow: assertion, entry actions, vector, handler, return. LR=IA+4 so SUBS PC,LR,#4 resumes at IA; S suffix restores CPSR from SPSR. Data abort LR=IA+8 return #8 to retry; SWI/Undef MOVS PC,LR. Derive offset from pipeline: PC=A+8 for executing A, IA=A+4.",
+        "expected_answer_points": [
+          "flowchart",
+          "LR=IA+4",
+          "SUBS PC,LR,#4",
+          "SPSR copy",
+          "data abort #8",
+          "SWI MOVS",
+          "pipeline derivation"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "flowchart",
+            "marks": 2
+          },
+          {
+            "criterion": "entry actions",
+            "marks": 2
+          },
+          {
+            "criterion": "LR/return semantics",
+            "marks": 3
+          },
+          {
+            "criterion": "comparison",
+            "marks": 2
+          },
+          {
+            "criterion": "derivation",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "caution": "LR offsets are secondary-corroborated."
+      },
+      {
+        "question_id": "QB-ARM7004-04",
+        "concept_id": "ES.ARM7.004",
+        "type": "numerical",
+        "marks": 4,
+        "difficulty": "medium",
+        "question": "An IRQ is taken when the instruction at 0x00001000 is executing (ARM state). Give LR_irq and the resume address. What happens if the handler uses MOVS PC, LR?",
+        "reference_answer": "IA=0x1004; LR_irq=0x1008; SUBS PC,LR,#4 -> 0x1004. With MOVS PC,LR execution resumes at 0x1008, skipping the instruction at 0x1004.",
+        "expected_answer_points": [
+          "IA",
+          "LR",
+          "correct return",
+          "bug consequence"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "IA",
+            "marks": 1
+          },
+          {
+            "criterion": "LR",
+            "marks": 1
+          },
+          {
+            "criterion": "return",
+            "marks": 1
+          },
+          {
+            "criterion": "bug",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "IA=0x1000+4=0x1004",
+            "LR=IA+4=0x1008",
+            "return=LR-4=0x1004"
+          ],
+          "answer": "LR=0x1008; resume 0x1004",
+          "verification": "PC at execute=0x1008"
+        }
+      },
+      {
+        "question_id": "QB-ARM7004-05",
+        "concept_id": "ES.ARM7.004",
+        "type": "numerical",
+        "marks": 3,
+        "difficulty": "medium",
+        "question": "A load at 0x00002000 causes a data abort. Give LR_abt and the instruction that retries the load.",
+        "reference_answer": "LR_abt=0x2008; SUBS PC, LR, #8.",
+        "expected_answer_points": [
+          "LR=IA+8",
+          "#8"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "LR",
+            "marks": 2
+          },
+          {
+            "criterion": "return",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "IA+8=0x2008",
+            "0x2008-8=0x2000"
+          ],
+          "answer": "0x2008; SUBS PC,LR,#8",
+          "verification": "PC at execute"
+        }
+      },
+      {
+        "question_id": "QB-ARM7004-06",
+        "concept_id": "ES.ARM7.004",
+        "type": "programming",
+        "marks": 6,
+        "difficulty": "hard",
+        "question": "Write an ARM-state IRQ handler skeleton that preserves R0-R3 and R12 and returns correctly. State assumptions.",
+        "reference_answer": "SUB LR,LR,#4; STMFD SP!,{R0-R3,R12,LR}; service; LDMFD SP!,{R0-R3,R12,PC}^. Assume SP_irq initialised and source cleared.",
+        "expected_answer_points": [
+          "adjust LR",
+          "save",
+          "clear source",
+          "restore with ^",
+          "assumptions"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "LR adjustment",
+            "marks": 2
+          },
+          {
+            "criterion": "save/restore",
+            "marks": 2
+          },
+          {
+            "criterion": "^ restores CPSR",
+            "marks": 1
+          },
+          {
+            "criterion": "assumptions",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "caution": "Idiom unverified-model-knowledge; verify with ARM docs."
+      },
+      {
+        "question_id": "QB-ARM7004-07",
+        "concept_id": "ES.ARM7.004",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "medium",
+        "question": "Why is the FIQ vector placed last in the table?",
+        "reference_answer": "So the FIQ handler can sit at 0x1C and execute directly without a branch; also has banked R8-R14.",
+        "expected_answer_points": [
+          "last address",
+          "no branch"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "points",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-ARM7004-08",
+        "concept_id": "ES.ARM7.004",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "hard",
+        "question": "What extra steps are required to allow nested IRQs on ARM7?",
+        "reference_answer": "Save LR_irq and SPSR_irq, switch to a mode with its own stack (SYS/SVC), then clear I; otherwise a second IRQ overwrites LR_irq/SPSR_irq.",
+        "expected_answer_points": [
+          "save LR/SPSR",
+          "change mode",
+          "then enable"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "points",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "caution": "General ARM practice, unverified in this pass."
+      },
+      {
+        "question_id": "QB-LPC001-01",
+        "concept_id": "ES.LPC2148.001",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "What input-frequency range must FOSC meet when the LPC2148 PLL is used?",
+        "reference_answer": "10 MHz to 25 MHz.",
+        "expected_answer_points": [
+          "range"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "range",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-LPC001-02",
+        "concept_id": "ES.LPC2148.001",
+        "type": "numerical",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "A 14.7456 MHz crystal is used. Can CCLK = 58.9824 MHz be generated? Give M, P, PLLCFG.",
+        "reference_answer": "M = 58.9824/14.7456 = 4 -> MSEL=3. P=2 -> FCCO=58.9824*4=235.93 MHz in 156-320 range (P=1 gives 117.97 too low; P=4 gives 471.86 too high). PSEL=01. PLLCFG=(1<<5)|3=0x23.",
+        "expected_answer_points": [
+          "M",
+          "P selection",
+          "FCCO check",
+          "PLLCFG"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "M",
+            "marks": 1
+          },
+          {
+            "criterion": "P with range check",
+            "marks": 2
+          },
+          {
+            "criterion": "PLLCFG",
+            "marks": 1
+          },
+          {
+            "criterion": "limit checks (FOSC, CCLK<=60)",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "M=4",
+            "P options: 1->117.97,2->235.93,4->471.86",
+            "choose P=2",
+            "0x20|0x03=0x23"
+          ],
+          "answer": "PLLCFG=0x23, FCCO=235.93 MHz",
+          "verification": "CCLK=4*14.7456=58.9824; FCCO=CCLK*2*2"
+        }
+      },
+      {
+        "question_id": "QB-LPC001-03",
+        "concept_id": "ES.LPC2148.001",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Describe the sequence to start PLL0 and connect it as the system clock.",
+        "reference_answer": "Configure appropriate flash timing before raising CCLK; write PLLCFG, enable PLL, feed 0xAA then 0x55 with interrupts masked, wait for PLOCK, connect with PLLE|PLLC, feed again. Configure APBDIV as appropriate.",
+        "expected_answer_points": [
+          "configure",
+          "enable",
+          "feed",
+          "wait lock",
+          "connect",
+          "feed"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "Configure PLLCFG",
+            "marks": 1
+          },
+          {
+            "criterion": "Enable PLL and perform feed",
+            "marks": 1
+          },
+          {
+            "criterion": "Wait for PLOCK",
+            "marks": 1
+          },
+          {
+            "criterion": "Connect PLL while enabled",
+            "marks": 1
+          },
+          {
+            "criterion": "Perform second feed",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-LPC001-04",
+        "concept_id": "ES.LPC2148.001",
+        "type": "numerical",
+        "marks": 3,
+        "difficulty": "easy",
+        "question": "CCLK = 60 MHz. Give PCLK for APBDIV = 00, 01, 10.",
+        "reference_answer": "15 MHz, 60 MHz, 30 MHz.",
+        "expected_answer_points": [
+          "three values"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "each 1",
+            "marks": 3
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "/4",
+            "/1",
+            "/2"
+          ],
+          "answer": "15,60,30 MHz",
+          "verification": "table"
+        }
+      },
+      {
+        "question_id": "QB-LPC001-05",
+        "concept_id": "ES.LPC2148.001",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "medium",
+        "question": "Why disable interrupts during the PLL feed sequence?",
+        "reference_answer": "The two feed writes must be consecutive APB cycles; an interrupt between them breaks the sequence and the change is ignored.",
+        "expected_answer_points": [
+          "consecutive",
+          "interrupt breaks"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "points",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-LPC002-01",
+        "concept_id": "ES.LPC2148.002",
+        "type": "short",
+        "marks": 2,
+        "difficulty": "easy",
+        "question": "How many ADCs and total analog channels does the LPC2148 have?",
+        "reference_answer": "Two 10-bit ADCs; 14 analog inputs in total (6 on ADC0, 8 on ADC1).",
+        "expected_answer_points": [
+          "2 ADCs",
+          "14 channels"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "each 1",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-LPC002-02",
+        "concept_id": "ES.LPC2148.002",
+        "type": "short",
+        "marks": 3,
+        "difficulty": "medium",
+        "question": "List the ADC0 input channels available on LPC2148 and their port pins.",
+        "reference_answer": "AD0.1 P0.28, AD0.2 P0.29, AD0.3 P0.30, AD0.4 P0.25, AD0.6 P0.4, AD0.7 P0.5; AD0.0 and AD0.5 not available.",
+        "expected_answer_points": [
+          "six channels",
+          "pin mapping",
+          "absent channels"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "6 correct pins",
+            "marks": 2
+          },
+          {
+            "criterion": "absent channels",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-LPC002-03",
+        "concept_id": "ES.LPC2148.002",
+        "type": "five_mark",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "Explain the AD0CR fields used for a software-controlled conversion and state the clock limit.",
+        "reference_answer": "SEL selects channel; CLKDIV divides PCLK by CLKDIV+1 for <=4.5 MHz; BURST=0; PDN=1; START=001 starts conversion; 11 clocks for 10 bits.",
+        "expected_answer_points": [
+          "SEL",
+          "CLKDIV formula",
+          "limit",
+          "BURST",
+          "PDN",
+          "START"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "fields (1 each, max 4)",
+            "marks": 4
+          },
+          {
+            "criterion": "limit",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "caution": "Bit positions secondary-corroborated."
+      },
+      {
+        "question_id": "QB-LPC002-04",
+        "concept_id": "ES.LPC2148.002",
+        "type": "numerical",
+        "marks": 5,
+        "difficulty": "medium",
+        "question": "PCLK = 30 MHz. Choose CLKDIV, compute conversion time and maximum single-channel sample rate.",
+        "reference_answer": "30/4.5=6.67 -> divisor 7 -> CLKDIV=6; f_ADC=4.2857 MHz; t=11/4.2857=2.567 us; fs=389.6 kS/s.",
+        "expected_answer_points": [
+          "CLKDIV",
+          "f_ADC",
+          "t_conv",
+          "fs"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "CLKDIV",
+            "marks": 2
+          },
+          {
+            "criterion": "t",
+            "marks": 1
+          },
+          {
+            "criterion": "fs",
+            "marks": 1
+          },
+          {
+            "criterion": "limit check",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "30/4.5=6.67",
+            "divisor 7",
+            "CLKDIV=6",
+            "30/7=4.2857",
+            "11/4.2857=2.567us"
+          ],
+          "answer": "CLKDIV=6; 2.567 us; 389.6 kS/s",
+          "verification": "divisor 6 -> 5 MHz > 4.5"
+        }
+      },
+      {
+        "question_id": "QB-LPC002-05",
+        "concept_id": "ES.LPC2148.002",
+        "type": "numerical",
+        "marks": 4,
+        "difficulty": "medium",
+        "question": "VREF = 3.3 V. Find the LSB size, the code for Vin = 0.8 V, and the reconstructed voltage.",
+        "reference_answer": "LSB=3.2227 mV; code=floor(0.8/3.3*1024)=floor(248.24)=248; Vrec=248*3.2227=0.7992 V.",
+        "expected_answer_points": [
+          "LSB",
+          "code",
+          "reconstruction",
+          "convention stated"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "LSB",
+            "marks": 1
+          },
+          {
+            "criterion": "code",
+            "marks": 1
+          },
+          {
+            "criterion": "reconstruction",
+            "marks": 1
+          },
+          {
+            "criterion": "states convention",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "3.3/1024=3.2227 mV",
+            "0.8/3.3*1024=248.24",
+            "248*3.2227=799.2 mV"
+          ],
+          "answer": "248 (0xF8); 0.7992 V",
+          "verification": "249*3.2227=802.4 mV > 0.8"
+        },
+        "caution": "Accept x1023 convention if explicitly stated (code 247 or 248 depending on rounding)."
+      },
+      {
+        "question_id": "QB-LPC002-06",
+        "concept_id": "ES.LPC2148.002",
+        "type": "programming",
+        "marks": 6,
+        "difficulty": "hard",
+        "question": "Write C code (no vendor library) to read AD0.1 once in polled software-controlled mode. State register-address assumptions.",
+        "reference_answer": "Assume volatile uint32_t register definitions, known PCLK, legal CLKDIV and ADC0 power enabled (PCONP bit 12). PINSEL1=(PINSEL1 & ~(3u<<24)) | (1u<<24); AD0CR=(1u<<1)|(CLKDIV<<8)|(1u<<21); AD0CR |= (1u<<24); uint32_t sample; do { sample=AD0GDR; } while (!(sample & (1u<<31))); result=(sample>>6)&0x3FFu; use a timeout in production. AD0CR=0xE0034000, AD0GDR=0xE0034004 (UM10139 Table 279).",
+        "expected_answer_points": [
+          "PINSEL",
+          "AD0CR fields",
+          "start",
+          "poll DONE",
+          "extract RESULT",
+          "assumptions"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "pin setup",
+            "marks": 1
+          },
+          {
+            "criterion": "AD0CR",
+            "marks": 2
+          },
+          {
+            "criterion": "start and poll",
+            "marks": 1
+          },
+          {
+            "criterion": "extract",
+            "marks": 1
+          },
+          {
+            "criterion": "assumptions stated",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "caution": "Illustrative code, not hardware-tested; assume valid clock, input range and volatile register definitions."
+      },
+      {
+        "question_id": "QB-LPC002-07",
+        "concept_id": "ES.LPC2148.002",
+        "type": "numerical",
+        "marks": 3,
+        "difficulty": "medium",
+        "question": "Interpret DONE, OVERRUN, CHN and RESULT in synthetic AD0GDR word 0xC0004000 and estimate voltage with VREF=3.3 V.",
+        "reference_answer": "DONE=1, OVERRUN=1 (unread conversion overwritten in burst mode), CHN=0 (synthetic word; AD0.0 not exposed on LPC2148), RESULT=256, estimated voltage=0.825 V using VREF/1024.",
+        "expected_answer_points": [
+          "DONE and OVERRUN",
+          "CHN and RESULT",
+          "voltage"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "DONE and OVERRUN",
+            "marks": 1
+          },
+          {
+            "criterion": "CHN and RESULT",
+            "marks": 1
+          },
+          {
+            "criterion": "voltage",
+            "marks": 1
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed",
+        "numerical_solution": {
+          "steps": [
+            "0xC0004000>>6=0x03000100",
+            "&0x3FF=0x100=256",
+            "256/1024*3.3=0.825"
+          ],
+          "answer": "256; 0.825 V",
+          "verification": "0x100<<6=0x4000"
+        },
+        "caution": "UM10139 Table 281; synthetic register value, not a hardware capture."
+      },
+      {
+        "question_id": "QB-LPC002-08",
+        "concept_id": "ES.LPC2148.002",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "medium",
+        "question": "Why does the ADC clock not equal the system clock?",
+        "reference_answer": "SAR conversion circuitry is limited to 4.5 MHz; PCLK is divided by CLKDIV+1.",
+        "expected_answer_points": [
+          "4.5 MHz",
+          "divider"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "points",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      },
+      {
+        "question_id": "QB-LPC002-09",
+        "concept_id": "ES.LPC2148.002",
+        "type": "viva",
+        "marks": 2,
+        "difficulty": "medium",
+        "question": "Can P0.25 be used as AD0.4 and AOUT at the same time?",
+        "reference_answer": "No; the pin has a single selected function via PINSEL.",
+        "expected_answer_points": [
+          "shared pin",
+          "single function"
+        ],
+        "marking_rubric": [
+          {
+            "criterion": "answer",
+            "marks": 2
+          }
+        ],
+        "origin": "original, AI-generated; not an actual previous-year examination question",
+        "verification_status": "answer key depends on card facts; see concept card statuses; not human-reviewed"
+      }
+    ]
+  }
+}

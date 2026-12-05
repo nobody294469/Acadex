@@ -64,23 +64,23 @@ class OpenAICompatibleProvider(BaseAIProvider):
         schema = copy.deepcopy(raw_schema)
         defs = schema.pop("$defs", {}) or {}
 
-        def _resolve(node: Any, depth: int = 0) -> Any:
+        def _resolve(node: Any, depth: int = 0, in_properties: bool = False) -> Any:
             if depth > 20:
                 return node
             if isinstance(node, list):
-                return [_resolve(item, depth + 1) for item in node]
+                return [_resolve(item, depth + 1, False) for item in node]
             if not isinstance(node, dict):
                 return node
-            if "$ref" in node:
+            if "$ref" in node and not in_properties:
                 ref_name = str(node["$ref"]).split("/")[-1]
                 target = copy.deepcopy(defs.get(ref_name, {}))
-                return _resolve(target, depth + 1)
+                return _resolve(target, depth + 1, False)
             out: Dict[str, Any] = {}
             for k, v in node.items():
-                if k in ("default", "title"):
+                if not in_properties and k in ("default", "title"):
                     continue
-                out[k] = _resolve(v, depth + 1)
-            if out.get("type") == "object" and "properties" in out:
+                out[k] = _resolve(v, depth + 1, in_properties=(not in_properties and k == "properties"))
+            if not in_properties and out.get("type") == "object" and "properties" in out:
                 out["additionalProperties"] = False
                 out["required"] = list(out["properties"].keys())
             return out

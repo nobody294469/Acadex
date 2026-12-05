@@ -201,7 +201,9 @@ def test_direct_curated_endpoints_and_zero_quota_consumption(client: TestClient,
     # Ensure curated endpoints work with zero AI operations created
     r_list = client.get("/api/curated-knowledge/topics", headers=auth_headers)
     assert r_list.status_code == 200
-    assert r_list.json()["count"] == 10
+    assert r_list.json()["count"] == 18
+    assert r_list.json()["pack_concepts_count"] == 8
+    assert r_list.json()["question_bank_count"] == 42
 
     r_detail = client.get(
         "/api/curated-knowledge/topics/lpc2148_adc_operation?query_focus=UART0%20U0DLL",
@@ -212,6 +214,32 @@ def test_direct_curated_endpoints_and_zero_quota_consumption(client: TestClient,
     assert body["provenance"] == "curated_baseline"
     assert body["sufficient_for_query"] is False
     assert "does not cover" in body["insufficiency_notice"]
+
+    # Check imported pack concept ES.LPC2148.002 (comprehensive master md, practice bank, deterministic eval, reconciliation)
+    r_pack = client.get("/api/curated-knowledge/topics/ES.LPC2148.002", headers=auth_headers)
+    assert r_pack.status_code == 200
+    pdata = r_pack.json()
+    assert pdata["pack_id"] == "embedded_systems_v0_1_1_pilot"
+    assert len(pdata["master_reference_markdown"]) > 500
+    assert len(pdata["questions"]) > 0
+    assert all(q["is_pyq"] is False for q in pdata["questions"])
+    assert len(pdata["reconciliations"]) == 1
+    assert pdata["reconciliations"][0]["unverified_claims_promoted"] is False
+
+    q0_id = pdata["questions"][0]["question_id"]
+    r_eval = client.post(
+        f"/api/curated-knowledge/questions/{q0_id}/evaluate",
+        json={"student_answer": "ADC0 has 6 channels, ADC1 has 8 channels, ADCCLK <= 4.5 MHz, 11 clocks, AD0GDR[15:6]."},
+        headers=auth_headers,
+    )
+    assert r_eval.status_code == 200
+    assert r_eval.json()["provenance"] == "curated_deterministic_eval"
+
+    # Uncovered topic check
+    r_cov = client.get("/api/curated-knowledge/coverage?topic_title=UART0&subject_name=Embedded%20Systems", headers=auth_headers)
+    assert r_cov.status_code == 200
+    assert r_cov.json()["covered"] is False
+
     assert len(session.exec(select(AIOperation)).all()) == 0
     assert len(session.exec(select(AIProviderCall)).all()) == 0
 
